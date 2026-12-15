@@ -112,8 +112,13 @@ describe('application entry point', () => {
     await flush();
     const searchInput = document.querySelector('#search-input');
     searchInput.value = 'platform';
-    searchInput.dispatchEvent(new Event('input'));
-    await new Promise((resolve) => setTimeout(resolve, 225));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      searchInput.dispatchEvent(new Event('input'));
+      await vi.advanceTimersByTimeAsync(225);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(mocks.api.getJobs).toHaveBeenLastCalledWith('all', 'platform');
     expect(document.body.dataset.appReady).toBe('true');
     expect(mocks.renderCardGrid).toHaveBeenCalled();
@@ -597,9 +602,14 @@ describe('application entry point', () => {
     requestAnimationFrame.mockRestore();
     const requestAnimationFrameFallback = window.requestAnimationFrame;
     window.requestAnimationFrame = undefined;
-    themeToggle.click();
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    window.requestAnimationFrame = requestAnimationFrameFallback;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      themeToggle.click();
+      await vi.advanceTimersByTimeAsync(10);
+    } finally {
+      vi.useRealTimers();
+      window.requestAnimationFrame = requestAnimationFrameFallback;
+    }
     expect(document.documentElement.classList.contains('theme-switching')).toBe(false);
 
     const menuToggle = document.querySelector('#btn-menu-toggle');
