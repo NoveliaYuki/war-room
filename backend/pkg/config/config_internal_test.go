@@ -1,30 +1,32 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
-func TestAbsoluteDataDirectoryFallsBackWhenWorkingDirectoryDisappears(t *testing.T) {
-	workingDirectory, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
+func TestAbsoluteDataDirectoryFallsBackWhenAbsolutePathLookupFails(t *testing.T) {
+	original := absolutePath
+	t.Cleanup(func() { absolutePath = original })
+	absolutePath = func(string) (string, error) {
+		return "", errors.New("working directory unavailable")
 	}
-	removedDirectory := t.TempDir()
-	if err := os.Chdir(removedDirectory); err != nil {
-		t.Fatal(err)
+	relative := filepath.Join("relative", "data")
+	if got := absoluteDataDirectory(relative); got != relative {
+		t.Fatalf("fallback path=%q, want %q", got, relative)
 	}
-	defer func() {
-		if err := os.Chdir(workingDirectory); err != nil {
-			t.Errorf("restore working directory: %v", err)
-		}
-	}()
-	if err := os.RemoveAll(removedDirectory); err != nil {
-		t.Fatal(err)
+}
+
+func TestAbsoluteDataDirectoryReturnsAbsolutePath(t *testing.T) {
+	got := absoluteDataDirectory(filepath.Join("relative", "data"))
+	if !filepath.IsAbs(got) {
+		t.Fatalf("path=%q is not absolute", got)
 	}
-	if got := absoluteDataDirectory(filepath.Join("relative", "data")); got != filepath.Join("relative", "data") {
-		t.Fatalf("fallback path=%q", got)
+	if !strings.HasSuffix(got, filepath.Join("relative", "data")) {
+		t.Fatalf("path=%q lost the relative suffix", got)
 	}
 }
 
