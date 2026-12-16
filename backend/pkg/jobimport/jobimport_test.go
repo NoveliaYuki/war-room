@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -513,9 +514,49 @@ func TestRateLimitIsPerUserAndResets(t *testing.T) {
 	}
 }
 
+// waitersInShared counts goroutines parked in the select of (*Importer).shared.
+// A caller is there only after it has joined the flight, so no timing guess is
+// needed. The frame match needs the "(" so "created by ...shared" is ignored.
+func waitersInShared() int {
+	buf := make([]byte, 1<<16)
+	for {
+		n := runtime.Stack(buf, true)
+		if n < len(buf) {
+			buf = buf[:n]
+			break
+		}
+		buf = make([]byte, 2*len(buf))
+	}
+	count := 0
+	for _, block := range strings.Split(string(buf), "\n\n") {
+		header, _, _ := strings.Cut(block, "\n")
+		if strings.Contains(header, "[select") && strings.Contains(block, "jobimport.(*Importer).shared(") {
+			count++
+		}
+	}
+	return count
+}
+
+// waitForWaiters polls until want callers wait on a shared read, or fails.
+func waitForWaiters(t *testing.T, want int) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	seen := 0
+	for time.Now().Before(deadline) {
+		if seen = waitersInShared(); seen >= want {
+			return
+		}
+		runtime.Gosched()
+	}
+	t.Fatalf("only %d of %d callers reached the shared read", seen, want)
+}
+
 func TestConcurrentImportsShareOneRead(t *testing.T) {
 	var hits atomic.Int32
 	release := make(chan struct{})
+	var releaseOnce sync.Once
+	open := func() { releaseOnce.Do(func() { close(release) }) }
+	defer open()
 	importer, base := newTestImporter(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		<-release
 		servePosting(&hits).ServeHTTP(w, r)
@@ -530,8 +571,8 @@ func TestConcurrentImportsShareOneRead(t *testing.T) {
 			}
 		}()
 	}
-	time.Sleep(100 * time.Millisecond)
-	close(release)
+	waitForWaiters(t, 10)
+	open()
 	group.Wait()
 	if hits.Load() != 1 {
 		t.Fatalf("hits = %d", hits.Load())
