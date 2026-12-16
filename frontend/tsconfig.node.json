@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["scripts/**/*.js", "scripts/**/*.mjs", "../scripts/**/*.mjs", "vitest.config.js"]
+}
