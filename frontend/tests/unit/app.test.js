@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   api: { getJobCounts: vi.fn(), getMeetings: vi.fn(), getJobs: vi.fn(), getTechnologies: vi.fn(), getSearchPeriods: vi.fn(), createSearchPeriod: vi.fn(), updateSearchPeriod: vi.fn(), deleteSearchPeriod: vi.fn(), createJob: vi.fn(), getJob: vi.fn(), exportBackup: vi.fn(), importBackup: vi.fn(), getCvVersions: vi.fn(), updateJob: vi.fn() },
@@ -15,9 +15,19 @@ vi.mock('../../public/js/flip.js', () => ({ closeWithFlip: mocks.closeWithFlip, 
 vi.mock('../../public/js/utils/toast.js', () => ({ showToast: mocks.showToast }));
 vi.mock('../../public/js/utils/confirmDialog.js', () => ({ confirmAction: mocks.confirmAction }));
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => vi.advanceTimersByTimeAsync(0);
+const originalRequestAnimationFrame = window.requestAnimationFrame;
 
 describe('application entry point', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+
+  afterEach(() => {
+    window.requestAnimationFrame = originalRequestAnimationFrame;
+    vi.useRealTimers();
+  });
+
   it('boots, filters and searches, opens the creation form, and submits valid data', async () => {
     const localStorageGet = vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => {
       throw new Error('storage unavailable');
@@ -74,7 +84,7 @@ describe('application entry point', () => {
     expect(document.querySelector('#cards-grid').getAttribute('aria-busy')).toBe('true');
     expect(document.querySelector('.board-loading-state')).not.toBeNull();
     resolveInitialJobs([]);
-    await appImport;
+    const { SEARCH_DEBOUNCE_MS, THEME_FRAME_FALLBACK_MS } = await appImport;
     expect(document.querySelector('#app-load-error').hidden).toBe(true);
     expect(document.querySelector('#count-meetings').textContent).toBe('3');
     expect(document.querySelector('#cards-grid').getAttribute('aria-busy')).toBe('false');
@@ -112,13 +122,8 @@ describe('application entry point', () => {
     await flush();
     const searchInput = document.querySelector('#search-input');
     searchInput.value = 'platform';
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      searchInput.dispatchEvent(new Event('input'));
-      await vi.advanceTimersByTimeAsync(225);
-    } finally {
-      vi.useRealTimers();
-    }
+    searchInput.dispatchEvent(new Event('input'));
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS);
     expect(mocks.api.getJobs).toHaveBeenLastCalledWith('all', 'platform');
     expect(document.body.dataset.appReady).toBe('true');
     expect(mocks.renderCardGrid).toHaveBeenCalled();
@@ -600,16 +605,10 @@ describe('application entry point', () => {
     animationFrames.shift()();
     animationFrames.shift()();
     requestAnimationFrame.mockRestore();
-    const requestAnimationFrameFallback = window.requestAnimationFrame;
     window.requestAnimationFrame = undefined;
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      themeToggle.click();
-      await vi.advanceTimersByTimeAsync(10);
-    } finally {
-      vi.useRealTimers();
-      window.requestAnimationFrame = requestAnimationFrameFallback;
-    }
+    themeToggle.click();
+    // The second fallback frame is scheduled from inside the first timer, which the fake clock runs one tick later.
+    await vi.advanceTimersByTimeAsync(THEME_FRAME_FALLBACK_MS + 1);
     expect(document.documentElement.classList.contains('theme-switching')).toBe(false);
 
     const menuToggle = document.querySelector('#btn-menu-toggle');
