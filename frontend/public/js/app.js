@@ -33,6 +33,7 @@ import { confirmAction } from "./utils/confirmDialog.js";
 import { escapeAttr, escapeHtml } from "./utils/sanitize.js";
 import { renderMarkdown } from "./utils/markdown.js";
 import { filterJobs } from "./utils/processFilters.js";
+import { INPUT_LIMITS } from "./utils/inputLimits.js";
 import { arrangementLabel, statusLabel } from "./utils/labels.js";
 import { readSavedSortMode, sortJobsForDisplay } from "./utils/processOrdering.js";
 
@@ -2127,11 +2128,11 @@ function newProcessHeadMarkup() {
       <div class="form-grid form-grid-two">
         <div>
           <label class="meta-label" for="create-position-title">${escapeHtml(t("form.positionTitleRequired"))}</label>
-          <input id="create-position-title" type="text" name="position_title" placeholder="${escapeAttr(t("form.positionTitlePlaceholder"))}" autocomplete="organization-title" required style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="create-position-title" type="text" name="position_title" maxlength="${INPUT_LIMITS.shortText}" placeholder="${escapeAttr(t("form.positionTitlePlaceholder"))}" autocomplete="organization-title" required style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
         <div>
           <label class="meta-label" for="create-company-name">${escapeHtml(t("form.companyNameOptional"))}</label>
-          <input id="create-company-name" type="text" name="company_name" placeholder="${escapeAttr(t("form.companyNamePlaceholder"))}" autocomplete="organization" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="create-company-name" type="text" name="company_name" maxlength="${INPUT_LIMITS.shortText}" placeholder="${escapeAttr(t("form.companyNamePlaceholder"))}" autocomplete="organization" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
           <span class="process-form-helper">${escapeHtml(t("newProcess.companyHelp"))}</span>
         </div>
       </div>
@@ -2159,11 +2160,11 @@ function newProcessLinksMarkup() {
       <div class="form-grid form-grid-two">
         <div>
           <label class="meta-label" for="create-job-post-url">${escapeHtml(t("form.jobPostUrlOptional"))}</label>
-          <input id="create-job-post-url" type="url" name="job_post_url" placeholder="https://..." style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="create-job-post-url" type="url" name="job_post_url" maxlength="${INPUT_LIMITS.url}" placeholder="https://..." style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
         <div>
           <label class="meta-label" for="create-application-url">${escapeHtml(t("form.applicationPageOptional"))}</label>
-          <input id="create-application-url" type="url" name="application_url" placeholder="${escapeAttr(t("form.applicationUrlPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="create-application-url" type="url" name="application_url" maxlength="${INPUT_LIMITS.url}" placeholder="${escapeAttr(t("form.applicationUrlPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
       </div>
       <span class="process-form-helper">${escapeHtml(t("newProcess.linksHelp"))}</span>
@@ -2176,7 +2177,7 @@ function newProcessLinksMarkup() {
             <button id="create-overview-tab-preview" type="button" class="markdown-editor-tab" role="tab" aria-selected="false" aria-controls="create-overview-preview" tabindex="-1">${escapeHtml(t("markdown.preview"))}</button>
           </div>
           <div id="create-overview-source-panel" role="tabpanel" aria-labelledby="create-overview-tab-source">
-            <textarea id="create-company-overview" class="role-description-textarea" name="company_overview" rows="4" placeholder="${escapeAttr(t("form.companyOverviewPlaceholder"))}" aria-describedby="create-company-overview-help" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
+            <textarea id="create-company-overview" class="role-description-textarea" name="company_overview" maxlength="${INPUT_LIMITS.longText}" rows="4" placeholder="${escapeAttr(t("form.companyOverviewPlaceholder"))}" aria-describedby="create-company-overview-help" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
           </div>
           <div id="create-overview-preview" class="markdown-field-preview create-overview-preview markdown-preview" role="tabpanel" aria-labelledby="create-overview-tab-preview" tabindex="0" hidden></div>
         </div>
@@ -2240,11 +2241,11 @@ function newProcessRecruiterMarkup() {
             </div>
             <div>
               <label class="meta-label" for="create-recruiter-name">${escapeHtml(t("form.recruiterNameOptional"))}</label>
-              <input id="create-recruiter-name" type="text" name="recruiter_name" autocomplete="name" placeholder="${escapeAttr(t("form.recruiterNamePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+              <input id="create-recruiter-name" type="text" name="recruiter_name" maxlength="${INPUT_LIMITS.shortText}" autocomplete="name" placeholder="${escapeAttr(t("form.recruiterNamePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
             </div>
             <div>
               <label class="meta-label" for="create-recruiter-agency">${escapeHtml(t("form.recruitingAgency"))}</label>
-              <input id="create-recruiter-agency" type="text" name="recruiter_agency" autocomplete="organization" placeholder="${escapeAttr(t("form.recruitingAgencyPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+              <input id="create-recruiter-agency" type="text" name="recruiter_agency" maxlength="${INPUT_LIMITS.shortText}" autocomplete="organization" placeholder="${escapeAttr(t("form.recruitingAgencyPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
             </div>
           </div>
   `;
@@ -2268,7 +2269,7 @@ function newProcessDetailsMarkup() {
 
           <div>
             <label class="meta-label" for="create-company-domain">${escapeHtml(t("form.companyDomain"))}</label>
-            <input id="create-company-domain" type="text" name="company_domain" placeholder="example.com" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+            <input id="create-company-domain" type="text" name="company_domain" maxlength="${INPUT_LIMITS.domain}" placeholder="example.com" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
           </div>
 
           <div>
@@ -2297,22 +2298,22 @@ function newProcessPreparationMarkup() {
         <div class="process-form-disclosure-content">
           <div>
             <label class="meta-label inline-icon-text" for="create-reasons-to-change">${icon("compass", 13)} ${escapeHtml(t("newProcess.reasonsToChange"))}</label>
-            <textarea id="create-reasons-to-change" name="reasons_to_change" rows="3" placeholder="${escapeAttr(t("form.reasonsToChangePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
+            <textarea id="create-reasons-to-change" name="reasons_to_change" maxlength="${INPUT_LIMITS.longText}" rows="3" placeholder="${escapeAttr(t("form.reasonsToChangePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
           </div>
 
           <div>
             <label class="meta-label inline-icon-text" for="create-relevant-experience">${icon("user", 13)} ${escapeHtml(t("form.relevantExperience"))}</label>
-            <textarea id="create-relevant-experience" name="experience_notes" rows="3" placeholder="${escapeAttr(t("form.relevantExperiencePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
+            <textarea id="create-relevant-experience" name="experience_notes" maxlength="${INPUT_LIMITS.longText}" rows="3" placeholder="${escapeAttr(t("form.relevantExperiencePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
           </div>
 
           <div>
             <label class="meta-label inline-icon-text" for="create-expected-salary">${icon("euro", 13)} ${escapeHtml(t("form.expectedSalary"))}</label>
-            <input id="create-expected-salary" type="text" name="expected_salary" placeholder="${escapeAttr(t("form.expectedSalaryPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+            <input id="create-expected-salary" type="text" name="expected_salary" maxlength="${INPUT_LIMITS.shortText}" placeholder="${escapeAttr(t("form.expectedSalaryPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
           </div>
 
           <div>
             <label class="meta-label inline-icon-text" for="create-interview-notes">${icon("fileText", 13)} ${escapeHtml(t("newProcess.myNotes"))}</label>
-            <textarea id="create-interview-notes" name="interview_notes" rows="3" placeholder="${escapeAttr(t("form.myNotesPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
+            <textarea id="create-interview-notes" name="interview_notes" maxlength="${INPUT_LIMITS.longText}" rows="3" placeholder="${escapeAttr(t("form.myNotesPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
           </div>
         </div>
       </details>

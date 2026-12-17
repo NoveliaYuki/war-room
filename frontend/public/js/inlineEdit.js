@@ -4,13 +4,14 @@
  */
 
 import { t } from "./i18n.js";
+import { INPUT_LIMITS } from "./utils/inputLimits.js";
 
 /**
  * @typedef {object} InlineEditOptions
  * @property {() => string} [getValue] - Function returning the raw value to edit
  * @property {boolean} [multiline=false] - Whether to use a textarea instead of an input
  * @property {string} [placeholder=''] - Placeholder text for empty state
- * @property {number} [maxLength] - Maximum character length
+ * @property {number} [maxLength] - Maximum character length; defaults to the one-line or long-text form limit
  * @property {number} [rows] - Default rows for textarea
  * @property {string} [eventName='dblclick'] - Event that starts inline editing.
  * @property {boolean} [updateText=true] - Optimistically update element text immediately
@@ -69,7 +70,7 @@ function createInlineInput(rawValue, options) {
     input.className = "inline-edit-input";
   }
   if (options.placeholder) input.placeholder = options.placeholder;
-  if (options.maxLength) input.maxLength = options.maxLength;
+  input.maxLength = options.maxLength || (multiline ? INPUT_LIMITS.longText : INPUT_LIMITS.shortText);
   input.value = rawValue;
   return input;
 }

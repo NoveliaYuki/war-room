@@ -21,6 +21,7 @@ import { confirmAction } from "../utils/confirmDialog.js";
 import { formatCalendarDate } from "../utils/date.js";
 import { renderMeetingLinkContent } from "../utils/meetingLink.js";
 import { getLocale, t } from "../i18n.js";
+import { INPUT_LIMITS } from "../utils/inputLimits.js";
 import {
   arrangementLabel,
   companyText,
@@ -1273,7 +1274,7 @@ function renderStageQuestion(question) {
   return `<div class="question-item" data-qid="${escapeAttr(question.id)}"><div class="question-row-top">
     <div class="question-text editable-question-text" data-qid="${escapeAttr(question.id)}" data-raw-value="${questionLabel}" style="font-weight: 500; font-size: 14px;">${escapeHtml(question.question)}</div>
     <div style="display: flex; align-items: center; gap: 4px;"><button type="button" class="question-delete-btn q-del" data-qid="${escapeAttr(question.id)}" title="${escapeAttr(t("questions.delete"))}" aria-label="${escapeAttr(t("questions.deleteLabel", { question: question.question }))}">${icon("close", 11)}</button><button type="button" class="question-drag-handle q-grip" data-qid="${escapeAttr(question.id)}" title="${escapeAttr(t("questions.dragHint"))}" aria-label="${escapeAttr(t("questions.reorderLabel", { question: question.question }))}">${icon("gripLines", 14)}</button></div>
-  </div><textarea class="question-answer-box q-notes" data-qid="${escapeAttr(question.id)}" aria-label="${escapeAttr(t("questions.notesLabel", { question: question.question }))}" placeholder="${escapeAttr(t("questions.answerPlaceholder"))}">${escapeHtml(question.answer_notes || "")}</textarea></div>`;
+  </div><textarea class="question-answer-box q-notes" maxlength="${INPUT_LIMITS.longText}" data-qid="${escapeAttr(question.id)}" aria-label="${escapeAttr(t("questions.notesLabel", { question: question.question }))}" placeholder="${escapeAttr(t("questions.answerPlaceholder"))}">${escapeHtml(question.answer_notes || "")}</textarea></div>`;
 }
 
 /**
@@ -1783,6 +1784,7 @@ function bindEditableJobURL(modalEl, job, refreshModal, selector, field, placeho
   if (!element) return;
   makeInlineEditable(element, {
     placeholder,
+    maxLength: INPUT_LIMITS.url,
     onSave: async (newVal) => {
       await api.updateJob(job.id, { [field]: newVal });
       refreshModal();
@@ -1876,7 +1878,7 @@ function renderMarkdownEditorMarkup(label, empty) {
         <button id="markdown-tab-preview" type="button" class="markdown-editor-tab" role="tab" aria-selected="false" aria-controls="markdown-field-preview" tabindex="-1">${escapeHtml(t("markdown.preview"))}</button>
       </div>
       <div id="markdown-source-panel" class="markdown-source-panel" role="tabpanel" aria-labelledby="markdown-tab-source">
-        <textarea id="markdown-field-input" class="markdown-field-input" aria-label="${escapeAttr(t("markdown.inputLabel", { field: label }))}" placeholder="${escapeAttr(empty)}"></textarea>
+        <textarea id="markdown-field-input" class="markdown-field-input" maxlength="${INPUT_LIMITS.longText}" aria-label="${escapeAttr(t("markdown.inputLabel", { field: label }))}" placeholder="${escapeAttr(empty)}"></textarea>
       </div>
       <div id="markdown-field-preview" class="markdown-field-preview markdown-preview" role="tabpanel" aria-labelledby="markdown-tab-preview" tabindex="0" hidden></div>
       <div class="markdown-editor-footer"><span>${escapeHtml(t("markdown.footer"))}</span><div><button type="button" class="btn-secondary markdown-editor-cancel">${escapeHtml(t("common.cancel"))}</button><button type="button" class="btn-primary markdown-editor-save">${escapeHtml(t("common.save"))}</button></div></div>
@@ -2501,6 +2503,7 @@ function bindActiveStageInlineEditors(context) {
   if (elStageDesc) {
     makeInlineEditable(elStageDesc, {
       placeholder: t("stage.descriptionInlinePlaceholder"),
+      maxLength: INPUT_LIMITS.longText,
       onSave: async (newVal) => {
         await api.updateStage(activeStage.id, { description: newVal });
         refreshModal();
@@ -2512,6 +2515,7 @@ function bindActiveStageInlineEditors(context) {
     const qid = elQ.getAttribute("data-qid");
     makeInlineEditable(elQ, {
       placeholder: t("questions.inlinePlaceholder"),
+      maxLength: INPUT_LIMITS.longText,
       onSave: async (newVal) => {
         if (!newVal) return;
         await api.updateQuestion(qid, { question: newVal });
@@ -2609,12 +2613,12 @@ function renderEditCompanyAndSalaryFields(job) {
       <div class="form-grid form-grid-two">
         <div>
           <label class="meta-label" for="edit-company-name">${escapeHtml(t("form.companyName"))}</label>
-          <input id="edit-company-name" type="text" name="company_name" value="${escapeAttr(editableCompanyName(job.company_name))}" placeholder="${escapeAttr(t("company.unknown"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="edit-company-name" type="text" name="company_name" maxlength="${INPUT_LIMITS.shortText}" value="${escapeAttr(editableCompanyName(job.company_name))}" placeholder="${escapeAttr(t("company.unknown"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
           <span style="font-size: 11px; color: var(--text-muted);">${escapeHtml(t("editProcess.companyHelp"))}</span>
         </div>
         <div>
           <label class="meta-label" for="edit-position-title">${escapeHtml(t("form.positionTitle"))}</label>
-          <input id="edit-position-title" type="text" name="position_title" value="${escapeAttr(job.position_title)}" required style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="edit-position-title" type="text" name="position_title" maxlength="${INPUT_LIMITS.shortText}" value="${escapeAttr(job.position_title)}" required style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
       </div>
 
@@ -2649,11 +2653,11 @@ function renderEditCompanyAndSalaryFields(job) {
         </div>
         <div>
           <label class="meta-label" for="edit-recruiter-name">${escapeHtml(t("form.recruiterNameOptional"))}</label>
-          <input id="edit-recruiter-name" type="text" name="recruiter_name" value="${formValue(job, "recruiter_name")}" placeholder="${escapeAttr(t("detail.recruiterNamePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="edit-recruiter-name" type="text" name="recruiter_name" maxlength="${INPUT_LIMITS.shortText}" value="${formValue(job, "recruiter_name")}" placeholder="${escapeAttr(t("detail.recruiterNamePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
         <div>
           <label class="meta-label" for="edit-recruiter-agency">${escapeHtml(t("editProcess.agencyName"))}</label>
-          <input id="edit-recruiter-agency" type="text" name="recruiter_agency" value="${formValue(job, "recruiter_agency")}" placeholder="${escapeAttr(t("detail.agencyPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="edit-recruiter-agency" type="text" name="recruiter_agency" maxlength="${INPUT_LIMITS.shortText}" value="${formValue(job, "recruiter_agency")}" placeholder="${escapeAttr(t("detail.agencyPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
       </div>
   `;
@@ -2670,16 +2674,16 @@ function renderEditLinkFields(job) {
       <div class="form-grid form-grid-two">
         <div>
           <label class="meta-label" for="edit-job-post-url">${escapeHtml(t("editProcess.linkedInUrl"))}</label>
-          <input id="edit-job-post-url" type="url" name="job_post_url" value="${formValue(job, "job_post_url")}" placeholder="https://linkedin.com/jobs/…" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="edit-job-post-url" type="url" name="job_post_url" maxlength="${INPUT_LIMITS.url}" value="${formValue(job, "job_post_url")}" placeholder="https://linkedin.com/jobs/…" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
         <div>
           <label class="meta-label" for="edit-application-url">${escapeHtml(t("form.applicationPageOptional"))}</label>
-          <input id="edit-application-url" type="url" name="application_url" value="${formValue(job, "application_url")}" placeholder="${escapeAttr(t("form.applicationUrlPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="edit-application-url" type="url" name="application_url" maxlength="${INPUT_LIMITS.url}" value="${formValue(job, "application_url")}" placeholder="${escapeAttr(t("form.applicationUrlPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
       </div>
       <div>
         <label class="meta-label" for="edit-company-domain">${escapeHtml(t("form.companyDomain"))}</label>
-        <input id="edit-company-domain" type="text" name="company_domain" value="${formValue(job, "company_domain")}" placeholder="example.com" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+        <input id="edit-company-domain" type="text" name="company_domain" maxlength="${INPUT_LIMITS.domain}" value="${formValue(job, "company_domain")}" placeholder="example.com" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
       </div>
   `;
 }
@@ -2724,7 +2728,7 @@ function renderEditOptionFields(job, periods) {
 
       <div>
         <label class="meta-label inline-icon-text" for="edit-company-overview">${icon("building", 13)} ${escapeHtml(t("form.companyOverview"))}</label>
-        <textarea id="edit-company-overview" class="role-description-textarea" name="company_overview" rows="4" aria-describedby="edit-company-overview-help" placeholder="${escapeAttr(t("form.companyOverviewPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;">${formValue(job, "company_overview")}</textarea>
+        <textarea id="edit-company-overview" class="role-description-textarea" name="company_overview" maxlength="${INPUT_LIMITS.longText}" rows="4" aria-describedby="edit-company-overview-help" placeholder="${escapeAttr(t("form.companyOverviewPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;">${formValue(job, "company_overview")}</textarea>
         <span id="edit-company-overview-help" class="process-form-helper">${escapeHtml(t("editProcess.markdownSupported"))}</span>
       </div>
 
@@ -2742,22 +2746,22 @@ function renderEditNotesFields(job) {
       <h3 class="edit-section-heading">${escapeHtml(t("editProcess.myNotes"))}</h3>
       <div>
         <label class="meta-label inline-icon-text" for="edit-reasons-to-change">${icon("compass", 13)} ${escapeHtml(t("editProcess.reasonsToChange"))}</label>
-        <textarea id="edit-reasons-to-change" name="reasons_to_change" rows="4" placeholder="${escapeAttr(t("form.reasonsToChangePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;">${formValue(job, "reasons_to_change")}</textarea>
+        <textarea id="edit-reasons-to-change" name="reasons_to_change" maxlength="${INPUT_LIMITS.longText}" rows="4" placeholder="${escapeAttr(t("form.reasonsToChangePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;">${formValue(job, "reasons_to_change")}</textarea>
       </div>
 
       <div>
         <label class="meta-label inline-icon-text" for="edit-experience-notes">${icon("user", 13)} ${escapeHtml(t("form.relevantExperience"))}</label>
-        <textarea id="edit-experience-notes" name="experience_notes" rows="4" placeholder="${escapeAttr(t("form.relevantExperiencePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;">${formValue(job, "experience_notes")}</textarea>
+        <textarea id="edit-experience-notes" name="experience_notes" maxlength="${INPUT_LIMITS.longText}" rows="4" placeholder="${escapeAttr(t("form.relevantExperiencePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;">${formValue(job, "experience_notes")}</textarea>
       </div>
 
       <div>
         <label class="meta-label inline-icon-text" for="edit-expected-salary">${icon("euro", 13)} ${escapeHtml(t("form.expectedSalary"))}</label>
-        <input id="edit-expected-salary" type="text" name="expected_salary" value="${formValue(job, "expected_salary")}" placeholder="${escapeAttr(t("form.expectedSalaryPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+        <input id="edit-expected-salary" type="text" name="expected_salary" maxlength="${INPUT_LIMITS.shortText}" value="${formValue(job, "expected_salary")}" placeholder="${escapeAttr(t("form.expectedSalaryPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
       </div>
 
       <div>
         <label class="meta-label inline-icon-text" for="edit-interview-notes">${icon("fileText", 13)} ${escapeHtml(t("detail.otherNotes"))}</label>
-        <textarea id="edit-interview-notes" name="interview_notes" rows="4" placeholder="${escapeAttr(t("form.myNotesPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;">${formValue(job, "interview_notes")}</textarea>
+        <textarea id="edit-interview-notes" name="interview_notes" maxlength="${INPUT_LIMITS.longText}" rows="4" placeholder="${escapeAttr(t("form.myNotesPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;">${formValue(job, "interview_notes")}</textarea>
       </div>
   `;
 }
@@ -2987,7 +2991,7 @@ function getScheduleStageFormMarkup(stage, defaultDate, defaultType, title, hasE
         </div>
         <div>
           <label class="meta-label" for="schedule-meeting-time">${escapeHtml(t("schedule.form.time"))}</label>
-          <input id="schedule-meeting-time" type="text" name="meeting_time" value="${escapeAttr(stage.meeting_time || "")}" placeholder="${escapeAttr(t("schedule.form.timePlaceholder"))}" required style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="schedule-meeting-time" type="text" name="meeting_time" maxlength="${INPUT_LIMITS.shortText}" value="${escapeAttr(stage.meeting_time || "")}" placeholder="${escapeAttr(t("schedule.form.timePlaceholder"))}" required style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
       </div>
 
@@ -3004,13 +3008,13 @@ function getScheduleStageFormMarkup(stage, defaultDate, defaultType, title, hasE
 
       <div id="video-link-row">
         <label class="meta-label" id="schedule-meeting-url-label" for="schedule-meeting-url"></label>
-        <input id="schedule-meeting-url" type="url" name="meeting_url" value="${escapeAttr(stage.meeting_url || "")}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+        <input id="schedule-meeting-url" type="url" name="meeting_url" maxlength="${INPUT_LIMITS.url}" value="${escapeAttr(stage.meeting_url || "")}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         <span id="schedule-meeting-url-hint" style="font-size: 11px; color: var(--text-muted); margin-top: 4px; display: block;"></span>
       </div>
 
       <div>
         <label class="meta-label" for="schedule-meeting-notes">${escapeHtml(t("stage.conversationNotes"))}</label>
-        <textarea id="schedule-meeting-notes" name="notes" rows="3" placeholder="${escapeAttr(t("schedule.form.notesPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical;">${escapeHtml(stage.notes || "")}</textarea>
+        <textarea id="schedule-meeting-notes" name="notes" maxlength="${INPUT_LIMITS.longText}" rows="3" placeholder="${escapeAttr(t("schedule.form.notesPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical;">${escapeHtml(stage.notes || "")}</textarea>
       </div>
 
       <div class="schedule-form-actions${hasExistingSchedule ? "" : " schedule-form-actions-new"}">
