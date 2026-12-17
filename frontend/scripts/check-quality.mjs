@@ -53,6 +53,8 @@ const DECISION_TYPES = new Set([
  * @typedef {object} Exceptions Functions that exceed a limit today, each mapped to its current measurement.
  * @property {Record<string, number>} [complexity] - Keys are `path:function`; values are the recorded complexity.
  * @property {Record<string, number>} [length] - Keys are `path:function`; values are the recorded line count.
+ * @property {{ complexity?: Record<string, string>, length?: Record<string, string> }} [reasons] - Why an exception cannot
+ *   be fixed, under the same keys as the exception; a reason without an exception is stale.
  */
 
 /**
@@ -467,6 +469,22 @@ async function checkFile(file, root, sourceFiles, exceptionRoot) {
 }
 
 /**
+ * Reports the reasons that no longer belong to a recorded exception.
+ * @param {Exceptions} exceptions - The `quality` section of `lint-exceptions.json`.
+ * @returns {string[]} Failure messages.
+ */
+export function checkReasons(exceptions) {
+  const failures = [];
+  for (const label of ["complexity", "length"]) {
+    for (const key of Object.keys(exceptions.reasons?.[label] || {})) {
+      if (exceptions[label]?.[key] === undefined)
+        failures.push(`stale ${label} reason "${key}": no exception is recorded for it; remove it`);
+    }
+  }
+  return failures;
+}
+
+/**
  * Reads the `quality` section of `lint-exceptions.json`.
  * @param {string} root - Frontend directory that holds the file.
  * @returns {Promise<Exceptions>} The recorded exceptions, or none when the file does not exist.
@@ -514,6 +532,7 @@ export async function runQualityChecks(options = {}) {
   failures.push(
     ...checkLimit({ label: "complexity", unit: "", max: MAX_COMPLEXITY }, complexity, exceptions.complexity || {}),
     ...checkLimit({ label: "length", unit: " lines", max: MAX_FUNCTION_LINES }, length, exceptions.length || {}),
+    ...checkReasons(exceptions),
   );
   return { failures, fileCount: files.length };
 }

@@ -125,8 +125,8 @@ Limits, all checked automatically:
 
 Findings that existed before a rule was added are recorded as exceptions instead of being hidden:
 
-- `frontend/lint-exceptions.json` lists, per tool and rule, the number of findings allowed in each file (`eslint`, `stylelint`, `html-validate`), and the functions over the complexity or length limit as `path:function` with their current value (`quality`).
-- `backend/.golangci.yml` lists Go findings in its `baseline` block, one entry per function or file.
+- `frontend/lint-exceptions.json` lists, per tool and rule, the number of findings allowed in each file (`eslint`, `stylelint`, `html-validate`), and the functions over the complexity or length limit as `path:function` with their current value (`quality`); `quality.reasons` says why an entry cannot be fixed.
+- `backend/.golangci.yml` can list Go findings in a block between `# baseline-begin` and `# baseline-end`, one entry per function or file; the block is empty today and is left out.
 
 A finding that is not listed fails the lint, and so does an entry that no longer matches a finding, so removing an exception is part of fixing the code. Never add or raise an exception to make a new finding pass. After fixing findings, run `npm run lint:js -- --tighten` to lower the recorded counts in `frontend/lint-exceptions.json`; for functions and Go entries, edit the value or delete the entry.
 

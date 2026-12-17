@@ -2,6 +2,11 @@
   "quality": {
     "length": {
       "e2e/tests/testdata/language_check.js:anonymous function": 141
+    },
+    "reasons": {
+      "length": {
+        "e2e/tests/testdata/language_check.js:anonymous function": "The Go end-to-end test embeds this file as one bare arrow function and passes it to the browser, so it cannot be split into imported functions."
+      }
     }
   }
 }

@@ -10,6 +10,7 @@ import path from "node:path";
 import {
   calculateComplexity,
   checkLimit,
+  checkReasons,
   collectFunctions,
   collectJavaScriptFiles,
   collectLocalImports,
@@ -515,6 +516,26 @@ describe("recorded exceptions", () => {
     );
 
     expect(failures).toEqual(['stale complexity exception "src/a.js:branchy": recorded 20 but measured 12; lower it']);
+  });
+
+  it("accepts a reason next to its exception and reports a reason without one", async () => {
+    const recorded = { "src/a.js:branchy": 12 };
+    const reasons = { "src/a.js:branchy": "The file is embedded as one function." };
+
+    expect(
+      (
+        await checkTree(
+          { "src/a.js": bigFunction },
+          { exceptions: { complexity: recorded, reasons: { complexity: reasons } } },
+        )
+      ).failures,
+    ).toEqual([]);
+    expect(
+      checkReasons({ complexity: {}, reasons: { complexity: reasons, length: { "src/b.js:big": "Reason." } } }),
+    ).toEqual([
+      'stale complexity reason "src/a.js:branchy": no exception is recorded for it; remove it',
+      'stale length reason "src/b.js:big": no exception is recorded for it; remove it',
+    ]);
   });
 
   it("reports exceptions for functions that are fixed or gone", async () => {
