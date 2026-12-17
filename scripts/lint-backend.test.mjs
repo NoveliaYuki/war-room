@@ -1,3 +1,5 @@
+/** @fileoverview Tests for the backend lint command, which runs against a fake golangci-lint. */
+
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";

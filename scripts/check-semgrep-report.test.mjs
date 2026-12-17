@@ -1,3 +1,5 @@
+/** @fileoverview Tests for the Semgrep report check, which runs as a child process on sample reports. */
+
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";

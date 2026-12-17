@@ -1,3 +1,5 @@
+/** @fileoverview Tests for the gofmt check, which runs against a fake gofmt. */
+
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -10,7 +12,11 @@ import { createToolSandbox } from "./testing/fake-tools.mjs";
 const script = join(import.meta.dirname, "check-gofmt.mjs");
 const repositoryRoot = join(import.meta.dirname, "..");
 
-/** Creates a repository with two Go files and one unrelated file. */
+/**
+ * Creates a repository with two Go files and one unrelated file.
+ * @param {import('node:test').TestContext} t - The test context that removes the repository.
+ * @returns {string} The repository root.
+ */
 function createRepository(t) {
   const repoRoot = mkdtempSync(join(tmpdir(), "war-room-gofmt-"));
   t.after(() => rmSync(repoRoot, { recursive: true, force: true }));
@@ -22,7 +28,12 @@ function createRepository(t) {
   return repoRoot;
 }
 
-/** Runs the check with a fake gofmt that returns the given result and records its call. */
+/**
+ * Runs the check with a fake gofmt that returns the given result and records its call.
+ * @param {import('node:test').TestContext} t - The test context that removes the repository.
+ * @param {object} result - The fake process result.
+ * @returns {Promise<Record<string, any>>} The repository root, the calls, the exit code, and the output.
+ */
 async function run(t, result) {
   const repoRoot = createRepository(t);
   const calls = [];

@@ -1,9 +1,16 @@
+/** @fileoverview Tests for the full test command and its list of quality gates. */
+
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import test from "node:test";
 import { createSuites, runSuites } from "./test-all.mjs";
 
-/** Runs suites with a fake spawn that returns one result per invocation. */
+/**
+ * Runs suites with a fake spawn that returns one result per invocation.
+ * @param {import('./test-all.mjs').Suite[] | undefined} suites - The suites to run, or undefined for the default list.
+ * @param {object[]} results - The fake process results in call order.
+ * @returns {{ calls: any[], log: string[], code: number }} The calls, the printed headings, and the exit code.
+ */
 function run(suites, results) {
   const calls = [];
   const log = [];

@@ -1,3 +1,5 @@
+/** @fileoverview Vitest configuration for the frontend unit tests and their coverage thresholds. */
+
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "url";
 import { dirname, resolve } from "path";

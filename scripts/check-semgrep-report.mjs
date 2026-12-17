@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Reads a Semgrep JSON report on standard input and fails when it lists any finding.
+ * Finding labels are cleaned of control characters before they are printed.
+ */
+
 let input = "";
 
 for await (const chunk of process.stdin) input += chunk;

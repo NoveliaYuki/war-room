@@ -1,3 +1,5 @@
+/** @fileoverview Tests for the EPSS threshold check, which runs against a fake network. */
+
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -26,17 +28,32 @@ function writeReports(t, reports) {
   });
 }
 
-/** Builds a Trivy report with one result that holds the given vulnerabilities. */
+/**
+ * Builds a Trivy report with one result that holds the given vulnerabilities.
+ * @param {object[]} vulnerabilities - The Trivy vulnerability records.
+ * @param {string} [target] - The scanned target.
+ * @returns {{ Results: object[] }} The report.
+ */
 function trivyReport(vulnerabilities, target = "app:latest") {
   return { Results: [{ Target: target, Vulnerabilities: vulnerabilities }] };
 }
 
-/** Builds a minimal Trivy vulnerability record. */
+/**
+ * Builds a minimal Trivy vulnerability record.
+ * @param {string} id - The vulnerability identifier.
+ * @param {object} [extra] - Fields that replace the defaults.
+ * @returns {Record<string, any>} The record.
+ */
 function vulnerability(id, extra = {}) {
   return { VulnerabilityID: id, PkgName: "openssl", InstalledVersion: "3.0.1", Severity: "HIGH", ...extra };
 }
 
-/** Builds a JSON response for a fake fetch. */
+/**
+ * Builds a JSON response for a fake fetch.
+ * @param {any} payload - The body to return from `json()`.
+ * @param {number} [status] - The HTTP status.
+ * @returns {{ ok: boolean, status: number, json: () => Promise<any> }} The response.
+ */
 function jsonResponse(payload, status = 200) {
   return { ok: status < 400, status, json: async () => payload };
 }
@@ -45,6 +62,7 @@ function jsonResponse(payload, status = 200) {
  * Runs the check against a fake network.
  * @param {string[]} paths - Report paths.
  * @param {{ epss?: Record<string, number | string>, kev?: string[], handler?: (url: string, attempt: number) => any }} [network] - Fake service data.
+ * @returns {Promise<{ code: number, requests: string[], sleeps: number[], log: string[], error: string[] }>} The exit code, the requests made, the waits, and the output.
  */
 async function run(paths, { epss = {}, kev = [], handler } = {}) {
   const requests = [];
