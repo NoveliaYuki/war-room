@@ -18,7 +18,7 @@ Version 0.1.1 — 2026-12-17
 - Test every API route and every MCP tool with hostile input, and fail when a new one has no case.
 
 # References
-- Pull request link to be added when it is opened / noissue
+- [#12](https://github.com/NoveliaYuki/war-room/pull/12) / noissue
 
 Version 0.1.0 — 2026-11-18 · Release: [v0.1.0](https://github.com/NoveliaYuki/war-room/releases/tag/v0.1.0)
 
