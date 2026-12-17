@@ -148,7 +148,7 @@ type Job struct {
 	LastActivityAt            int64           `json:"last_activity_at"`
 	SearchPeriodID            *string         `json:"search_period_id"`
 
-	// Derived / populated fields
+	// Derived fields.
 	CurrentStageTitle *string `json:"current_stage_title,omitempty"`
 	// CurrentStageTitleIsType is true when CurrentStageTitle is the stage type because the stage has no custom title.
 	CurrentStageTitleIsType bool          `json:"current_stage_title_is_type,omitempty"`
@@ -161,10 +161,9 @@ type Job struct {
 	Technologies            []Technology  `json:"technologies,omitempty"`
 	History                 []JobHistory  `json:"history,omitempty"`
 
-	// UserID identifies the owning account. It is only populated when loading
-	// an install-wide snapshot for the local disaster-recovery mirror
-	// (backup.json); normal per-user API responses leave it nil so it is
-	// omitted from the wire format.
+	// UserID identifies the owning account. It is set only when loading the
+	// install-wide snapshot for the recovery mirror (backup.json) and is nil, so
+	// omitted, in per-user API responses. UserID on other models works the same way.
 	UserID *string `json:"user_id,omitempty"`
 }
 
@@ -196,7 +195,6 @@ type SearchPeriod struct {
 	UpdatedAt int64  `json:"updated_at"`
 	JobCount  int    `json:"job_count"`
 
-	// UserID is only populated for the install-wide recovery mirror; see Job.UserID.
 	UserID *string `json:"user_id,omitempty"`
 }
 
@@ -207,7 +205,6 @@ type Technology struct {
 	Aliases []string        `json:"aliases"`
 	Jobs    []TechnologyJob `json:"jobs,omitempty"`
 
-	// UserID is only populated for the install-wide recovery mirror; see Job.UserID.
 	UserID *string `json:"user_id,omitempty"`
 }
 
@@ -229,7 +226,6 @@ type CVVersion struct {
 	SHA256         string `json:"sha256"`
 	UploadedAt     int64  `json:"uploaded_at"`
 
-	// UserID is only populated for the install-wide recovery mirror; see Job.UserID.
 	UserID *string `json:"-"`
 }
 
@@ -244,7 +240,6 @@ type CVVersionSnapshot struct {
 	SHA256         string `json:"sha256"`
 	UploadedAt     int64  `json:"uploaded_at"`
 
-	// UserID is only populated for the install-wide recovery mirror; see Job.UserID.
 	UserID *string `json:"user_id,omitempty"`
 }
 
@@ -308,7 +303,7 @@ type Stage struct {
 	InterviewersJSON string        `json:"-"`
 	CreatedAt        int64         `json:"created_at"`
 
-	// Derived
+	// Derived fields.
 	Interviewers []Interviewer `json:"interviewers"`
 	Questions    []Question    `json:"questions"`
 }

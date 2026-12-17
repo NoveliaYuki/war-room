@@ -52,7 +52,7 @@ type AuthService struct {
 	cfg *config.Config
 }
 
-// NewAuthService creates the service.
+// NewAuthService returns an AuthService that reads users and sessions from db and checks sign-ins against cfg.
 func NewAuthService(db *sql.DB, cfg *config.Config) *AuthService {
 	return &AuthService{db: db, cfg: cfg}
 }
@@ -170,7 +170,7 @@ func (a *AuthService) IssueSession(w http.ResponseWriter, userID string) error {
 	if err != nil {
 		return err
 	}
-	_, _ = a.db.Exec(`DELETE FROM sessions WHERE expires_at < ?`, time.Now().Unix()) // purge abandoned sessions
+	_, _ = a.db.Exec(`DELETE FROM sessions WHERE expires_at < ?`, time.Now().Unix())
 	expiresAt := time.Now().Add(sessionLifetime)
 	if _, err := a.db.Exec(`INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, ?)`,
 		uuid.NewString(), userID, hashSessionToken(token), expiresAt.Unix()); err != nil {

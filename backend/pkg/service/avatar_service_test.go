@@ -56,12 +56,12 @@ func minimalPNGHeader(width, height uint32) []byte {
 	data := make([]byte, 13)
 	binary.BigEndian.PutUint32(data[0:4], width)
 	binary.BigEndian.PutUint32(data[4:8], height)
-	data[8] = 8 // bit depth
-	data[9] = 6 // color type: truecolor with alpha
+	data[8] = 8 // Bit depth.
+	data[9] = 6 // Color type: truecolor with alpha.
 	chunk := append([]byte("IHDR"), data...)
 	checksum := crc32.ChecksumIEEE(chunk)
 	var length [4]byte
-	binary.BigEndian.PutUint32(length[:], 13) // len(data) is always this fixed IHDR payload size
+	binary.BigEndian.PutUint32(length[:], 13) // The IHDR payload always has this fixed size.
 	buf.Write(length[:])
 	buf.Write(chunk)
 	var crc [4]byte

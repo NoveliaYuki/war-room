@@ -114,12 +114,10 @@ func insertImportedTechnologyAliases(tx *sql.Tx, userID string, item models.Tech
 	return nil
 }
 
-// replaceImportedCVLibrary replaces userID's CV versions and advances their
-// sequence counter to at least nextVersion (and past every imported
-// version), mirroring the upsert pattern user_claim.go's
-// claimCVVersionSequence uses: the counter is never lowered, only raised, so
-// the next upload after an import cannot collide with a version the import
-// just restored.
+// replaceImportedCVLibrary replaces userID's CV versions and raises their
+// sequence counter to at least nextVersion and past every imported version, as
+// claimCVVersionSequence does. The counter is never lowered, so the next upload
+// cannot collide with an imported version.
 func replaceImportedCVLibrary(tx *sql.Tx, userID string, versions []models.CVVersion, nextVersion int) error {
 	if _, err := tx.Exec("DELETE FROM cv_versions WHERE user_id = ?", userID); err != nil {
 		return fmt.Errorf("clear existing CV versions: %w", err)
