@@ -90,3 +90,33 @@ func TestWriteJobImportErrorHidesUnknownFailures(t *testing.T) {
 		t.Fatal("invalid link matched a job")
 	}
 }
+
+func TestJobImportPreviewReportsTechnologyLookupFailure(t *testing.T) {
+	fixture := newCVHandlerFixture(t)
+	if err := fixture.db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	recorder := previewImport(fixture, `{"description":"## Requirements\n- Python"}`)
+	if recorder.Code != http.StatusInternalServerError || strings.Contains(recorder.Body.String(), "Python") {
+		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+}
+
+func TestJobImportPreviewOmitsDuplicateWhenSavedJobsCannotBeRead(t *testing.T) {
+	fixture := newCVHandlerFixture(t)
+	fixture.handler.cfg.JobImportEnabled = true
+	saved := "https://www.linkedin.com/jobs/view/1"
+	if _, err := fixture.handler.jobs.CreateJob(testUserID, models.CreateJobInput{PositionTitle: "Engineer", CompanyName: "Acme", JobPostURL: &saved}); err != nil {
+		t.Fatal(err)
+	}
+	if err := fixture.db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if fixture.handler.findDuplicateJob(testUserID, saved) != nil {
+		t.Fatal("an unreadable job list must not report a duplicate")
+	}
+	recorder := previewImport(fixture, `{"url":"https://www.linkedin.com/jobs/view/1"}`)
+	if recorder.Code != http.StatusUnprocessableEntity || strings.Contains(recorder.Body.String(), "duplicate") {
+		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+}
