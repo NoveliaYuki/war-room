@@ -361,23 +361,7 @@
       "frontend/public/css/modal.css": 2
     }
   },
-  "html-validate": {
-    "aria-label-misuse": {
-      "frontend/index.html": 2
-    },
-    "dialog-name": {
-      "frontend/index.html": 1
-    },
-    "element-required-attributes": {
-      "frontend/index.html": 2
-    },
-    "no-implicit-button-type": {
-      "frontend/index.html": 1
-    },
-    "presentation-role-style": {
-      "frontend/index.html": 5
-    }
-  },
+  "html-validate": {},
   "quality": {
     "complexity": {
       "e2e/tests/testdata/language_check.js:collectText": 21,

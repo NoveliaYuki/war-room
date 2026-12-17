@@ -105,7 +105,13 @@
                 data-i18n-aria-label="account.menuLabel"
               >
                 <span id="account-avatar" class="account-avatar" aria-hidden="true">
-                  <img id="account-avatar-img" alt="" hidden referrerpolicy="no-referrer" />
+                  <img
+                    id="account-avatar-img"
+                    alt=""
+                    src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
+                    hidden
+                    referrerpolicy="no-referrer"
+                  />
                   <span id="account-avatar-fallback">?</span>
                 </span>
                 <span id="account-menu-label" class="account-menu-label" data-i18n="account.fallbackName">Account</span>
@@ -137,7 +143,13 @@
                     data-i18n-aria-label="account.changePhoto"
                     data-i18n-title="account.changePhoto"
                   >
-                    <img id="account-identity-avatar-img" alt="" hidden referrerpolicy="no-referrer" />
+                    <img
+                      id="account-identity-avatar-img"
+                      alt=""
+                      src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
+                      hidden
+                      referrerpolicy="no-referrer"
+                    />
                     <span id="account-identity-avatar-fallback" aria-hidden="true">?</span>
                     <span class="account-identity-avatar-hint" aria-hidden="true">
                       <svg
@@ -192,7 +204,7 @@
                 />
                 <div id="google-account-section" class="account-section"></div>
                 <div class="account-divider" role="separator"></div>
-                <p class="account-group-heading" role="presentation" data-i18n="account.preferences">Preferences</p>
+                <p class="account-group-heading" role="none" data-i18n="account.preferences">Preferences</p>
                 <div class="account-prefs-row">
                   <button
                     id="btn-theme-toggle"
@@ -422,6 +434,7 @@
               <div
                 id="process-filter-panel"
                 class="process-filter-panel"
+                role="group"
                 aria-label="Filters"
                 data-i18n-aria-label="filters.title"
                 hidden
@@ -708,6 +721,7 @@
             </div>
             <button
               id="btn-new-process"
+              type="button"
               class="btn-primary new-process-trigger"
               title="New Selection Process"
               aria-label="New Selection Process"
@@ -745,6 +759,7 @@
             <div
               id="process-filter-chips"
               class="process-filter-chips"
+              role="group"
               aria-label="Active filters"
               data-i18n-aria-label="filters.active"
               aria-live="polite"
@@ -783,23 +798,21 @@
                 data-i18n-aria-label="sort.menuLabel"
                 hidden
               >
-                <span class="process-sort-menu-heading" role="presentation" data-i18n="sort.dateAdded">Date added</span>
+                <span class="process-sort-menu-heading" role="none" data-i18n="sort.dateAdded">Date added</span>
                 <button type="button" role="menuitemradio" data-sort-mode="added-newest" data-i18n="sort.newestFirst"
                   >Newest first</button
                 >
                 <button type="button" role="menuitemradio" data-sort-mode="added-oldest" data-i18n="sort.oldestFirst"
                   >Oldest first</button
                 >
-                <span class="process-sort-menu-heading" role="presentation" data-i18n="sort.statusChanged"
-                  >Status changed</span
-                >
+                <span class="process-sort-menu-heading" role="none" data-i18n="sort.statusChanged">Status changed</span>
                 <button type="button" role="menuitemradio" data-sort-mode="status-newest" data-i18n="sort.newestFirst"
                   >Newest first</button
                 >
                 <button type="button" role="menuitemradio" data-sort-mode="status-oldest" data-i18n="sort.oldestFirst"
                   >Oldest first</button
                 >
-                <span class="process-sort-menu-heading" role="presentation" data-i18n="sort.interviewStage"
+                <span class="process-sort-menu-heading" role="none" data-i18n="sort.interviewStage"
                   >Interview stage</span
                 >
                 <button type="button" role="menuitemradio" data-sort-mode="advanced" data-i18n="sort.mostAdvancedFirst"
@@ -808,7 +821,7 @@
                 <button type="button" role="menuitemradio" data-sort-mode="early" data-i18n="sort.leastAdvancedFirst"
                   >Least advanced stage first</button
                 >
-                <span class="process-sort-menu-heading" role="presentation" data-i18n="sort.cardOrder">Card order</span>
+                <span class="process-sort-menu-heading" role="none" data-i18n="sort.cardOrder">Card order</span>
                 <button type="button" role="menuitemradio" data-sort-mode="manual" data-i18n="sort.manualOrder"
                   >Manual order</button
                 >
@@ -905,7 +918,15 @@
     </div>
 
     <div id="modal-backdrop" class="modal-backdrop">
-      <div id="detail-modal" class="modal-container card-detail-modal" role="dialog" aria-modal="true" tabindex="-1">
+      <div
+        id="detail-modal"
+        class="modal-container card-detail-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Dialog"
+        data-i18n-aria-label="common.dialog"
+        tabindex="-1"
+      >
         <!-- Injected dynamically via detailModal.js -->
       </div>
     </div>
