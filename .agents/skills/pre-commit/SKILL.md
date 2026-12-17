@@ -30,6 +30,8 @@ For how to run the full suite and set up the browser, emulator, and simulator ch
 | Containers | Compose is valid; runtime images are multi-stage and healthy |
 
 The quick check includes `npm run lint:types` (`tsc` with `checkJs` for the frontend), and the Docker image runs the same lint.
+The quick check also checks formatting for every language in the repository: `npm run lint:format` (`gofmt`), `npm run lint:backend` (the `gofmt` and `goimports` formatters of `golangci-lint`, set in `backend/.golangci.yml`), and `npm run lint:prettier` (Prettier 3 for JavaScript, CSS, HTML, JSON, YAML, and Markdown, set in `.prettierrc.json` and `.prettierignore`), and the Docker image runs the same checks.
+Run `npm run format` to fix formatting before committing; it rewrites the files with Prettier and formats the Go sources in the Docker test container.
 The quick check also measures coverage: backend statements across every package including `cmd` (95% minimum),
 the frontend including `demo` and `frontend/scripts` (95% statements, lines, and functions; 90% branches, set in
 `frontend/vitest.config.js`), and the root `scripts` (90% lines, branches, and functions).
@@ -118,7 +120,7 @@ requesting a merge.
 | Order | Gate | Minimum result |
 | --- | --- | --- |
 | 1 | Version synchronization | Exact authorized SemVer bump |
-| 2 | Format and lint | Go, frontend, and type checks (`npm run lint:types`, `tsc` with `checkJs`) pass; complexity ≤10 |
+| 2 | Format and lint | Formatting (`gofmt`, `goimports`, Prettier), Go, frontend, and type checks (`npm run lint:types`, `tsc` with `checkJs`) pass; complexity ≤10 |
 | 3 | Static demo output | Build contains demo mode config and root security headers |
 | 4 | Backend unit tests | At least 95% statement coverage |
 | 5 | Frontend unit tests | Pass the `frontend/vitest.config.js` coverage thresholds |

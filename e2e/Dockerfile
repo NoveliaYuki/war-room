@@ -30,5 +30,10 @@ COPY frontend ./frontend
 COPY e2e ./e2e
 COPY scripts ./scripts
 COPY go.work ./
+COPY .prettierrc.json .prettierignore ./
+COPY .github ./.github
+COPY .agents ./.agents
+COPY docs ./docs
+COPY docker-compose.yml AGENTS.md CLAUDE.md ./
 
 CMD ["npm", "test"]
