@@ -24,9 +24,3 @@ CHANGELOG.md
 # Prettier would end them with a semicolon, which Playwright's function detection does not accept.
 e2e/tests/testdata/language_check.js
 e2e/tests/testdata/language_data.js
-
-# TEMPORARY: other open pull requests edit these files. They are formatted, and this block is removed,
-# after those pull requests are merged.
-frontend/tests/unit/app.test.js
-frontend/public/js/app.js
-frontend/demo/demoStore.js
