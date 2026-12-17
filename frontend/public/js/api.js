@@ -119,7 +119,7 @@ const backendApi = {
    * Imports an encrypted backup, decrypting it before replacing saved processes.
    * @param {File} file - Backup file chosen by the user.
    * @param {boolean} [allowEmpty] - Whether a backup without processes may replace the saved data.
-   * @returns {Promise<ApiRecord>} The import summary.
+   * @returns {Promise<ApiRecord>} The result reported by the server.
    */
   async importBackup(file, allowEmpty = false) {
     const form = new FormData();
@@ -315,7 +315,7 @@ const backendApi = {
    * Fetches job processes with optional status and search filters.
    * @param {string} [status] - Status to keep, or "all" for every status.
    * @param {string} [search] - Text to look for in the process fields.
-   * @returns {Promise<ApiRecord[]>} The matching processes, in board order.
+   * @returns {Promise<ApiRecord[]>} The matching processes.
    */
   async getJobs(status = "all", search = "") {
     const params = new URLSearchParams();
@@ -527,7 +527,7 @@ const backendApi = {
   /**
    * Removes a technology from every process that uses it, keeping it in the catalog.
    * @param {string} id - Technology id.
-   * @returns {Promise<ApiRecord>} The server confirmation.
+   * @returns {Promise<ApiRecord>} How many assignments were removed, as `removed`.
    */
   async removeTechnologyAssignments(id) {
     const res = await send(`/api/technologies/${pathSegment(id)}/assignments`, { method: "DELETE" });
@@ -623,7 +623,7 @@ const backendApi = {
   /**
    * Schedules or updates an interview meeting date and time.
    * @param {string} stageId - Stage that is being scheduled.
-   * @param {ApiRecord} payload - The meeting date, time and time zone.
+   * @param {ApiRecord} payload - The meeting date, time, link and type; null date and time clear the meeting.
    * @returns {Promise<ApiRecord>} The updated stage.
    */
   async scheduleMeeting(stageId, payload) {
@@ -723,7 +723,7 @@ const backendApi = {
 
   /**
    * Uploads a file attachment.
-   * @param {FormData} formData - The file and the process or stage it is attached to.
+   * @param {FormData} formData - The `file`, the `job_id` it belongs to, and optionally a `stage_id`.
    * @returns {Promise<ApiRecord>} The stored attachment.
    */
   async uploadAttachment(formData) {
