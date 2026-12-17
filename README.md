@@ -79,7 +79,7 @@ The API and the MCP tools refuse oversized or malformed input with a `400` (or `
 | Descriptions, overviews, notes, question text and answers                     | 100000 characters                                                                   |
 | Links (`job_post_url`, `application_url`, `meeting_url`)                      | `http` or `https` (or no scheme), 2048 characters                                   |
 | `company_domain`                                                              | A plain hostname, 253 characters                                                    |
-| Record identifiers                                                            | 1 to 64 letters, digits, dots, dashes, or underscores                               |
+| Record identifiers                                                            | 1 to 128 printable ASCII characters, no spaces or slashes                           |
 | Technology name and aliases, search period name                               | 80 characters (at most 20 aliases), 100 characters                                  |
 | Interviewers, technologies on a process, identifiers in a reorder request     | 50, 200, 20000                                                                      |
 | Salary bounds                                                                 | 0 to 1000000000000                                                                  |
