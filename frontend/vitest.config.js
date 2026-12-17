@@ -17,7 +17,8 @@ export default defineConfig({
     include: ['tests/unit/**/*.test.js'],
     coverage: {
       provider: 'v8',
-      include: ['public/js/**/*.js'],
+      include: ['public/js/**/*.js', 'demo/**/*.js', 'scripts/**/*.{js,mjs}'],
+      reporter: ['text', 'html', 'clover', 'json', 'lcov', 'json-summary'],
       thresholds: {
         statements: 95,
         branches: 90,
