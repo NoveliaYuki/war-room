@@ -1,3 +1,8 @@
+/**
+ * @fileoverview New-process import: the entry step that reads a job posting from a link or lets the user fill the form
+ *   by hand, the form filling from the reviewed draft, smart paste into the overview, and the Tech Stack suggestions.
+ */
+
 import { api } from "../api.js";
 import { icon } from "../icons.js";
 import { escapeAttr, escapeHtml } from "../utils/sanitize.js";
@@ -17,7 +22,21 @@ const FILLED_FIELDS = [
 ];
 const PASTE_CODES = new Set(["paste_required", "blocked", "unsupported", "timeout"]);
 
-/** Renders the first step of the new-process modal: import from a link or fill in by hand. */
+/** @typedef {HTMLFormElement & {elements: Record<string, HTMLInputElement>}} ProcessForm The new-process form with its controls read by name. */
+
+/**
+ * @typedef {object} TechnologySuggestion
+ * @property {string} name - Technology name found in the posting.
+ * @property {string} [id] - ID of the catalog entry, when the technology is already in the catalog.
+ * @property {string[]} [aliases] - Other names to record when the technology is added to the catalog.
+ * @property {boolean} [recommended] - Whether the suggestion starts checked.
+ */
+
+/**
+ * Renders the first step of the new-process modal: import from a link or fill in by hand.
+ *
+ * @returns {string} Markup of the entry step.
+ */
 export function renderProcessEntry() {
   return `
     <div id="process-entry" class="process-entry">
@@ -40,12 +59,20 @@ export function renderProcessEntry() {
     </div>`;
 }
 
-/** Renders the import result shown above the reviewed form. */
+/**
+ * Renders the import result shown above the reviewed form.
+ *
+ * @returns {string} Markup of the empty, hidden status element.
+ */
 export function renderJobImportStatus() {
   return `<div id="job-import-status" class="job-import-status" role="status" aria-live="polite" hidden></div>`;
 }
 
-/** Renders the Tech Stack suggestions, hidden until a posting provides some. */
+/**
+ * Renders the Tech Stack suggestions, hidden until a posting provides some.
+ *
+ * @returns {string} Markup of the suggestions fieldset with an empty list.
+ */
 export function renderTechnologySuggestions() {
   return `<fieldset id="job-import-technologies" class="job-import-technologies" hidden>
     <legend class="meta-label">${escapeHtml(t("jobImport.suggestedStack"))}</legend>
@@ -54,7 +81,13 @@ export function renderTechnologySuggestions() {
   </fieldset>`;
 }
 
-/** Writes a value only into an empty field, so imports never replace typed text. */
+/**
+ * Writes a value only into an empty field, so imports never replace typed text.
+ *
+ * @param {HTMLInputElement|HTMLTextAreaElement|null|undefined} field - Form control to fill.
+ * @param {string|null|undefined} value - Imported value; nothing is written when it is empty.
+ * @returns {boolean} True when the field was filled.
+ */
 function fillEmpty(field, value) {
   if (!field || !value || field.value) return false;
   field.value = value;
@@ -62,7 +95,12 @@ function fillEmpty(field, value) {
   return true;
 }
 
-/** Fills the salary as one unit, so a currency never pairs with typed amounts. */
+/**
+ * Fills the salary as one unit, so a currency never pairs with typed amounts.
+ *
+ * @param {ProcessForm} form - The new-process form.
+ * @param {Record<string, any>} draft - Job fields read from the posting by the import preview.
+ */
 function fillSalary(form, draft) {
   const minimum = form.elements.salary_min;
   const maximum = form.elements.salary_max;
@@ -73,8 +111,14 @@ function fillSalary(form, draft) {
   form.elements.salary_currency.value = draft.salary_currency;
 }
 
-/** Applies a reviewed-before-saving draft to the form. */
-export function applyDraft(form, draft) {
+/**
+ * Applies a reviewed-before-saving draft to the form.
+ *
+ * @param {Element} formEl - The new-process form.
+ * @param {Record<string, any>} draft - Job fields read from the posting by the import preview.
+ */
+export function applyDraft(formEl, draft) {
+  const form = /** @type {ProcessForm} */ (formEl);
   FILLED_FIELDS.forEach((name) => fillEmpty(form.elements[name], draft[name]));
   fillSalary(form, draft);
   form.elements.work_arrangement.value = draft.work_arrangement || "";
@@ -84,7 +128,13 @@ export function applyDraft(form, draft) {
     details.open = true;
 }
 
-/** Shows one status message; every value is set as text because it may come from a remote page. */
+/**
+ * Shows one status message; every value is set as text because it may come from a remote page.
+ *
+ * @param {HTMLElement} element - Status element to show and fill.
+ * @param {string} tone - Look of the message: "info", "success", or "warning".
+ * @param {string[]} lines - One paragraph of text per entry.
+ */
 function showStatus(element, tone, lines) {
   element.hidden = false;
   element.dataset.tone = tone;
@@ -103,21 +153,34 @@ function duplicateLine(duplicate) {
     : null;
 }
 
-/** Inserts text at the cursor, replacing the selection. */
+/**
+ * Inserts text at the cursor, replacing the selection.
+ *
+ * @param {HTMLInputElement|HTMLTextAreaElement} field - Field that receives the text.
+ * @param {string} text - Text to insert.
+ */
 function insertAtCursor(field, text) {
   field.setRangeText(text, field.selectionStart, field.selectionEnd, "end");
   field.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-/** Connects the import field, smart paste, and suggestions to one form. */
-export function bindJobImport(form) {
-  const section = form.querySelector("#job-import-technologies");
-  const list = form.querySelector(".job-import-technology-list");
+/**
+ * Connects the import field, smart paste, and suggestions to one form.
+ *
+ * @param {Element} formEl - The new-process form.
+ * @returns {{technologyIds: () => Promise<string[]|undefined>}} Accessor for the technologies the user kept selected.
+ */
+export function bindJobImport(formEl) {
+  const form = /** @type {ProcessForm} */ (formEl);
+  const section = /** @type {HTMLElement} */ (form.querySelector("#job-import-technologies"));
+  const list = /** @type {HTMLElement} */ (form.querySelector(".job-import-technology-list"));
   const overview = form.elements.company_overview;
   let suggestions = [];
 
+  const checkedInputs = () => /** @type {HTMLInputElement[]} */ ([...list.querySelectorAll("input:checked")]);
+
   const renderSuggestions = (items) => {
-    const chosen = new Set([...list.querySelectorAll("input:checked")].map((input) => input.value));
+    const chosen = new Set(checkedInputs().map((input) => input.value));
     suggestions = items;
     section.hidden = items.length === 0;
     list.innerHTML = items
@@ -151,17 +214,25 @@ export function bindJobImport(form) {
   bindProcessEntry(form, renderSuggestions);
 
   return {
-    /** Returns the selected technology ids, adding new starter entries to the catalog. */
+    /**
+     * Returns the selected technology ids, adding new starter entries to the catalog.
+     *
+     * @returns {Promise<string[]|undefined>} IDs of the checked technologies, or undefined when none is checked.
+     */
     async technologyIds() {
-      const selected = [...list.querySelectorAll("input:checked")].map(
-        (input) => suggestions[Number(input.dataset.index)],
-      );
+      const selected = checkedInputs().map((input) => suggestions[Number(input.dataset.index)]);
       return selected.length ? Promise.all(selected.map(resolveTechnology)) : undefined;
     },
   };
 }
 
-/** Replaces the entry step with the full form. */
+/**
+ * Replaces the entry step with the full form.
+ *
+ * @param {ProcessForm} form - The new-process form.
+ * @param {HTMLElement} entry - The entry step shown before the form.
+ * @param {HTMLElement} focusTarget - Control that receives focus once the form is shown.
+ */
 function revealForm(form, entry, focusTarget) {
   entry.hidden = true;
   form.hidden = false;
@@ -169,14 +240,19 @@ function revealForm(form, entry, focusTarget) {
   focusTarget.focus();
 }
 
-/** Connects the entry step's two options to the form. */
+/**
+ * Connects the entry step's two options to the form.
+ *
+ * @param {ProcessForm} form - The new-process form.
+ * @param {(items: TechnologySuggestion[]) => void} renderSuggestions - Shows the suggested technologies in the form.
+ */
 function bindProcessEntry(form, renderSuggestions) {
-  const entry = form.parentElement.querySelector("#process-entry");
+  const entry = /** @type {HTMLElement|null} */ (form.parentElement.querySelector("#process-entry"));
   if (!entry) return;
-  const input = entry.querySelector("#job-import-url");
-  const button = entry.querySelector("#job-import-submit");
-  const entryStatus = entry.querySelector("#job-import-entry-status");
-  const formStatus = form.querySelector("#job-import-status");
+  const input = /** @type {HTMLInputElement} */ (entry.querySelector("#job-import-url"));
+  const button = /** @type {HTMLButtonElement} */ (entry.querySelector("#job-import-submit"));
+  const entryStatus = /** @type {HTMLElement} */ (entry.querySelector("#job-import-entry-status"));
+  const formStatus = /** @type {HTMLElement} */ (form.querySelector("#job-import-status"));
   let latest = 0;
 
   const run = async () => {
@@ -216,7 +292,16 @@ function bindProcessEntry(form, renderSuggestions) {
   });
 }
 
-/** Opens the form for paste when a site cannot be read; otherwise keeps the link step open to retry. */
+/**
+ * Opens the form for paste when a site cannot be read; otherwise keeps the link step open to retry.
+ *
+ * @param {ProcessForm} form - The new-process form.
+ * @param {HTMLElement} entry - The entry step shown before the form.
+ * @param {{entryStatus: HTMLElement, formStatus: HTMLElement}} statuses - Status elements of the entry step and of the
+ *   form.
+ * @param {string} url - Link the user tried to import.
+ * @param {Error & {code?: string, duplicate?: object}} error - The failure reported by the import preview.
+ */
 function showImportFailure(form, entry, { entryStatus, formStatus }, url, error) {
   const lines = [error.message, duplicateLine(error.duplicate)];
   if (!PASTE_CODES.has(error.code)) {
@@ -228,7 +313,12 @@ function showImportFailure(form, entry, { entryStatus, formStatus }, url, error)
   revealForm(form, entry, form.elements.company_overview);
 }
 
-/** Finds or creates the catalog entry behind a suggestion. */
+/**
+ * Finds or creates the catalog entry behind a suggestion.
+ *
+ * @param {TechnologySuggestion} item - The suggestion to resolve.
+ * @returns {Promise<string>} ID of the catalog technology.
+ */
 async function resolveTechnology(item) {
   if (item.id) return item.id;
   try {

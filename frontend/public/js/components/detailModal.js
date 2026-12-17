@@ -1,13 +1,11 @@
+/**
+ * @fileoverview Job detail modal: a split view with the process facts, notes, and attachments on the left and the
+ *   interview stages, their schedule, and their questions on the right, with inline editing of nearly every field.
+ */
+
 import { renderDetailLoadingSkeleton } from "./loadingViews.js";
 import { captureLoadingView, markLoadingStarted, revealLoadedContent } from "../utils/loadingTransition.js";
 import { showToast } from "../utils/toast.js";
-/**
- * @fileoverview Card Detail Modal Component.
- * Implements an ergonomic dual-pane split layout:
- * - Left Pane: Job details, recruiter contact, interviewer roster, attachments, edit/delete.
- * - Right Pane: Dedicated Stage selector and Interview Questions to ask (no scrolling needed!).
- */
-
 import { api } from "../api.js";
 import { renderCompanyAvatar } from "../avatar.js";
 import { closeWithFlip, cancelPendingFlipClose } from "../flip.js";
@@ -36,6 +34,38 @@ import {
   stageTypeLabel,
   statusLabel,
 } from "../utils/labels.js";
+
+/** @typedef {Record<string, any>} Job A process as returned by the job API. */
+/** @typedef {Record<string, any>} Stage An interview stage of a process, with its questions and interviewers. */
+/** @typedef {((options?: {restoreScrollY?: number}) => unknown)|null|undefined} RefreshCallback Reloads the board behind the modal. */
+
+/**
+ * @typedef {Omit<HTMLElement, "querySelector" | "querySelectorAll"> & {
+ *   querySelector: (selectors: string) => any,
+ *   querySelectorAll: (selectors: string) => any,
+ *   mobileDetailScrollPositions?: Record<string, number>,
+ * }} ModalRoot The modal element. Its queries return `any` because every selector names markup this file rendered.
+ */
+
+/**
+ * @typedef {object} DetailView The values one render of the modal is built from.
+ * @property {Job} job - The process.
+ * @property {Stage[]} stages - Its stages, each with a questions and an interviewers list.
+ * @property {Stage|null} activeStage - The stage shown on the right, if the process has stages.
+ * @property {number} activeStageIndex - Position of the active stage.
+ * @property {string} stageRecruiterType - Recruiter relationship of the active stage: none, internal, or external.
+ * @property {string} stageRecruiterName - Recruiter name of the active stage.
+ * @property {string} stageRecruiterAgency - Recruiter agency of the active stage.
+ * @property {string} stageRecruiterContact - Recruiter contact of the active stage.
+ * @property {Array<{name: string, role?: string, notes?: string}>} stageInterviewers - Interviewers of the active stage.
+ * @property {Array<Record<string, any>>} generalAttachments - Attachments of the process itself.
+ * @property {Array<Record<string, any>>} stageAttachments - Attachments of the active stage.
+ * @property {string} avatarHtml - Markup of the company avatar.
+ */
+
+/** @typedef {DetailView & {modalEl: ModalRoot, backdropEl: HTMLElement|null|undefined, onGlobalRefresh: RefreshCallback}} ModalContext A render's values together with the elements it renders into. */
+
+/** @typedef {ModalContext & {refreshModal: () => Promise<void>, closeAction: () => void}} DetailHandlers A render's values plus the actions its controls call. */
 
 const MEETING_LINK_FIELDS = new Map([
   [
@@ -75,7 +105,13 @@ const splitResizeObservers = new WeakMap();
 const stageTabResizeObservers = new WeakMap();
 let detailLoadRequestId = 0;
 
-/** Keeps both desktop panes wide enough for their contents. */
+/**
+ * Keeps both desktop panes wide enough for their contents.
+ *
+ * @param {number} layoutWidth - Width of the split layout in pixels.
+ * @returns {{minimum: number, maximum: number}} Smallest and largest left-pane percentage that keep both panes
+ *   readable.
+ */
 function getSplitRatioLimits(layoutWidth) {
   const usableWidth = layoutWidth - SPLIT_GUTTER_PX;
   if (usableWidth < MIN_LEFT_PANE_PX + MIN_RIGHT_PANE_PX) {
@@ -87,7 +123,11 @@ function getSplitRatioLimits(layoutWidth) {
   };
 }
 
-/** Reads and bounds the saved left-pane percentage. */
+/**
+ * Reads and bounds the saved left-pane percentage.
+ *
+ * @returns {number} The saved left-pane percentage, or the default when nothing valid is saved.
+ */
 function readSplitRatio() {
   try {
     const savedRatio = Number(window.localStorage.getItem(SPLIT_RATIO_STORAGE_KEY));
@@ -99,21 +139,27 @@ function readSplitRatio() {
   }
 }
 
-/** Adds a draggable, keyboard-accessible divider between the detail panes. */
-function bindSplitPaneResize(modalEl) {
-  splitResizeObservers.get(modalEl)?.disconnect();
-  const layout = modalEl.querySelector(".modal-split-layout");
-  const handle = modalEl.querySelector(".split-pane-resizer");
-  if (!layout || !handle) return;
+/**
+ * @typedef {object} SplitRatio Reads and sets how much of the layout the left pane takes.
+ * @property {(nextRatio: number, persist?: boolean, limits?: {minimum: number, maximum: number}, preservePreference?: boolean) => void} applyRatio
+ *   Sets the left-pane percentage within the limits; persist saves it, and preservePreference keeps the user's
+ *   choice when only the limits changed.
+ * @property {() => number} getRatio - The percentage currently applied.
+ * @property {() => void} refit - Applies the user's preferred percentage again within the current limits.
+ */
 
+/**
+ * Creates the controller that sizes the two panes of the split layout.
+ *
+ * @param {HTMLElement} layout - The split layout element.
+ * @param {HTMLElement} handle - The divider between the panes.
+ * @returns {SplitRatio} The controller.
+ */
+function createSplitRatio(layout, handle) {
   let preferredRatio = readSplitRatio();
   let ratio = preferredRatio;
-  const applyRatio = (
-    nextRatio,
-    persist = true,
-    limits = getSplitRatioLimits(layout.getBoundingClientRect().width),
-    preservePreference = false,
-  ) => {
+  const currentLimits = () => getSplitRatioLimits(layout.getBoundingClientRect().width);
+  const applyRatio = (nextRatio, persist = true, limits = currentLimits(), preservePreference = false) => {
     if (!preservePreference) preferredRatio = Math.round(nextRatio);
     ratio = Math.min(limits.maximum, Math.max(limits.minimum, Math.round(nextRatio)));
     layout.style.setProperty("--split-left-fr", `${ratio}fr`);
@@ -129,23 +175,39 @@ function bindSplitPaneResize(modalEl) {
       }
     }
   };
+  return {
+    applyRatio,
+    getRatio: () => ratio,
+    refit: () => applyRatio(preferredRatio, false, currentLimits(), true),
+  };
+}
 
-  applyRatio(preferredRatio, false, getSplitRatioLimits(layout.getBoundingClientRect().width), true);
-  const observer = new ResizeObserver(() => {
-    applyRatio(preferredRatio, false, getSplitRatioLimits(layout.getBoundingClientRect().width), true);
-  });
-  observer.observe(layout);
-  splitResizeObservers.set(modalEl, observer);
+/**
+ * Lets the arrow keys nudge the divider by two percent and Home and End move it to the limits.
+ *
+ * @param {HTMLElement} handle - The divider between the panes.
+ * @param {SplitRatio} split - The pane sizing controller.
+ */
+function bindSplitKeyboard(handle, split) {
   handle.addEventListener("keydown", (event) => {
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
-      applyRatio(ratio + (event.key === "ArrowRight" ? 2 : -2));
+      split.applyRatio(split.getRatio() + (event.key === "ArrowRight" ? 2 : -2));
     } else if (event.key === "Home" || event.key === "End") {
       event.preventDefault();
-      applyRatio(event.key === "Home" ? MIN_SPLIT_RATIO : MAX_SPLIT_RATIO);
+      split.applyRatio(event.key === "Home" ? MIN_SPLIT_RATIO : MAX_SPLIT_RATIO);
     }
   });
+}
 
+/**
+ * Lets the divider be dragged with a pointer; the new size is applied once per frame and saved on release.
+ *
+ * @param {HTMLElement} layout - The split layout element.
+ * @param {HTMLElement} handle - The divider between the panes.
+ * @param {SplitRatio} split - The pane sizing controller.
+ */
+function bindSplitPointerDrag(layout, handle, split) {
   handle.addEventListener("pointerdown", (event) => {
     if (event.button !== undefined && event.button !== 0) return;
     event.preventDefault();
@@ -159,7 +221,7 @@ function bindSplitPaneResize(modalEl) {
     let animationFrame = null;
     const applyPointerPosition = (clientX) => {
       if (usableWidth > 0) {
-        applyRatio(((clientX - bounds.left - SPLIT_GUTTER_PX / 2) / usableWidth) * 100, false, limits);
+        split.applyRatio(((clientX - bounds.left - SPLIT_GUTTER_PX / 2) / usableWidth) * 100, false, limits);
       }
     };
     const onPointerMove = (moveEvent) => {
@@ -176,7 +238,7 @@ function bindSplitPaneResize(modalEl) {
         animationFrame = null;
       }
       if (latestClientX !== null) applyPointerPosition(latestClientX);
-      applyRatio(ratio, true, limits);
+      split.applyRatio(split.getRatio(), true, limits);
       handle.classList.remove("is-dragging");
       document.body.classList.remove("is-resizing-split");
       window.removeEventListener("pointermove", onPointerMove);
@@ -190,26 +252,73 @@ function bindSplitPaneResize(modalEl) {
   });
 }
 
-/** Maps a stage type to a known presentation class. */
+/**
+ * Adds a draggable, keyboard-accessible divider between the detail panes.
+ *
+ * @param {ModalRoot} modalEl - The detail modal element.
+ */
+function bindSplitPaneResize(modalEl) {
+  splitResizeObservers.get(modalEl)?.disconnect();
+  const layout = modalEl.querySelector(".modal-split-layout");
+  const handle = modalEl.querySelector(".split-pane-resizer");
+  if (!layout || !handle) return;
+
+  const split = createSplitRatio(layout, handle);
+  split.refit();
+  const observer = new ResizeObserver(() => split.refit());
+  observer.observe(layout);
+  splitResizeObservers.set(modalEl, observer);
+  bindSplitKeyboard(handle, split);
+  bindSplitPointerDrag(layout, handle, split);
+}
+
+/**
+ * Maps a stage type to a known presentation class.
+ *
+ * @param {string} type - Stage type from the API.
+ * @returns {string} The CSS class of the stage type badge, "HR" for an unknown type.
+ */
 function getStageTypeClass(type) {
   return STAGE_TYPE_CLASSES.get(type) || "HR";
 }
 
-/** Returns a stage-level value, falling back to the job-level value on stage one. */
+/**
+ * Returns a stage-level value, falling back to the job-level value on stage one.
+ *
+ * @param {Stage|null} stage - The stage, if there is one.
+ * @param {string} key - Field to read, such as "recruiter_name".
+ * @param {Job} job - The process shown in the modal.
+ * @param {number} stageIndex - Position of the stage in the process.
+ * @param {string} [fallback=""] - Value used when neither the stage nor the job has one.
+ * @returns {any} The stage's value, the job's value on the first stage, or the fallback.
+ */
 function resolveStageAttribute(stage, key, job, stageIndex, fallback = "") {
   if (stage?.[key] !== undefined && stage[key] !== null) return stage[key];
   if (stageIndex === 0 && job[key]) return job[key];
   return fallback;
 }
 
-/** Chooses the interview roster for the active stage. */
+/**
+ * Chooses the interview roster for the active stage.
+ *
+ * @param {Stage|null} stage - The active stage, if there is one.
+ * @param {Job} job - The process shown in the modal.
+ * @param {number} stageIndex - Position of the stage in the process.
+ * @returns {Array<{name: string, role?: string, notes?: string}>} Interviewers of the stage; later stages without any
+ *   inherit the job's.
+ */
 function resolveStageInterviewers(stage, job, stageIndex) {
   if (!stage) return [];
   if (Array.isArray(stage?.interviewers) && stage.interviewers.length > 0) return stage.interviewers;
   return stageIndex > 0 && job.interviewers?.length ? job.interviewers : [];
 }
 
-/** Creates the normalized values required to render the modal. */
+/**
+ * Creates the normalized values required to render the modal.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {DetailView} The job with its stages and attachments normalized for rendering.
+ */
 function createModalView(job) {
   const stages = Array.isArray(job.stages)
     ? job.stages.map((stage) => ({
@@ -237,36 +346,69 @@ function createModalView(job) {
   };
 }
 
-/** Returns the accessible company label used in the modal header. */
+/**
+ * Returns the accessible company label used in the modal header.
+ *
+ * @param {string} companyName - Company name as stored.
+ * @returns {string} The translated undisclosed label with an icon, or the escaped company name.
+ */
 function renderCompanyLabel(companyName) {
   return isUndisclosedCompany(companyName)
     ? `<span class="inline-icon-text">${icon("building", 13)} ${escapeHtml(t("company.unknownUndisclosed"))}</span>`
     : escapeHtml(companyName);
 }
 
-/** Returns the raw salary value used by inline editing. */
+/**
+ * Returns the raw salary value used by inline editing.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string|number} The "min - max" range, the single bound, or the undisclosed label.
+ */
 function getSalaryRawValue(job) {
   if (job.salary_min && job.salary_max) return `${job.salary_min} - ${job.salary_max}`;
   return job.salary_max || job.salary_min || t("salary.undisclosed");
 }
 
-/** Returns the next job status in the modal's click cycle. */
+/**
+ * Returns the next job status in the modal's click cycle.
+ *
+ * @param {string} status - Current job status.
+ * @returns {string} The status that follows it in the click cycle.
+ */
 function getNextJobStatus(status) {
   const currentIndex = JOB_STATUS_CYCLE.indexOf(status);
   return currentIndex === -1 ? "waiting" : JOB_STATUS_CYCLE[(currentIndex + 1) % JOB_STATUS_CYCLE.length];
 }
 
-/** Escapes optional note text or returns its empty-state markup. */
+/**
+ * Escapes optional note text or returns its empty-state markup.
+ *
+ * @param {string|null|undefined} value - Text entered by the user.
+ * @param {string} emptyMarkup - Markup shown when there is no text.
+ * @returns {string} The escaped text or the empty-state markup.
+ */
 function renderOptionalText(value, emptyMarkup) {
   return value ? escapeHtml(value) : emptyMarkup;
 }
 
-/** Renders an optional Markdown field with its empty-state prompt. */
+/**
+ * Renders an optional Markdown field with its empty-state prompt.
+ *
+ * @param {string|null|undefined} value - Markdown entered by the user.
+ * @param {string} placeholder - Text of the empty state.
+ * @returns {string} The rendered Markdown or the empty-state markup.
+ */
 function renderMarkdownField(value, placeholder) {
   return value ? renderMarkdown(value) : `<span class="empty-note">${escapeHtml(placeholder)}</span>`;
 }
 
-/** Renders an optional job link only when it uses a safe web URL. */
+/**
+ * Renders an optional job link only when it uses a safe web URL.
+ *
+ * @param {string|null|undefined} value - The stored link.
+ * @param {string} [emptyLabel] - Text shown when there is no link.
+ * @returns {string} A link when the value is a safe web URL, otherwise the escaped text or the empty-state markup.
+ */
 function renderJobPostLink(value, emptyLabel = t("detail.noLink")) {
   if (safeUrl(value))
     return `<a href="${escapeAttr(safeUrl(value))}" target="_blank" rel="noopener noreferrer" class="inline-icon-text detail-external-link" style="word-break: break-all; color: var(--accent-blue);">${escapeHtml(value)} ${icon("arrowUpRight", 11)}</a>`;
@@ -275,7 +417,12 @@ function renderJobPostLink(value, emptyLabel = t("detail.noLink")) {
     : `<span style="color: var(--text-muted); font-style: italic; font-size: 12px;">${escapeHtml(emptyLabel)}</span>`;
 }
 
-/** Renders application and first recruiter contact dates. */
+/**
+ * Renders application and first recruiter contact dates.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string} Markup of the two date inputs.
+ */
 function renderProcessTimeline(job) {
   return `<div class="detail-section process-timeline-section">
     <div class="section-title"><span>${escapeHtml(t("detail.processDates"))}</span></div>
@@ -286,7 +433,13 @@ function renderProcessTimeline(job) {
   </div>`;
 }
 
-/** Formats recent activity relatively and older activity as a dated timestamp. */
+/**
+ * Formats recent activity relatively and older activity as a dated timestamp.
+ *
+ * @param {number|string} timestamp - Unix time in seconds.
+ * @returns {string} A relative time for the last day, otherwise weekday, date, and time; empty when the value is not a
+ *   time.
+ */
 function formatJobHistoryDate(timestamp) {
   const date = new Date(Number(timestamp) * 1000);
   if (!Number.isFinite(date.getTime())) return "";
@@ -309,9 +462,14 @@ function formatJobHistoryDate(timestamp) {
   return `${values.weekday} ${values.day} ${values.month} ${values.hour}:${values.minute}`;
 }
 
-/** Renders dated changes and only the saved legacy dates available for a job. */
 const STATUSES_WITH_HISTORY = new Set(["waiting", "ongoing", "accepted", "rejected"]);
 
+/**
+ * Renders dated changes and only the saved legacy dates available for a job.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string} Markup of the collapsible history, or an empty string when there are no entries.
+ */
 function renderJobHistory(job) {
   const history = Array.isArray(job.history) ? [...job.history] : [];
   const hasCreatedEvent = history.some((event) => event.action === "created");
@@ -338,7 +496,12 @@ function renderJobHistory(job) {
   </details>`;
 }
 
-/** Renders the optional original job description section. */
+/**
+ * Renders the optional original job description section.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string} Markup of the description section.
+ */
 function renderJobDescription(job) {
   return `<div class="detail-section">
     <div class="section-title">
@@ -350,7 +513,12 @@ function renderJobDescription(job) {
   </div>`;
 }
 
-/** Renders the general attachment chips. */
+/**
+ * Renders the general attachment chips.
+ *
+ * @param {Array<Record<string, any>>} attachments - Attachments that belong to the job rather than to a stage.
+ * @returns {string} One chip per attachment, or the empty-state text.
+ */
 function renderGeneralAttachments(attachments) {
   if (!attachments.length)
     return `<div style="font-size: 12px; color: var(--text-muted); font-style: italic;">${escapeHtml(t("detail.noGeneralFiles"))}</div>`;
@@ -370,7 +538,12 @@ function renderGeneralAttachments(attachments) {
     .join("");
 }
 
-/** Formats an attachment size in kilobytes with the active locale's decimal separator. */
+/**
+ * Formats an attachment size in kilobytes with the active locale's decimal separator.
+ *
+ * @param {number} bytes - File size in bytes.
+ * @returns {string} The size in kilobytes with the locale's decimal separator.
+ */
 function formatFileSize(bytes) {
   const kilobytes = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
     bytes / 1024,
@@ -378,7 +551,12 @@ function formatFileSize(bytes) {
   return t("detail.fileSizeKb", { size: kilobytes });
 }
 
-/** Renders the selected shared CV version without mixing library management into job details. */
+/**
+ * Renders the selected shared CV version without mixing library management into job details.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string} Markup of the CV row with its change and manage buttons.
+ */
 function renderSelectedCvVersion(job) {
   const version = job.selected_cv_version;
   const summary = version
@@ -387,7 +565,12 @@ function renderSelectedCvVersion(job) {
   return `<div class="job-cv-row" id="job-cv-row"><span class="inline-icon-text">${icon("fileText", 13)} ${escapeHtml(t("detail.cvSent"))}</span>${summary}<button type="button" class="btn-secondary job-cv-change" aria-label="${escapeAttr(t("detail.changeCvVersion"))}">${escapeHtml(t(version ? "detail.change" : "detail.select"))}</button><button type="button" class="btn-secondary job-cv-manage">${escapeHtml(t("detail.manageCvVersions"))}</button></div>`;
 }
 
-/** Renders recruiter metadata for the active stage. */
+/**
+ * Renders recruiter metadata for the active stage.
+ *
+ * @param {DetailView} view - The normalized values of this render.
+ * @returns {string} Markup of the relationship, name, agency, and contact fields.
+ */
 function renderStageRecruiterDetails(view) {
   const { stageRecruiterType, stageRecruiterName, stageRecruiterAgency, stageRecruiterContact } = view;
   const contactUrl = safeUrl(stageRecruiterContact);
@@ -410,7 +593,13 @@ function renderStageRecruiterDetails(view) {
   </div>`;
 }
 
-/** Renders one interviewer's editable information. */
+/**
+ * Renders one interviewer's editable information.
+ *
+ * @param {{name: string, role?: string, notes?: string}} interviewer - The interviewer to render.
+ * @param {number} index - Position in the stage's roster, used to find the row when it is edited.
+ * @returns {string} Markup of the row.
+ */
 function renderInterviewerRow(interviewer, index) {
   return `<div class="interviewer-row" data-idx="${index}"><div class="interviewer-info">
     <span class="interviewer-name editable-stage-interviewer-name" data-idx="${index}" data-raw-value="${escapeAttr(interviewer.name)}">${escapeHtml(interviewer.name)}</span>
@@ -419,14 +608,24 @@ function renderInterviewerRow(interviewer, index) {
   </div><button class="stage-action-btn btn-del-stage-interviewer" data-idx="${index}" style="color: var(--text-muted);" title="${escapeAttr(t("interviewer.remove"))}" aria-label="${escapeAttr(t("interviewer.removeLabel", { name: interviewer.name }))}">${icon("close", 11)}</button></div>`;
 }
 
-/** Renders the interviewer roster or its empty state. */
+/**
+ * Renders the interviewer roster or its empty state.
+ *
+ * @param {Array<{name: string, role?: string, notes?: string}>} interviewers - The stage's roster.
+ * @returns {string} One row per interviewer, or the empty-state text.
+ */
 function renderInterviewerRoster(interviewers) {
   if (!interviewers.length)
     return `<div style="font-size: 12px; color: var(--text-muted); font-style: italic;">${escapeHtml(t("interviewer.none"))}</div>`;
   return interviewers.map(renderInterviewerRow).join("");
 }
 
-/** Renders attachment rows for an active stage. */
+/**
+ * Renders attachment rows for an active stage.
+ *
+ * @param {DetailView} view - The normalized values of this render.
+ * @returns {string} One chip per attachment of the active stage, or the empty-state text.
+ */
 function renderStageAttachmentRows(view) {
   const { stageAttachments, activeStageIndex } = view;
   if (!stageAttachments.length) {
@@ -447,8 +646,13 @@ function renderStageAttachmentRows(view) {
 
 let activeStageIndex = 0;
 
-/** Resolves the supported modal and job arguments. */
-/** Picks the requested stage, falling back to the current one and then the first. */
+/**
+ * Picks the requested stage, falling back to the current one and then the first.
+ *
+ * @param {Stage[]} stages - Stages of the process.
+ * @param {string|undefined} stageId - ID of the stage requested by the caller.
+ * @returns {number} Index of the requested stage, otherwise of the current stage, otherwise 0.
+ */
 function findInitialStageIndex(stages = [], stageId) {
   const requestedIdx = stageId ? stages.findIndex((stage) => stage.id === stageId) : -1;
   if (requestedIdx !== -1) return requestedIdx;
@@ -458,27 +662,42 @@ function findInitialStageIndex(stages = [], stageId) {
   );
 }
 
+/**
+ * Resolves the supported modal and job arguments.
+ *
+ * @param {string|Element|null} arg1 - A job ID, or the modal element.
+ * @param {Function|Element|null|undefined} [arg2] - The refresh callback, or the backdrop element.
+ * @param {string|undefined} [arg3] - The job ID when the modal element was given first.
+ * @param {Function|undefined} [arg4] - The refresh callback when the modal element was given first.
+ * @returns {{modalEl: ModalRoot, backdropEl: HTMLElement|null, jobId: string, onGlobalRefresh: RefreshCallback}} The
+ *   modal, its backdrop, the job to open, and the refresh callback, with the page's own modal elements filled in.
+ */
 function resolveDetailModalTarget(arg1, arg2, arg3, arg4) {
   if (typeof arg1 === "string") {
     return {
       jobId: arg1,
-      onGlobalRefresh: arg2,
-      modalEl: document.querySelector("#detail-modal"),
-      backdropEl: document.querySelector("#modal-backdrop"),
+      onGlobalRefresh: /** @type {RefreshCallback} */ (arg2),
+      modalEl: /** @type {ModalRoot} */ (document.querySelector("#detail-modal")),
+      backdropEl: /** @type {HTMLElement|null} */ (document.querySelector("#modal-backdrop")),
     };
   }
   return {
-    modalEl: arg1 || document.querySelector("#detail-modal"),
-    backdropEl: arg2 || document.querySelector("#modal-backdrop"),
+    modalEl: /** @type {ModalRoot} */ (arg1 || document.querySelector("#detail-modal")),
+    backdropEl: /** @type {HTMLElement|null} */ (arg2 || document.querySelector("#modal-backdrop")),
     jobId: arg3,
-    onGlobalRefresh: arg4,
+    onGlobalRefresh: /** @type {RefreshCallback} */ (arg4),
   };
 }
 
 /**
- * Renders the modal content and mounts event listeners.
- * Accepts either (arg1: jobId, arg2: onGlobalRefresh)
- * or (arg1: modalEl, arg2: backdropEl, arg3: jobId, arg4: onGlobalRefresh)
+ * Renders the modal content and mounts event listeners. Takes either (jobId, onGlobalRefresh) or (modalEl, backdropEl,
+ *   jobId, onGlobalRefresh).
+ *
+ * @param {string|Element|null} arg1 - A job ID, or the modal element.
+ * @param {Function|Element|null|undefined} [arg2] - The refresh callback, or the backdrop element.
+ * @param {string|undefined} [arg3] - The job ID when the modal element was given first.
+ * @param {Function|undefined} [arg4] - The refresh callback when the modal element was given first.
+ * @param {{stageId?: string}} [options] - Set stageId to open on that stage.
  */
 export async function openDetailModal(arg1, arg2, arg3, arg4, { stageId } = /** @type {{ stageId?: string }} */ ({})) {
   const requestId = ++detailLoadRequestId;
@@ -518,7 +737,12 @@ export async function openDetailModal(arg1, arg2, arg3, arg4, { stageId } = /** 
   }
 }
 
-/** Opens a ready dialog, or its loading shell after a noticeable wait. */
+/**
+ * Shows the backdrop and activates the dialog.
+ *
+ * @param {ModalRoot} modalEl - The detail modal element.
+ * @param {HTMLElement|null|undefined} backdropEl - The backdrop behind the modal.
+ */
 function showDetailModal(modalEl, backdropEl) {
   backdropEl?.classList.add("active");
   activateModal(modalEl);
@@ -528,7 +752,14 @@ function isPendingDetailLoad(requestId, modalEl) {
   return requestId === detailLoadRequestId && Boolean(modalEl.querySelector(".detail-loading-skeleton"));
 }
 
-/** Keeps fast job requests from flashing an empty loading dialog. */
+/**
+ * Keeps fast job requests from flashing an empty loading dialog.
+ *
+ * @param {ModalRoot} modalEl - The detail modal element.
+ * @param {HTMLElement|null|undefined} backdropEl - The backdrop behind the modal.
+ * @param {number} requestId - Number of the load this skeleton belongs to; a newer load makes it stale.
+ * @returns {number|null} Timer that shows the dialog after a noticeable wait, or null when the dialog is already open.
+ */
 function prepareDetailLoading(modalEl, backdropEl, requestId) {
   modalEl.setAttribute("aria-busy", "true");
   markLoadingStarted(modalEl);
@@ -546,7 +777,12 @@ function prepareDetailLoading(modalEl, backdropEl, requestId) {
   }, 250);
 }
 
-/** Removes the empty modal shell after the requested job cannot be loaded. */
+/**
+ * Removes the empty modal shell after the requested job cannot be loaded.
+ *
+ * @param {ModalRoot} modalEl - The detail modal element.
+ * @param {HTMLElement|null|undefined} backdropEl - The backdrop behind the modal.
+ */
 function clearFailedDetailLoad(modalEl, backdropEl) {
   try {
     window.localStorage.removeItem(OPEN_JOB_STORAGE_KEY);
@@ -559,7 +795,12 @@ function clearFailedDetailLoad(modalEl, backdropEl) {
   restoreModalFocus();
 }
 
-/** Renders one cohesive section of the job detail modal. */
+/**
+ * Renders the modal header: avatar, company, status, title, and the salary, referral, and type tags.
+ *
+ * @param {DetailView} view - The normalized values of this render.
+ * @returns {string} Markup of the modal header.
+ */
 function renderModalHeader(view) {
   const { job, avatarHtml } = view;
   return `
@@ -600,34 +841,39 @@ function renderModalHeader(view) {
   `;
 }
 
-/** Returns the detail header's status wording, where accepted reads as approved. */
+/**
+ * Returns the detail header's status wording, where accepted reads as approved.
+ *
+ * @param {string} status - Job status.
+ * @returns {string} The translated status, where "accepted" reads as approved.
+ */
 function detailStatusLabel(status) {
   return status === "accepted" ? t("detail.statusApproved") : statusLabel(status);
 }
 
-/** Renders employment and work arrangement badges in the job detail header. */
+/**
+ * Renders employment and work arrangement badges in the job detail header.
+ *
+ * @param {string} className - CSS class of the badge.
+ * @param {string} field - Job field the badge cycles through.
+ * @param {string} valueLabel - Translated current value; empty when the field is not set.
+ * @param {{title: string, field: string}} labels - Tooltip text and translated field name used in the badge's
+ *   accessible label.
+ * @returns {string} Markup of the badge.
+ */
 function renderJobMetadataTag(className, field, valueLabel, labels) {
   const label = valueLabel || t("detail.notSpecified");
   return `<button type="button" class="${className}" data-cycle-field="${field}" title="${escapeAttr(labels.title)}" aria-label="${escapeAttr(t("detail.cycleLabel", { field: labels.field, value: label }))}">${escapeHtml(label)}</button>`;
 }
 
-/** Renders employer and role information inside the general process section. */
-function renderJobDetailsSection(view) {
-  const { job, generalAttachments } = view;
+/**
+ * Renders the technology chips and the search that adds technologies from the catalog.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string} Markup of the technology section.
+ */
+function renderTechnologySection(job) {
   return `
-        <section class="process-subsection job-details-group">
-          <div class="process-subsection-header"><span class="group-title inline-icon-text">${icon("building", 13)} ${escapeHtml(t("detail.jobDetails"))}</span></div>
-
-          ${renderProcessTimeline(job)}
-          ${renderJobHistory(job)}
-
-          <div class="detail-section">
-            <div class="section-title"><span>${escapeHtml(t("detail.roleHighlights"))}</span></div>
-            <div class="keyword-note-box editable-keywords" data-raw-value="${escapeAttr(job.keyword_note || "")}">
-              ${renderOptionalText(job.keyword_note, `<span style="color: var(--text-muted); font-style: italic;">${escapeHtml(t("detail.noKeywords"))}</span>`)}
-            </div>
-          </div>
-
           <div class="detail-section technology-detail-section">
             <div class="section-title"><span class="inline-icon-text">${icon("fileText", 13)} ${escapeHtml(t("detail.techStack"))}</span><span class="technology-count">${(job.technologies || []).length}</span></div>
             <div class="technology-assigned-list">${renderTechnologyChips(job.technologies || [])}</div>
@@ -636,7 +882,17 @@ function renderJobDetailsSection(view) {
             <div id="technology-assignment-options" class="technology-assignment-options" role="listbox" aria-label="${escapeAttr(t("detail.availableTechnologies"))}" hidden></div>
             <button type="button" class="btn-secondary technology-catalog-manage">${escapeHtml(t("technologies.manageCatalog"))}</button>
           </div>
+  `;
+}
 
+/**
+ * Renders the editable job post and application links.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string} Markup of the links section.
+ */
+function renderJobLinksSection(job) {
+  return `
           <div class="detail-section">
             <div class="section-title"><span class="inline-icon-text">${icon("externalLink", 12)} ${escapeHtml(t("detail.jobLinks"))}</span></div>
             <div class="job-post-link-fields">
@@ -658,6 +914,34 @@ function renderJobDetailsSection(view) {
               </div>
             </div>
           </div>
+  `;
+}
+
+/**
+ * Renders employer and role information inside the general process section.
+ *
+ * @param {DetailView} view - The normalized values of this render.
+ * @returns {string} Markup of the job details section.
+ */
+function renderJobDetailsSection(view) {
+  const { job, generalAttachments } = view;
+  return `
+        <section class="process-subsection job-details-group">
+          <div class="process-subsection-header"><span class="group-title inline-icon-text">${icon("building", 13)} ${escapeHtml(t("detail.jobDetails"))}</span></div>
+
+          ${renderProcessTimeline(job)}
+          ${renderJobHistory(job)}
+
+          <div class="detail-section">
+            <div class="section-title"><span>${escapeHtml(t("detail.roleHighlights"))}</span></div>
+            <div class="keyword-note-box editable-keywords" data-raw-value="${escapeAttr(job.keyword_note || "")}">
+              ${renderOptionalText(job.keyword_note, `<span style="color: var(--text-muted); font-style: italic;">${escapeHtml(t("detail.noKeywords"))}</span>`)}
+            </div>
+          </div>
+
+          ${renderTechnologySection(job)}
+
+          ${renderJobLinksSection(job)}
 
           <div class="detail-section">
             <div class="section-title">
@@ -696,7 +980,12 @@ function renderTechnologyChips(technologies) {
     .join("");
 }
 
-/** Renders personal preparation notes within the general process section. */
+/**
+ * Renders personal preparation notes within the general process section.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string} Markup of the notes section.
+ */
 function renderMyNotesSection(job) {
   return `
         <section class="process-subsection my-notes-group">
@@ -725,7 +1014,12 @@ function renderMyNotesSection(job) {
   `;
 }
 
-/** Groups job facts and personal notes for the selection process. */
+/**
+ * Groups job facts and personal notes for the selection process.
+ *
+ * @param {DetailView} view - The normalized values of this render.
+ * @returns {string} Markup of the whole left-pane group.
+ */
 function renderGeneralProcessSection(view) {
   return `
     <div class="left-pane-section-group general-process-group">
@@ -738,7 +1032,13 @@ function renderGeneralProcessSection(view) {
     </div>
   `;
 }
-/** Renders one cohesive section of the job detail modal. */
+
+/**
+ * Renders the left-pane details of the active stage: notes, recruiter, interviewers, and documents.
+ *
+ * @param {DetailView} view - The normalized values of this render.
+ * @returns {string} Markup of the active stage's details, or an empty string when the job has no stage.
+ */
 function renderActiveStageFocus(view) {
   const { activeStage, activeStageIndex, stageInterviewers, stageAttachments } = view;
   return `
@@ -803,7 +1103,13 @@ function renderActiveStageFocus(view) {
 
   `;
 }
-/** Renders one cohesive section of the job detail modal. */
+
+/**
+ * Renders the tab bar that switches between interview stages and the button that adds one.
+ *
+ * @param {DetailView} view - The normalized values of this render.
+ * @returns {string} Markup of the tab bar.
+ */
 function renderStageTabs(view) {
   const { stages, activeStageIndex } = view;
   return `
@@ -832,7 +1138,11 @@ function renderStageTabs(view) {
   `;
 }
 
-/** Keeps the active interview stage visible when the tab bar changes size. */
+/**
+ * Keeps the active interview stage visible when the tab bar changes size.
+ *
+ * @param {ModalRoot} modalEl - The detail modal element.
+ */
 function bindStageTabResizeObserver(modalEl) {
   stageTabResizeObservers.get(modalEl)?.disconnect();
   const tabs = modalEl.querySelector(".stages-tab-bar");
@@ -846,7 +1156,11 @@ function bindStageTabResizeObserver(modalEl) {
   }
 }
 
-/** Switches the stacked detail panes on smaller screens. */
+/**
+ * Switches the stacked detail panes on smaller screens.
+ *
+ * @param {ModalRoot} modalEl - The detail modal element.
+ */
 function bindMobileDetailPaneSwitch(modalEl) {
   const switcher = modalEl.querySelector(".mobile-detail-view-switch");
   const layout = modalEl.querySelector(".modal-split-layout");
@@ -878,7 +1192,12 @@ function bindMobileDetailPaneSwitch(modalEl) {
   });
 }
 
-/** Renders one cohesive section of the job detail modal. */
+/**
+ * Renders a stage's meeting format, date, time, and link.
+ *
+ * @param {Stage} stage - A stage of the process.
+ * @returns {string} Markup of the schedule row.
+ */
 function renderStageSchedule(stage) {
   const icons = new Map([
     ["phone", "phone"],
@@ -895,7 +1214,12 @@ function renderStageSchedule(stage) {
   return `<div class="stage-schedule-badge-row"><div class="stage-schedule-metadata">${formatTag}<span class="stage-meeting-date inline-icon-text">${icon("calendar", 12)} <time datetime="${escapeAttr(stage.meeting_date || "")}">${escapeHtml(formatCalendarDate(stage.meeting_date))}</time> • ${escapeHtml(stage.meeting_time || "")}</span>${join}</div></div>`;
 }
 
-/** Renders a stage's meeting link, or a prompt for an on-site meeting still missing its Maps link. */
+/**
+ * Renders a stage's meeting link, or a prompt for an on-site meeting still missing its Maps link.
+ *
+ * @param {Stage} stage - A stage of the process.
+ * @returns {string} A join link, an add-Maps-link button for an on-site meeting, or an empty string.
+ */
 function renderStageMeetingLink(stage) {
   const meetingUrl = safeUrl(stage.meeting_url);
   if (meetingUrl)
@@ -904,12 +1228,22 @@ function renderStageMeetingLink(stage) {
   return `<button type="button" class="btn-add-maps-link inline-icon-text">${icon("pin", 12)} ${escapeHtml(t("meeting.addMapsLink"))}</button>`;
 }
 
-/** Maps a meeting format to an allowed style class suffix. */
+/**
+ * Maps a meeting format to an allowed style class suffix.
+ *
+ * @param {string} type - Meeting format from the API.
+ * @returns {string} The format itself, or "video" when it is unknown.
+ */
 function getMeetingTypeClass(type) {
   return ["video", "phone", "onsite"].includes(type) ? type : "video";
 }
 
-/** Renders action buttons for the active stage. */
+/**
+ * Renders action buttons for the active stage.
+ *
+ * @param {DetailView} view - The normalized values of this render.
+ * @returns {string} Markup of the buttons of the active stage.
+ */
 function renderStageActionButtons(view) {
   const { activeStage, activeStageIndex, stages } = view;
   const current = activeStage.status === "current";
@@ -928,7 +1262,12 @@ function renderStageActionButtons(view) {
   return `<button class="btn-stage-current ${current ? "is-current" : ""}" id="btn-toggle-current-stage" title="${escapeAttr(t("stage.setCurrentTitle"))}"><span class="inline-icon-text">${currentLabel}</span></button><button type="button" class="stage-action-btn btn-edit-meeting-schedule inline-icon-text" title="${scheduleLabel}">${icon(scheduleIcon, 11)} ${scheduleLabel}</button>${moveDown}<button class="stage-action-btn" id="btn-delete-stage" title="${escapeAttr(t("stage.deleteTitle"))}" aria-label="${escapeAttr(t("stage.deleteLabel", { stage: name }))}" style="color: var(--status-rejected);">${icon("close", 12)}</button>`;
 }
 
-/** Renders a single question row in the stage workspace. */
+/**
+ * Renders a single question row in the stage workspace.
+ *
+ * @param {{id: string, question: string, answer_notes?: string}} question - The question to render.
+ * @returns {string} Markup of the row with its answer box.
+ */
 function renderStageQuestion(question) {
   const questionLabel = escapeAttr(question.question);
   return `<div class="question-item" data-qid="${escapeAttr(question.id)}"><div class="question-row-top">
@@ -937,14 +1276,24 @@ function renderStageQuestion(question) {
   </div><textarea class="question-answer-box q-notes" data-qid="${escapeAttr(question.id)}" aria-label="${escapeAttr(t("questions.notesLabel", { question: question.question }))}" placeholder="${escapeAttr(t("questions.answerPlaceholder"))}">${escapeHtml(question.answer_notes || "")}</textarea></div>`;
 }
 
-/** Renders questions or the stage question empty state. */
+/**
+ * Renders questions or the stage question empty state.
+ *
+ * @param {Array<{id: string, question: string, answer_notes?: string}>} questions - Questions of the active stage.
+ * @returns {string} One row per question, or the empty-state text.
+ */
 function renderStageQuestions(questions) {
   if (!questions.length)
     return `<div style="text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 13px;">${escapeHtml(t("questions.empty"))}</div>`;
   return questions.map(renderStageQuestion).join("");
 }
 
-/** Renders the question editor for an active stage. */
+/**
+ * Renders the question editor for an active stage.
+ *
+ * @param {Stage} stage - A stage of the process.
+ * @returns {string} Markup of the question list and the form that adds a question.
+ */
 function renderStageQuestionWorkspace(stage) {
   return `<div class="questions-workspace"><div class="questions-workspace-header"><div class="questions-workspace-title inline-icon-text">
     <span>${icon("chat", 14)} ${escapeHtml(t("questions.heading"))}</span><span style="font-size: 12px; color: var(--text-muted); font-weight: 500;">(${stage.questions.length})</span>
@@ -952,9 +1301,14 @@ function renderStageQuestionWorkspace(stage) {
   <div class="questions-list" style="overflow-y: auto; max-height: calc(100vh - 350px); padding-right: 4px;">${renderStageQuestions(stage.questions)}</div></div>`;
 }
 
-/** Renders the active stage detail banner. */
+/**
+ * Renders the active stage detail banner.
+ *
+ * @param {DetailView} view - The normalized values of this render.
+ * @returns {string} Markup of the banner.
+ */
 function renderActiveStageHero(view) {
-  const { activeStage, activeStageIndex, stages } = view;
+  const { activeStage } = view;
   const title = stageName(activeStage);
   const descriptionText = stageDescriptionText(activeStage.description || "");
   const description = renderOptionalText(descriptionText, escapeHtml(t("stage.noDescription")));
@@ -963,14 +1317,23 @@ function renderActiveStageHero(view) {
     </div></div><div class="stage-hero-schedule">${renderStageSchedule(activeStage)}</div><div class="stage-hero-actions">${renderStageActionButtons(view)}</div></div>`;
 }
 
-/** Renders the active stage editor or the no-stages prompt. */
+/**
+ * Renders the active stage editor or the no-stages prompt.
+ *
+ * @param {DetailView} view - The normalized values of this render.
+ * @returns {string} Markup of the stage panel, or the prompt to add the first stage.
+ */
 function renderActiveStageWorkspace(view) {
   if (!view.activeStage)
     return `<div class="stage-empty-state"><div class="stage-empty-state-copy"><p>${escapeHtml(t("stage.noneConfigured"))}</p><p class="stage-empty-state-guidance">${escapeHtml(t("stage.emptyGuidance"))}</p></div><button class="btn-primary inline-icon-text stage-empty-state-action" id="btn-init-first-stage">${icon("plus", 12)} ${escapeHtml(t("stage.addFirst"))}</button></div>`;
   return `<div id="stage-panel" class="stage-panel" role="tabpanel" aria-labelledby="stage-tab-${view.activeStageIndex}" tabindex="0">${renderActiveStageHero(view)}<div class="stage-round-content">${renderActiveStageFocus(view)}${renderStageQuestionWorkspace(view.activeStage)}</div></div>`;
 }
 
-/** Renders an in-context form for recording a confirmed interview stage. */
+/**
+ * Renders an in-context form for recording a confirmed interview stage.
+ *
+ * @returns {string} Markup of the form.
+ */
 function renderStageCreateForm() {
   return `<form class="stage-create-form">
     <p class="stage-create-help">${escapeHtml(t("stage.createHelp"))}</p>
@@ -989,20 +1352,36 @@ function renderStageCreateForm() {
   </form>`;
 }
 
-/** Reads a scroll position while preserving a zero value for missing panes. */
+/**
+ * Reads a scroll position while preserving a zero value for missing panes.
+ *
+ * @param {ModalRoot} modalEl - The detail modal element.
+ * @param {string} selector - CSS selector of the scrolling element.
+ * @returns {number} Its scroll position, or 0 when it is missing.
+ */
 function readScrollTop(modalEl, selector) {
   return modalEl.querySelector(selector)?.scrollTop || 0;
 }
 
-/** Restores a non-zero scroll position after refreshing the modal. */
+/**
+ * Restores a non-zero scroll position after refreshing the modal.
+ *
+ * @param {ModalRoot} modalEl - The detail modal element.
+ * @param {string} selector - CSS selector of the scrolling element.
+ * @param {number} position - Saved scroll position; zero is not restored.
+ */
 function restoreScrollTop(modalEl, selector, position) {
   const element = modalEl.querySelector(selector);
   if (element && position) element.scrollTop = position;
 }
 
-/** Wires controls that are common to each modal render. */
+/**
+ * Wires the controls that are common to each modal render.
+ *
+ * @param {ModalContext} context - The values of this render.
+ */
 function attachModalHandlers(context) {
-  const { modalEl, backdropEl, job, onGlobalRefresh, activeStage, stages, stageInterviewers } = context;
+  const { modalEl, backdropEl, job, onGlobalRefresh, activeStage } = context;
   bindSplitPaneResize(modalEl);
   const refreshModal = async () => {
     const listScrollTop = readScrollTop(modalEl, ".questions-list");
@@ -1118,7 +1497,12 @@ function bindTechnologyAssignmentEditor(context) {
   });
 }
 
-/** Binds the compact per-job CV version selector; library management stays in Data & Backups. */
+/**
+ * Binds the compact per-job CV version selector; library management stays in Data & Backups.
+ *
+ * @param {Pick<DetailHandlers, "modalEl" | "job" | "refreshModal">} options - The modal, the job, and the refresh
+ *   action.
+ */
 function bindJobCvSelection({ modalEl, job, refreshModal }) {
   modalEl.querySelector(".job-cv-manage")?.addEventListener("click", () => {
     window.dispatchEvent(new CustomEvent("war-room:open-cv-library", { detail: { jobId: job.id } }));
@@ -1167,26 +1551,24 @@ function bindJobCvSelection({ modalEl, job, refreshModal }) {
   });
 }
 
-/** Opens catalog management from the job's technology section. */
+/**
+ * Opens catalog management from the job's technology section.
+ *
+ * @param {Pick<DetailHandlers, "modalEl" | "job">} options - The modal and the job.
+ */
 function bindTechnologyCatalogManagement({ modalEl, job }) {
   modalEl.querySelector(".technology-catalog-manage")?.addEventListener("click", () => {
     window.dispatchEvent(new CustomEvent("war-room:open-technology-library", { detail: { jobId: job.id } }));
   });
 }
 
-/** Wires the basicmodal controls. */
+/**
+ * Wires the status cycle button, the delete button, and the edit-details button.
+ *
+ * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
+ */
 function bindBasicModalActions(context) {
-  const {
-    modalEl,
-    backdropEl,
-    job,
-    onGlobalRefresh,
-    activeStage,
-    stages,
-    stageInterviewers,
-    refreshModal,
-    closeAction,
-  } = context;
+  const { modalEl, backdropEl, job, onGlobalRefresh, refreshModal, closeAction } = context;
 
   const statusButton = modalEl.querySelector(".editable-job-status");
   statusButton?.addEventListener("click", async (event) => {
@@ -1224,14 +1606,22 @@ function bindBasicModalActions(context) {
   });
 }
 
-/** Wires the jobinline controls. */
+/**
+ * Wires the inline editors of the job header and notes.
+ *
+ * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
+ */
 function bindJobInlineEditors(context) {
   bindPrimaryJobEditors(context);
   bindJobTextEditors(context);
   bindReachoutToggle(context);
 }
 
-/** Wires bindPrimaryJobEditors fields. */
+/**
+ * Wires the inline editors of title, company, salary, and referral, and the cycling type and arrangement badges.
+ *
+ * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
+ */
 function bindPrimaryJobEditors(context) {
   const { modalEl, job, refreshModal } = context;
 
@@ -1295,7 +1685,16 @@ function bindPrimaryJobEditors(context) {
   bindMetadataCycle(modalEl, job, "work_arrangement", ["remote", "hybrid", "on_site"], refreshModal);
 }
 
-/** Cycles a top-level metadata badge to its next value and persists it. */
+/**
+ * Cycles a top-level metadata badge to its next value and persists it.
+ *
+ * @param {ModalRoot} modalEl - The detail modal element.
+ * @param {Job} job - The process shown in the modal.
+ * @param {string} field - Job field the badge sets.
+ * @param {string[]} values - Allowed values in cycle order.
+ * @param {() => Promise<void>} refreshModal - Reloads the job and renders the modal again, keeping the scroll
+ *   positions.
+ */
 function bindMetadataCycle(modalEl, job, field, values, refreshModal) {
   const badge = modalEl.querySelector(`[data-cycle-field="${field}"]`);
   if (!badge) return;
@@ -1315,7 +1714,11 @@ function bindMetadataCycle(modalEl, job, field, values, refreshModal) {
   });
 }
 
-/** Wires bindJobTextEditors fields. */
+/**
+ * Wires the inline editors of dates, notes, keywords, salary expectation, and links.
+ *
+ * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
+ */
 function bindJobTextEditors(context) {
   const { modalEl, job, refreshModal } = context;
   bindProcessDateFields(context);
@@ -1387,7 +1790,12 @@ function bindEditableJobURL(modalEl, job, refreshModal, selector, field, placeho
   });
 }
 
-/** Saves editable application and first-contact dates when their date picker changes. */
+/**
+ * Saves editable application and first-contact dates when their date picker changes.
+ *
+ * @param {Pick<DetailHandlers, "modalEl" | "job" | "refreshModal">} options - The modal, the job, and the refresh
+ *   action.
+ */
 function bindProcessDateFields({ modalEl, job, refreshModal }) {
   modalEl.querySelectorAll("[data-process-date]").forEach((input) => {
     input.addEventListener("change", async () => {
@@ -1405,7 +1813,12 @@ function bindProcessDateFields({ modalEl, job, refreshModal }) {
   });
 }
 
-/** Binds Markdown editing to the overview, notes, and original description fields. */
+/**
+ * Binds Markdown editing to the overview, notes, and original description fields.
+ *
+ * @param {Pick<DetailHandlers, "modalEl" | "job" | "refreshModal">} options - The modal, the job, and the refresh
+ *   action.
+ */
 function bindMarkdownEditors({ modalEl, job, refreshModal }) {
   const fields = [
     {
@@ -1448,12 +1861,15 @@ function bindMarkdownEditors({ modalEl, job, refreshModal }) {
   });
 }
 
-/** Opens a Markdown editor and saves only after an explicit confirmation. */
-function openMarkdownFieldEditor({ element, job, field, label, empty, refreshModal }) {
-  if (element.dataset.editing === "true") return;
-  element.dataset.editing = "true";
-  const originalValue = element.dataset.rawValue || "";
-  element.innerHTML = `
+/**
+ * Renders the source and preview tabs, the input, and the save and cancel buttons of a Markdown field editor.
+ *
+ * @param {string} label - Translated name of the field.
+ * @param {string} empty - Text of the empty state, used as the input placeholder.
+ * @returns {string} Markup of the editor.
+ */
+function renderMarkdownEditorMarkup(label, empty) {
+  return `
     <div class="markdown-field-editor">
       <div class="markdown-editor-tabs" role="tablist" aria-label="${escapeAttr(t("markdown.editorMode", { field: label }))}">
         <button id="markdown-tab-source" type="button" class="markdown-editor-tab is-active" role="tab" aria-selected="true" aria-controls="markdown-source-panel" tabindex="0">${escapeHtml(t("markdown.source"))}</button>
@@ -1465,11 +1881,71 @@ function openMarkdownFieldEditor({ element, job, field, label, empty, refreshMod
       <div id="markdown-field-preview" class="markdown-field-preview markdown-preview" role="tabpanel" aria-labelledby="markdown-tab-preview" tabindex="0" hidden></div>
       <div class="markdown-editor-footer"><span>${escapeHtml(t("markdown.footer"))}</span><div><button type="button" class="btn-secondary markdown-editor-cancel">${escapeHtml(t("common.cancel"))}</button><button type="button" class="btn-primary markdown-editor-save">${escapeHtml(t("common.save"))}</button></div></div>
     </div>`;
-  const editor = element.querySelector(".markdown-field-editor");
-  const input = element.querySelector(".markdown-field-input");
+}
+
+/**
+ * Finds the tab a key moves to in a tab list.
+ *
+ * @param {string} key - The pressed key.
+ * @param {number} index - Position of the focused tab.
+ * @param {number} count - Number of tabs.
+ * @returns {number} Position of the target tab, or -1 when the key does not move between tabs.
+ */
+function markdownTabTarget(key, index, count) {
+  if (key === "ArrowRight") return (index + 1) % count;
+  if (key === "ArrowLeft") return (index - 1 + count) % count;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  return -1;
+}
+
+/**
+ * Wires the source and preview tabs of a Markdown field editor, including arrow, Home, and End key navigation.
+ *
+ * @param {ModalRoot} element - The element that holds the editor.
+ * @param {HTMLTextAreaElement} input - The Markdown source input, whose text the preview renders.
+ */
+function bindMarkdownEditorTabs(element, input) {
   const sourcePanel = element.querySelector("#markdown-source-panel");
   const preview = element.querySelector(".markdown-field-preview");
   const tabs = [...element.querySelectorAll(".markdown-editor-tab")];
+  const activateTab = (index) => {
+    const isPreview = index === 1;
+    sourcePanel.hidden = isPreview;
+    preview.hidden = !isPreview;
+    if (isPreview) preview.innerHTML = renderMarkdownField(input.value, t("markdown.nothingToPreview"));
+    tabs.forEach((item, itemIndex) => {
+      item.classList.toggle("is-active", itemIndex === index);
+      item.setAttribute("aria-selected", String(itemIndex === index));
+      item.tabIndex = itemIndex === index ? 0 : -1;
+    });
+  };
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => activateTab(index));
+    tab.addEventListener("keydown", (event) => {
+      const targetIndex = markdownTabTarget(event.key, index, tabs.length);
+      if (targetIndex < 0) return;
+      event.preventDefault();
+      activateTab(targetIndex);
+      tabs[targetIndex].focus();
+    });
+  });
+}
+
+/**
+ * Opens a Markdown editor and saves only after an explicit confirmation.
+ *
+ * @param {{element: ModalRoot, job: Job, field: string, label: string, empty: string, refreshModal: () =>
+ *   Promise<void>}} options - The element that shows the field, the job, the job field to save, its translated name,
+ *   the empty-state text, and the refresh action.
+ */
+function openMarkdownFieldEditor({ element, job, field, label, empty, refreshModal }) {
+  if (element.dataset.editing === "true") return;
+  element.dataset.editing = "true";
+  const originalValue = element.dataset.rawValue || "";
+  element.innerHTML = renderMarkdownEditorMarkup(label, empty);
+  const editor = element.querySelector(".markdown-field-editor");
+  const input = element.querySelector(".markdown-field-input");
   input.value = originalValue;
 
   let finished = false;
@@ -1509,36 +1985,7 @@ function openMarkdownFieldEditor({ element, job, field, label, empty, refreshMod
     discard();
   });
 
-  const activateTab = (index) => {
-    const isPreview = index === 1;
-    sourcePanel.hidden = isPreview;
-    preview.hidden = !isPreview;
-    if (isPreview) preview.innerHTML = renderMarkdownField(input.value, t("markdown.nothingToPreview"));
-    tabs.forEach((item, itemIndex) => {
-      item.classList.toggle("is-active", itemIndex === index);
-      item.setAttribute("aria-selected", String(itemIndex === index));
-      item.tabIndex = itemIndex === index ? 0 : -1;
-    });
-  };
-  tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => activateTab(index));
-    tab.addEventListener("keydown", (event) => {
-      const targetIndex =
-        event.key === "ArrowRight"
-          ? (index + 1) % tabs.length
-          : event.key === "ArrowLeft"
-            ? (index - 1 + tabs.length) % tabs.length
-            : event.key === "Home"
-              ? 0
-              : event.key === "End"
-                ? tabs.length - 1
-                : -1;
-      if (targetIndex < 0) return;
-      event.preventDefault();
-      activateTab(targetIndex);
-      tabs[targetIndex].focus();
-    });
-  });
+  bindMarkdownEditorTabs(element, input);
   element.querySelector(".markdown-editor-save").addEventListener("click", save);
   element.querySelector(".markdown-editor-cancel").addEventListener("click", discard);
   input.addEventListener("keydown", (event) => {
@@ -1551,9 +1998,13 @@ function openMarkdownFieldEditor({ element, job, field, label, empty, refreshMod
   input.focus();
 }
 
-/** Wires bindReachoutToggle fields. */
+/**
+ * Wires the button that shows or hides the original job description.
+ *
+ * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
+ */
 function bindReachoutToggle(context) {
-  const { modalEl, job, refreshModal } = context;
+  const { modalEl } = context;
   const btnToggleReachout = modalEl.querySelector(".btn-toggle-reachout");
   const reachoutContainer = modalEl.querySelector("#reachout-text-container");
   if (btnToggleReachout && reachoutContainer) {
@@ -1563,19 +2014,13 @@ function bindReachoutToggle(context) {
   }
 }
 
-/** Wires the generalattachmentupload controls. */
+/**
+ * Wires the upload of a general attachment.
+ *
+ * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
+ */
 function bindGeneralAttachmentUpload(context) {
-  const {
-    modalEl,
-    backdropEl,
-    job,
-    onGlobalRefresh,
-    activeStage,
-    stages,
-    stageInterviewers,
-    refreshModal,
-    closeAction,
-  } = context;
+  const { modalEl, job, refreshModal } = context;
   const fileInputGeneral = modalEl.querySelector("#file-upload-general-input");
   if (fileInputGeneral) {
     fileInputGeneral.addEventListener("change", async () => {
@@ -1595,19 +2040,13 @@ function bindGeneralAttachmentUpload(context) {
   }
 }
 
-/** Wires the stagerecruiter controls. */
+/**
+ * Wires the editors of the active stage's recruiter relationship, name, agency, and contact.
+ *
+ * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
+ */
 function bindStageRecruiterFields(context) {
-  const {
-    modalEl,
-    backdropEl,
-    job,
-    onGlobalRefresh,
-    activeStage,
-    stages,
-    stageInterviewers,
-    refreshModal,
-    closeAction,
-  } = context;
+  const { modalEl, job, activeStage, refreshModal } = context;
   const stageRecruiterSelect = modalEl.querySelector(".stage-recruiter-source-select");
   if (stageRecruiterSelect && activeStage) {
     stageRecruiterSelect.addEventListener("change", async (e) => {
@@ -1666,19 +2105,39 @@ function bindStageRecruiterFields(context) {
   }
 }
 
-/** Wires the interviewer controls. */
+/**
+ * Wires the upload of a document to the active stage.
+ *
+ * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
+ */
+function bindStageDocumentUpload(context) {
+  const { modalEl, job, activeStage, refreshModal } = context;
+  const fileInputStage = modalEl.querySelector("#file-upload-stage-input");
+  if (!fileInputStage) return;
+  fileInputStage.addEventListener("change", async () => {
+    try {
+      if (!fileInputStage.files || fileInputStage.files.length === 0) return;
+      const file = fileInputStage.files[0];
+      const formData = new FormData();
+      formData.append("job_id", job.id);
+      formData.append("stage_id", activeStage.id);
+      formData.append("file", file);
+
+      await api.uploadAttachment(formData);
+      refreshModal();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  });
+}
+
+/**
+ * Wires the editors, removal buttons, and document upload of the active stage's interviewers.
+ *
+ * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
+ */
 function bindInterviewerActions(context) {
-  const {
-    modalEl,
-    backdropEl,
-    job,
-    onGlobalRefresh,
-    activeStage,
-    stages,
-    stageInterviewers,
-    refreshModal,
-    closeAction,
-  } = context;
+  const { modalEl, activeStage, stageInterviewers, refreshModal } = context;
   if (activeStage) {
     bindAddStageInterviewerForm({ modalEl, activeStage, stageInterviewers, refreshModal });
     modalEl.querySelectorAll(".editable-stage-interviewer-name").forEach((el) => {
@@ -1736,28 +2195,16 @@ function bindInterviewerActions(context) {
       });
     });
 
-    const fileInputStage = modalEl.querySelector("#file-upload-stage-input");
-    if (fileInputStage) {
-      fileInputStage.addEventListener("change", async () => {
-        try {
-          if (!fileInputStage.files || fileInputStage.files.length === 0) return;
-          const file = fileInputStage.files[0];
-          const formData = new FormData();
-          formData.append("job_id", job.id);
-          formData.append("stage_id", activeStage.id);
-          formData.append("file", file);
-
-          await api.uploadAttachment(formData);
-          refreshModal();
-        } catch (err) {
-          showToast(err.message, "error");
-        }
-      });
-    }
+    bindStageDocumentUpload(context);
   }
 }
 
-/** Adds an interviewer through the in-app form rather than browser prompts. */
+/**
+ * Adds an interviewer through the in-app form rather than browser prompts.
+ *
+ * @param {Pick<DetailHandlers, "modalEl" | "activeStage" | "stageInterviewers" | "refreshModal">} options - The modal,
+ *   the active stage, its roster, and the refresh action.
+ */
 function bindAddStageInterviewerForm({ modalEl, activeStage, stageInterviewers, refreshModal }) {
   const trigger = modalEl.querySelector(".btn-add-stage-interviewer");
   const form = modalEl.querySelector(".stage-interviewer-form");
@@ -1795,19 +2242,13 @@ function bindAddStageInterviewerForm({ modalEl, activeStage, stageInterviewers, 
   });
 }
 
-/** Wires the attachmentandstage controls. */
+/**
+ * Wires attachment removal, stage tab switching, and stage creation.
+ *
+ * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
+ */
 function bindAttachmentAndStageNavigation(context) {
-  const {
-    modalEl,
-    backdropEl,
-    job,
-    onGlobalRefresh,
-    activeStage,
-    stages,
-    stageInterviewers,
-    refreshModal,
-    closeAction,
-  } = context;
+  const { modalEl, backdropEl, job, onGlobalRefresh, stages, refreshModal } = context;
   modalEl.querySelectorAll(".btn-del-attachment").forEach((btn) => {
     btn.addEventListener("click", async () => {
       try {
@@ -1856,7 +2297,12 @@ function bindAttachmentAndStageNavigation(context) {
   bindStageCreation({ modalEl, job, stages, refreshModal });
 }
 
-/** Adds a confirmed interview stage through the detail view. */
+/**
+ * Adds a confirmed interview stage through the detail view.
+ *
+ * @param {Pick<DetailHandlers, "modalEl" | "job" | "stages" | "refreshModal">} options - The modal, the job, its
+ *   stages, and the refresh action.
+ */
 function bindStageCreation({ modalEl, job, stages, refreshModal }) {
   const trigger = modalEl.querySelector("#btn-add-stage-tab, #btn-init-first-stage");
   if (!trigger) return;
@@ -1909,19 +2355,13 @@ function bindStageCreation({ modalEl, job, stages, refreshModal }) {
   });
 }
 
-/** Wires the activestage controls. */
+/**
+ * Wires the current-stage toggle, schedule editing, reordering, and removal of the active stage.
+ *
+ * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
+ */
 function bindActiveStageActions(context) {
-  const {
-    modalEl,
-    backdropEl,
-    job,
-    onGlobalRefresh,
-    activeStage,
-    stages,
-    stageInterviewers,
-    refreshModal,
-    closeAction,
-  } = context;
+  const { modalEl, backdropEl, job, activeStage, stages, refreshModal } = context;
 
   modalEl.querySelector("#btn-toggle-current-stage")?.addEventListener("click", async () => {
     try {
@@ -1973,19 +2413,13 @@ function bindActiveStageActions(context) {
   });
 }
 
-/** Wires the activestagequestion controls. */
+/**
+ * Wires adding, deleting, and answering the questions of the active stage.
+ *
+ * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
+ */
 function bindActiveStageQuestionControls(context) {
-  const {
-    modalEl,
-    backdropEl,
-    job,
-    onGlobalRefresh,
-    activeStage,
-    stages,
-    stageInterviewers,
-    refreshModal,
-    closeAction,
-  } = context;
+  const { modalEl, activeStage, refreshModal } = context;
   const questionForm = modalEl.querySelector("#active-add-question-form");
   questionForm?.addEventListener("submit", async (e) => {
     try {
@@ -2030,19 +2464,13 @@ function bindActiveStageQuestionControls(context) {
   });
 }
 
-/** Wires the activestageinline controls. */
+/**
+ * Wires the inline editors of the active stage's notes, title, description, and questions, and the question reordering.
+ *
+ * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
+ */
 function bindActiveStageInlineEditors(context) {
-  const {
-    modalEl,
-    backdropEl,
-    job,
-    onGlobalRefresh,
-    activeStage,
-    stages,
-    stageInterviewers,
-    refreshModal,
-    closeAction,
-  } = context;
+  const { modalEl, activeStage, refreshModal } = context;
   const elStageNotes = modalEl.querySelector(".editable-stage-notes");
   if (elStageNotes) {
     makeInlineEditable(elStageNotes, {
@@ -2101,7 +2529,9 @@ function bindActiveStageInlineEditors(context) {
 }
 
 /**
- * Internal renderer for split-view modal content.
+ * Scrolls the tab bar just far enough to show the active stage tab.
+ *
+ * @param {ModalRoot} modalEl - The detail modal element.
  */
 function positionActiveStageTab(modalEl) {
   const tabs = modalEl.querySelector(".stages-tab-bar");
@@ -2120,6 +2550,14 @@ function positionActiveStageTab(modalEl) {
   tabs.scrollLeft = Math.max(0, Math.min(maxScroll, targetScroll));
 }
 
+/**
+ * Renders the split-view modal content for a job and wires its controls.
+ *
+ * @param {ModalRoot} modalEl - The detail modal element.
+ * @param {HTMLElement|null|undefined} backdropEl - The backdrop behind the modal.
+ * @param {Job} job - The process shown in the modal.
+ * @param {RefreshCallback} onGlobalRefresh - Reloads the board behind the modal.
+ */
 function renderModalContent(modalEl, backdropEl, job, onGlobalRefresh) {
   const view = createModalView(job);
   if (modalEl.dataset.mobileDetailJobId !== String(job.id)) {
@@ -2160,23 +2598,13 @@ ${renderActiveStageWorkspace(view)}
 }
 
 /**
- * Opens inline edit modal for company, title, salary, recruiter, and URLs.
+ * Renders the company, position, salary, and recruiter fields of the edit form.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string} Markup of the fields.
  */
-/** Renders the editable general job form. */
-function renderEditDetailsMarkup(job, periods = []) {
-  const searchPeriodOptions = [
-    `<option value="">${escapeHtml(t("searchPeriods.none"))}</option>`,
-    ...periods.map(
-      (period) =>
-        `<option value="${escapeAttr(period.id)}" ${period.id === job.search_period_id ? "selected" : ""}>${escapeHtml(period.name)} · ${escapeHtml(period.start_date)} – ${escapeHtml(period.end_date || t("searchPeriods.present"))}</option>`,
-    ),
-  ].join("");
+function renderEditCompanyAndSalaryFields(job) {
   return `
-    <div class="modal-header">
-      <h2 class="modal-title">${escapeHtml(t("editProcess.heading"))}</h2>
-      <button class="modal-close-btn" type="button" aria-label="${escapeAttr(t("common.closeDialog"))}">&times;</button>
-    </div>
-    <form class="edit-process-form process-form">
       <h3 class="edit-section-heading">${escapeHtml(t("editProcess.jobDetails"))}</h3>
       <div class="form-grid form-grid-two">
         <div>
@@ -2228,7 +2656,17 @@ function renderEditDetailsMarkup(job, periods = []) {
           <input id="edit-recruiter-agency" type="text" name="recruiter_agency" value="${formValue(job, "recruiter_agency")}" placeholder="${escapeAttr(t("detail.agencyPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
       </div>
+  `;
+}
 
+/**
+ * Renders the job post, application, and company domain fields of the edit form.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string} Markup of the fields.
+ */
+function renderEditLinkFields(job) {
+  return `
       <div class="form-grid form-grid-two">
         <div>
           <label class="meta-label" for="edit-job-post-url">${escapeHtml(t("editProcess.linkedInUrl"))}</label>
@@ -2243,7 +2681,26 @@ function renderEditDetailsMarkup(job, periods = []) {
         <label class="meta-label" for="edit-company-domain">${escapeHtml(t("form.companyDomain"))}</label>
         <input id="edit-company-domain" type="text" name="company_domain" value="${formValue(job, "company_domain")}" placeholder="example.com" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
       </div>
+  `;
+}
 
+/**
+ * Renders the search period, referral, role highlights, and company overview fields of the edit form.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @param {Array<{id: string, name: string, start_date: string, end_date?: string}>} periods - Search periods the
+ *   process can belong to.
+ * @returns {string} Markup of the fields.
+ */
+function renderEditOptionFields(job, periods) {
+  const searchPeriodOptions = [
+    `<option value="">${escapeHtml(t("searchPeriods.none"))}</option>`,
+    ...periods.map(
+      (period) =>
+        `<option value="${escapeAttr(period.id)}" ${period.id === job.search_period_id ? "selected" : ""}>${escapeHtml(period.name)} · ${escapeHtml(period.start_date)} – ${escapeHtml(period.end_date || t("searchPeriods.present"))}</option>`,
+    ),
+  ].join("");
+  return `
       ${
         periods.length
           ? `<div>
@@ -2271,6 +2728,17 @@ function renderEditDetailsMarkup(job, periods = []) {
         <span id="edit-company-overview-help" class="process-form-helper">${escapeHtml(t("editProcess.markdownSupported"))}</span>
       </div>
 
+  `;
+}
+
+/**
+ * Renders the personal notes fields of the edit form.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string} Markup of the fields.
+ */
+function renderEditNotesFields(job) {
+  return `
       <h3 class="edit-section-heading">${escapeHtml(t("editProcess.myNotes"))}</h3>
       <div>
         <label class="meta-label inline-icon-text" for="edit-reasons-to-change">${icon("compass", 13)} ${escapeHtml(t("editProcess.reasonsToChange"))}</label>
@@ -2291,6 +2759,31 @@ function renderEditDetailsMarkup(job, periods = []) {
         <label class="meta-label inline-icon-text" for="edit-interview-notes">${icon("fileText", 13)} ${escapeHtml(t("detail.otherNotes"))}</label>
         <textarea id="edit-interview-notes" name="interview_notes" rows="4" placeholder="${escapeAttr(t("form.myNotesPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;">${formValue(job, "interview_notes")}</textarea>
       </div>
+  `;
+}
+
+/**
+ * Renders the editable general job form.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @param {Array<{id: string, name: string, start_date: string, end_date?: string}>} [periods=[]] - Search periods the
+ *   process can belong to.
+ * @returns {string} Markup of the edit form.
+ */
+function renderEditDetailsMarkup(job, periods = []) {
+  return `
+    <div class="modal-header">
+      <h2 class="modal-title">${escapeHtml(t("editProcess.heading"))}</h2>
+      <button class="modal-close-btn" type="button" aria-label="${escapeAttr(t("common.closeDialog"))}">&times;</button>
+    </div>
+    <form class="edit-process-form process-form">
+      ${renderEditCompanyAndSalaryFields(job)}
+
+      ${renderEditLinkFields(job)}
+
+      ${renderEditOptionFields(job, periods)}
+
+      ${renderEditNotesFields(job)}
 
       <div class="form-actions">
         <button type="button" class="btn-secondary btn-cancel-edit">${escapeHtml(t("common.cancel"))}</button>
@@ -2300,22 +2793,45 @@ function renderEditDetailsMarkup(job, periods = []) {
   `;
 }
 
-/** Returns the selected attribute for a matching option value. */
+/**
+ * Returns the selected attribute for a matching option value.
+ *
+ * @param {string} currentValue - Value of the job.
+ * @param {string} expectedValue - Value of the option.
+ * @returns {string} "selected" when the values match, otherwise an empty string.
+ */
 function selectedAttribute(currentValue, expectedValue) {
   return currentValue === expectedValue ? "selected" : "";
 }
 
-/** Returns the checked attribute for a truthy checkbox value. */
+/**
+ * Returns the checked attribute for a truthy checkbox value.
+ *
+ * @param {any} value - Checkbox value of the job.
+ * @returns {string} "checked" when the value is truthy, otherwise an empty string.
+ */
 function checkedAttribute(value) {
   return value ? "checked" : "";
 }
 
-/** Escapes an optional job field for use as a form value. */
+/**
+ * Escapes an optional job field for use as a form value.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @param {string} field - Job field to read.
+ * @returns {string} The escaped value, or an empty string.
+ */
 function formValue(job, field) {
   return escapeAttr(job[field] || "");
 }
 
-/** Infers a salary range type from its optional bounds. */
+/**
+ * Infers a salary range type from its optional bounds.
+ *
+ * @param {number|null} minimum - Lower salary bound.
+ * @param {number|null} maximum - Upper salary bound.
+ * @returns {string|null} "limited", "no_max", or "no_min", or null when neither bound is set.
+ */
 function inferSalaryType(minimum, maximum) {
   if (minimum && maximum) return "limited";
   if (minimum) return "no_max";
@@ -2323,7 +2839,13 @@ function inferSalaryType(minimum, maximum) {
   return null;
 }
 
-/** Synchronizes salary type with the values currently entered in the form. */
+/**
+ * Synchronizes salary type with the values currently entered in the form.
+ *
+ * @param {HTMLInputElement|null} minInput - Field of the lower bound.
+ * @param {HTMLInputElement|null} maxInput - Field of the upper bound.
+ * @param {HTMLSelectElement|null} salaryTypeSelect - Select that receives the inferred type.
+ */
 function syncSalaryType(minInput, maxInput, salaryTypeSelect) {
   const minimum = minInput?.value ? parseInt(minInput.value, 10) : null;
   const maximum = maxInput?.value ? parseInt(maxInput.value, 10) : null;
@@ -2331,6 +2853,14 @@ function syncSalaryType(minInput, maxInput, salaryTypeSelect) {
   if (type && salaryTypeSelect) salaryTypeSelect.value = type;
 }
 
+/**
+ * Replaces the modal content with the form that edits the job's general details.
+ *
+ * @param {ModalRoot} modalEl - The detail modal element.
+ * @param {HTMLElement|null|undefined} backdropEl - The backdrop behind the modal.
+ * @param {Job} job - The process shown in the modal.
+ * @param {() => void} onSaved - Called when the form is saved or cancelled; the modal then shows the job again.
+ */
 async function openEditDetailsForm(modalEl, backdropEl, job, onSaved) {
   try {
     const periods = await api.getSearchPeriods();
@@ -2404,8 +2934,10 @@ function getSalaryUpdateValues(data) {
 }
 
 /**
- * Opens inline modal to schedule or edit an interview meeting with support for
- * video link (Teams, Google Meet, Zoom), phone call, or on-site meeting.
+ * Formats a date as the local YYYY-MM-DD value of a date input.
+ *
+ * @param {Date} date - The date to format.
+ * @returns {string} The local date as YYYY-MM-DD.
  */
 function formatLocalDateInput(date) {
   const year = date.getFullYear();
@@ -2414,6 +2946,15 @@ function formatLocalDateInput(date) {
   return `${year}-${month}-${day}`;
 }
 
+/**
+ * Replaces the modal content with the form that schedules or edits a stage's meeting (video, phone, or on site).
+ *
+ * @param {ModalRoot} modalEl - The detail modal element.
+ * @param {HTMLElement|null|undefined} backdropEl - The backdrop behind the modal.
+ * @param {Job} job - The process shown in the modal.
+ * @param {Stage} stage - A stage of the process.
+ * @param {() => void} onSaved - Called when the form is saved or cancelled; the modal then shows the job again.
+ */
 function openScheduleStageForm(modalEl, backdropEl, job, stage, onSaved) {
   const defaultDate = stage.meeting_date || formatLocalDateInput(new Date());
   const defaultType = stage.meeting_type || "video";
@@ -2496,7 +3037,12 @@ function bindScheduleStageForm(modalEl, stage, onSaved) {
   form.addEventListener("submit", (event) => saveStageSchedule(event, form, stage, onSaved));
 }
 
-/** Shows the link field matching the selected format and resets links from another format. */
+/**
+ * Shows the link field matching the selected format and resets links from another format.
+ *
+ * @param {ModalRoot} form - The schedule form.
+ * @param {Stage} stage - A stage of the process.
+ */
 function bindMeetingLinkField(form, stage) {
   const select = form.querySelector("#sel-meeting-type");
   const input = form.querySelector("#schedule-meeting-url");
@@ -2509,7 +3055,12 @@ function bindMeetingLinkField(form, stage) {
   applyMeetingLinkField(form, initialType);
 }
 
-/** Applies a meeting format's link field copy, hiding the field for formats without a link. */
+/**
+ * Applies a meeting format's link field copy, hiding the field for formats without a link.
+ *
+ * @param {ModalRoot} form - The schedule form.
+ * @param {string} meetingType - Selected meeting format.
+ */
 function applyMeetingLinkField(form, meetingType) {
   const linkField = MEETING_LINK_FIELDS.get(meetingType);
   const input = form.querySelector("#schedule-meeting-url");

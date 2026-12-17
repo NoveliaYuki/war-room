@@ -52,7 +52,12 @@ export function formatTimeOfDay(time) {
   );
 }
 
-/** Words "at {time}"; Spanish and Catalan use a singular article for one o'clock. */
+/**
+ * Words "at {time}"; Spanish and Catalan use a singular article for one o'clock.
+ *
+ * @param {string} time - Time of day as 24-hour HH:MM.
+ * @returns {string} The localized phrase that introduces the time.
+ */
 function atTime(time) {
   const key = time.startsWith("01:") ? "backupSchedule.atOne" : "backupSchedule.at";
   return t(key, { time: formatTimeOfDay(time) });
@@ -77,7 +82,14 @@ export function scheduleSummary(schedule, currentZone = browserTimeZone()) {
   return t("backupSchedule.summaryOff");
 }
 
-/** Formats an instant as a weekday, date, and time in the schedule's zone. */
+/**
+ * Formats an instant as a weekday, date, and time in the schedule's zone.
+ *
+ * @param {string|number|Date} value - Instant to format, such as an ISO timestamp.
+ * @param {string} timeZone - IANA zone the schedule runs in; the viewer's zone is used when it is unknown to the
+ *   browser.
+ * @returns {string} The localized date and time.
+ */
 function formatRunDate(value, timeZone) {
   /** @type {Intl.DateTimeFormatOptions} */
   const options = { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" };
@@ -139,25 +151,39 @@ function weekdayOptions(selected) {
   ).join("");
 }
 
-/** Reads the schedule the form currently shows. */
+/**
+ * Reads the schedule the form currently shows.
+ *
+ * @param {HTMLFormElement} form - The schedule form.
+ * @param {string} timeZone - IANA zone to store with the schedule.
+ * @returns {{frequency: string, weekday: number, time: string, time_zone: string}} The schedule in the shape the API
+ *   stores.
+ */
 function readForm(form, timeZone) {
-  const frequency = form.querySelector("input[name=backup-frequency]:checked")?.value || "off";
-  const time = form.querySelector("#backup-schedule-time").value;
+  const frequency =
+    /** @type {HTMLInputElement|null} */ (form.querySelector("input[name=backup-frequency]:checked"))?.value || "off";
+  const time = /** @type {HTMLInputElement} */ (form.querySelector("#backup-schedule-time")).value;
   return {
     frequency,
-    weekday: Number(form.querySelector("#backup-schedule-weekday").value),
+    weekday: Number(/** @type {HTMLSelectElement} */ (form.querySelector("#backup-schedule-weekday")).value),
     // Off ignores the time, so a cleared field still saves.
     time: frequency === "off" && !/^\d{2}:\d{2}$/.test(time) ? DEFAULT_SCHEDULE.time : time,
     time_zone: timeZone,
   };
 }
 
-/** Shows only the fields the chosen frequency needs, and the matching summary. */
+/**
+ * Shows only the fields the chosen frequency needs, and the matching summary.
+ *
+ * @param {HTMLFormElement} form - The schedule form to update.
+ * @param {Record<string, any>} state - Control state; its `draft` is replaced with the schedule the form now shows.
+ */
 function syncForm(form, state) {
   const draft = readForm(form, browserTimeZone());
-  form.querySelector("#backup-schedule-weekday-field").hidden = draft.frequency !== "weekly";
-  form.querySelector("#backup-schedule-time-field").hidden = draft.frequency === "off";
-  form.querySelector("#backup-schedule-time").required = draft.frequency !== "off";
+  /** @type {HTMLElement} */ (form.querySelector("#backup-schedule-weekday-field")).hidden =
+    draft.frequency !== "weekly";
+  /** @type {HTMLElement} */ (form.querySelector("#backup-schedule-time-field")).hidden = draft.frequency === "off";
+  /** @type {HTMLInputElement} */ (form.querySelector("#backup-schedule-time")).required = draft.frequency !== "off";
   const summary = draft.frequency === "off" || /^\d{2}:\d{2}$/.test(draft.time) ? scheduleSummary(draft) : "";
   form.querySelector("#backup-schedule-summary").textContent = summary;
   state.draft = draft;

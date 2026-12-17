@@ -5,9 +5,14 @@
 import { LANGUAGES, LANGUAGE_CHANGE_EVENT, getLanguage, setLanguage } from "../i18n.js";
 import { escapeAttr, escapeHtml } from "../utils/sanitize.js";
 
-/** Renders one option per language; menu switches use radio menu items, others toggle buttons. */
+/**
+ * Renders one option per language; menu switches use radio menu items, others toggle buttons.
+ *
+ * @param {Element} container - Selector element; its `data-language-switch` value says whether it sits in the
+ *   account menu.
+ */
 function renderLanguageOptions(container) {
-  const inMenu = container.dataset.languageSwitch === "menu";
+  const inMenu = /** @type {HTMLElement} */ (container).dataset.languageSwitch === "menu";
   container.innerHTML = LANGUAGES.map(
     ({ code, name }) =>
       `<button type="button" class="language-option" lang="${escapeAttr(code)}" data-language-option="${escapeAttr(code)}" ${inMenu ? 'role="menuitemradio" aria-checked="false"' : 'aria-pressed="false"'}>${escapeHtml(name)}</button>`,
