@@ -22,6 +22,10 @@ var serverTextPatterns = []*regexp.Regexp{
 // invalidFieldPattern finds the details sent after "request contains an invalid field value: ".
 var invalidFieldPattern = regexp.MustCompile(`fmt\.Errorf\("%w: ([^"%]+)", ErrInvalidField`)
 
+// validationDetailPattern finds the static details of the input validation errors in backend/pkg/service/validate.go,
+// which the server sends after "request contains an invalid field value: " followed by the field in parentheses.
+var validationDetailPattern = regexp.MustCompile(`(?m)^\s*detail\w+\s*=\s*"((?:[^"\\]|\\.)+)"`)
+
 // translationKeyPattern finds the quoted message keys of a translation map in serverMessages.js,
 // whether the entries sit on their own lines or share one.
 var translationKeyPattern = regexp.MustCompile(`(?m)(?:^|[{,])\s*"((?:[^"\\]|\\.)+)"\s*:`)
@@ -141,6 +145,9 @@ func serverMessages(t *testing.T) (messages, details []string) {
 			}
 		}
 		for _, match := range invalidFieldPattern.FindAllStringSubmatch(source, -1) {
+			add(&details, match[1])
+		}
+		for _, match := range validationDetailPattern.FindAllStringSubmatch(source, -1) {
 			add(&details, match[1])
 		}
 		for _, match := range echoedErrorPattern.FindAllStringSubmatch(source, -1) {

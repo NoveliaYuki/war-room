@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -55,7 +56,8 @@ var ErrQuestionTextRequired = errors.New("question text is required")
 
 // validationErrors are errors whose messages describe the caller's own input
 // and are written for end users.
-var validationErrors = []error{ErrInvalidField, ErrPositionTitleRequired, ErrQuestionTextRequired, ErrInvalidMeetingDate}
+var validationErrors = []error{ErrInvalidField, ErrPositionTitleRequired, ErrQuestionTextRequired, ErrInvalidMeetingDate,
+	ErrInvalidFilename, ErrCVFileType, ErrAttachmentFileType}
 
 // IsValidationError reports whether err describes invalid caller input, so its
 // message may be shown to the client.
@@ -84,6 +86,9 @@ func (s *JobService) mirrorAfterMutation() {
 
 // GetAllJobs returns userID's jobs matching the optional status and search filters.
 func (s *JobService) GetAllJobs(userID, status, search string) ([]models.Job, error) {
+	if err := ValidateJobFilters(status, search); err != nil {
+		return nil, err
+	}
 	return s.repo.GetAllJobs(userID, status, search)
 }
 
@@ -94,6 +99,9 @@ func (s *JobService) GetJobCounts(userID string) (*models.JobCounts, error) {
 
 // GetFullJobDetails returns a job with its stages, questions, and attachments, if owned by userID.
 func (s *JobService) GetFullJobDetails(userID, id string) (*models.Job, error) {
+	if err := ValidateID("id", id); err != nil {
+		return nil, err
+	}
 	return getFullJobDetails(s.repo, userID, id)
 }
 
@@ -131,6 +139,9 @@ func getFullJobDetails(repo *repository.Repository, userID, id string) (*models.
 
 // CreateJob validates and persists a job and any explicitly requested stages for userID.
 func (s *JobService) CreateJob(userID string, input models.CreateJobInput) (*models.Job, error) {
+	if err := validateCreateJobInput(input); err != nil {
+		return nil, err
+	}
 	if err := s.validateCreateTechnologies(userID, input.TechnologyIDs); err != nil {
 		return nil, err
 	}
@@ -335,11 +346,7 @@ func normalizeJobWorkDetails(input models.CreateJobInput) (models.WorkArrangemen
 }
 
 func normalizeKeyword(value *string) string {
-	keyword := strings.TrimSpace(valueOrEmpty(value))
-	if len(keyword) > 100 {
-		return keyword[:100]
-	}
-	return keyword
+	return trimmedRunes(strings.TrimSpace(valueOrEmpty(value)), 100)
 }
 
 func jobAvatar(company, position string, seed *string) string {
@@ -413,6 +420,9 @@ func (s *JobService) createDefaultStages(job *models.Job, input models.CreateJob
 
 // UpdateJob applies the supplied fields to an existing job owned by userID.
 func (s *JobService) UpdateJob(userID, id string, input models.UpdateJobInput) (*models.Job, error) {
+	if err := ValidateID("id", id); err != nil {
+		return nil, err
+	}
 	if err := s.validateJobUpdate(userID, input); err != nil {
 		return nil, err
 	}
@@ -455,6 +465,9 @@ func (s *JobService) updateJobTechnologies(userID, id string, technologyIDs []st
 }
 
 func (s *JobService) validateJobUpdate(userID string, input models.UpdateJobInput) error {
+	if err := validateUpdateJobInput(input); err != nil {
+		return err
+	}
 	if err := s.validateTechnologyUpdate(userID, input.TechnologyIDs); err != nil {
 		return err
 	}
@@ -516,6 +529,9 @@ func (s *JobService) CreateTechnology(userID, name string, aliases []string) (mo
 
 // UpdateTechnology replaces a canonical name and its aliases for userID.
 func (s *JobService) UpdateTechnology(userID, id, name string, aliases []string) (models.Technology, error) {
+	if err := ValidateID("id", id); err != nil {
+		return models.Technology{}, err
+	}
 	item := models.Technology{ID: id, Name: strings.TrimSpace(name), Aliases: aliases}
 	if err := normalizeTechnologyInput(&item); err != nil {
 		return models.Technology{}, err
@@ -530,8 +546,13 @@ func (s *JobService) UpdateTechnology(userID, id, name string, aliases []string)
 	return item, nil
 }
 
+// validTechnologyTerm reports a name or alias of at most 80 characters without control characters.
+func validTechnologyTerm(value string) bool {
+	return utf8.RuneCountInString(value) <= 80 && !hasForbiddenChars(value)
+}
+
 func normalizeTechnologyInput(item *models.Technology) error {
-	if item.Name == "" || len(item.Name) > 80 || len(item.Aliases) > 20 {
+	if item.Name == "" || !validTechnologyTerm(item.Name) || len(item.Aliases) > 20 {
 		return fmt.Errorf("%w: technology name is required and limited to 80 characters; at most 20 aliases are allowed", ErrInvalidField)
 	}
 	aliases := make([]string, 0, len(item.Aliases))
@@ -542,7 +563,7 @@ func normalizeTechnologyInput(item *models.Technology) error {
 		if alias == "" {
 			continue
 		}
-		if len(alias) > 80 || key == technologyTermKey(item.Name) || seen[key] {
+		if !validTechnologyTerm(alias) || key == technologyTermKey(item.Name) || seen[key] {
 			return fmt.Errorf("%w: technology aliases must be unique and different from the canonical name", ErrInvalidField)
 		}
 		seen[key] = true
@@ -879,6 +900,9 @@ func (s *JobService) DeleteJob(userID, id string) error {
 
 // ReorderJobs stores the supplied job ordering for userID's own jobs.
 func (s *JobService) ReorderJobs(userID string, jobIDs []string) error {
+	if err := validateReorder("", "", jobIDs); err != nil {
+		return err
+	}
 	if err := s.repo.ReorderJobs(userID, jobIDs); err != nil {
 		return err
 	}
@@ -915,6 +939,9 @@ func (s *JobService) CreateStage(userID string, input models.CreateStageInput) (
 }
 
 func validateCreateStageInput(input models.CreateStageInput) error {
+	if err := validateCreateStageText(input); err != nil {
+		return err
+	}
 	if err := validateStageType(input.StageType); err != nil {
 		return err
 	}
@@ -967,6 +994,9 @@ func buildNewStage(input models.CreateStageInput, orderIdx int) *models.Stage {
 
 // UpdateStage applies the supplied fields to an existing stage owned by userID.
 func (s *JobService) UpdateStage(userID, id string, input models.UpdateStageInput) (*models.Stage, error) {
+	if err := firstValidationError(ValidateID("id", id), validateUpdateStageText(input)); err != nil {
+		return nil, err
+	}
 	if input.Status != nil {
 		if err := validateStageStatus(*input.Status); err != nil {
 			return nil, err
@@ -1056,6 +1086,9 @@ func (s *JobService) DeleteStage(userID, id string) error {
 
 // ReorderStages stores the supplied ordering for a job's stages if owned by userID.
 func (s *JobService) ReorderStages(userID, jobID string, stageIDs []string) error {
+	if err := validateReorder("job_id", jobID, stageIDs); err != nil {
+		return err
+	}
 	if err := s.repo.ReorderStages(userID, jobID, stageIDs); err != nil {
 		return err
 	}
@@ -1075,6 +1108,9 @@ func (s *JobService) SetCurrentStage(userID, stageID string) ([]models.Stage, er
 
 // ScheduleMeeting assigns meeting details to a stage owned by userID.
 func (s *JobService) ScheduleMeeting(userID, stageID string, input models.ScheduleMeetingInput) error {
+	if err := firstValidationError(ValidateID("id", stageID), validateScheduleText(input)); err != nil {
+		return err
+	}
 	if err := validateOptionalMeetingDate(&input.MeetingDate); err != nil {
 		return err
 	}
@@ -1142,6 +1178,10 @@ func validateMeetingType(meetingType string) error {
 
 // CreateQuestion validates and persists a question for a stage owned by userID.
 func (s *JobService) CreateQuestion(userID string, input models.CreateQuestionInput) (*models.Question, error) {
+	if err := firstValidationError(ValidateID("stage_id", input.StageID),
+		validateQuestionTexts(&input.Question, &input.AnswerNotes)); err != nil {
+		return nil, err
+	}
 	if strings.TrimSpace(input.Question) == "" {
 		return nil, ErrQuestionTextRequired
 	}
@@ -1168,6 +1208,9 @@ func (s *JobService) CreateQuestion(userID string, input models.CreateQuestionIn
 
 // UpdateQuestion applies the supplied fields to an existing question owned by userID.
 func (s *JobService) UpdateQuestion(userID, id string, input models.UpdateQuestionInput) (*models.Question, error) {
+	if err := firstValidationError(ValidateID("id", id), validateQuestionTexts(input.Question, input.AnswerNotes)); err != nil {
+		return nil, err
+	}
 	if input.Question != nil && strings.TrimSpace(*input.Question) == "" {
 		return nil, ErrQuestionTextRequired
 	}
@@ -1200,6 +1243,9 @@ func (s *JobService) DeleteQuestion(userID, id string) error {
 
 // ReorderQuestions stores the supplied ordering for a stage's questions if owned by userID.
 func (s *JobService) ReorderQuestions(userID, stageID string, questionIDs []string) error {
+	if err := validateReorder("stage_id", stageID, questionIDs); err != nil {
+		return err
+	}
 	if err := s.repo.ReorderQuestions(userID, stageID, questionIDs); err != nil {
 		return err
 	}
@@ -1211,6 +1257,9 @@ func (s *JobService) ReorderQuestions(userID, stageID string, questionIDs []stri
 
 // StoreAttachment persists an uploaded file and its metadata for userID.
 func (s *JobService) StoreAttachment(userID, jobID string, stageID *string, filename string, r io.Reader, size int64, mimeType string) (*models.Attachment, error) {
+	if err := firstValidationError(ValidateAttachmentName(filename), ValidateID("job_id", jobID), checkOptionalID("stage_id", stageID)); err != nil {
+		return nil, err
+	}
 	if err := s.validateAttachmentOwner(userID, jobID, stageID); err != nil {
 		return nil, err
 	}

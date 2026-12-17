@@ -110,6 +110,29 @@ func writeServiceError(w http.ResponseWriter, err error) {
 	internalError(w, err)
 }
 
+// rejectInvalidQuery answers 400 and reports true when a named query parameter is too long or holds control characters.
+func rejectInvalidQuery(w http.ResponseWriter, r *http.Request, names ...string) bool {
+	for _, name := range names {
+		if err := service.ValidateQueryText(name, r.URL.Query().Get(name)); err != nil {
+			publicError(w, http.StatusBadRequest, err.Error(), err)
+			return true
+		}
+	}
+	return false
+}
+
+// withValidID answers 400 before the handler runs when the {id} path value is
+// not a well-formed identifier, so malformed IDs never reach the database.
+func withValidID(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := service.ValidateID("id", r.PathValue("id")); err != nil {
+			publicError(w, http.StatusBadRequest, err.Error(), err)
+			return
+		}
+		next(w, r)
+	}
+}
+
 // decodeJSONBody accepts exactly one JSON value followed only by whitespace.
 func decodeJSONBody(body io.Reader, target interface{}) error {
 	decoder := json.NewDecoder(body)
@@ -144,30 +167,30 @@ func (h *Handler) registerBoardRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/jobs", h.handleCreateJob)
 	mux.HandleFunc("POST /api/jobs/import-preview", h.handleJobImportPreview)
 	mux.HandleFunc("PUT /api/jobs/reorder", h.handleReorderJobs)
-	mux.HandleFunc("GET /api/jobs/{id}", h.handleGetJob)
-	mux.HandleFunc("PUT /api/jobs/{id}", h.handleUpdateJob)
-	mux.HandleFunc("DELETE /api/jobs/{id}", h.handleDeleteJob)
+	mux.HandleFunc("GET /api/jobs/{id}", withValidID(h.handleGetJob))
+	mux.HandleFunc("PUT /api/jobs/{id}", withValidID(h.handleUpdateJob))
+	mux.HandleFunc("DELETE /api/jobs/{id}", withValidID(h.handleDeleteJob))
 	mux.HandleFunc("GET /api/search-periods", h.handleListSearchPeriods)
 	mux.HandleFunc("POST /api/search-periods", h.handleCreateSearchPeriod)
-	mux.HandleFunc("PUT /api/search-periods/{id}", h.handleUpdateSearchPeriod)
-	mux.HandleFunc("DELETE /api/search-periods/{id}", h.handleDeleteSearchPeriod)
+	mux.HandleFunc("PUT /api/search-periods/{id}", withValidID(h.handleUpdateSearchPeriod))
+	mux.HandleFunc("DELETE /api/search-periods/{id}", withValidID(h.handleDeleteSearchPeriod))
 	mux.HandleFunc("GET /api/technologies", h.handleListTechnologies)
 	mux.HandleFunc("POST /api/technologies", h.handleCreateTechnology)
-	mux.HandleFunc("PUT /api/technologies/{id}", h.handleUpdateTechnology)
-	mux.HandleFunc("DELETE /api/technologies/{id}", h.handleDeleteTechnology)
-	mux.HandleFunc("DELETE /api/technologies/{id}/assignments", h.handleRemoveTechnologyAssignments)
+	mux.HandleFunc("PUT /api/technologies/{id}", withValidID(h.handleUpdateTechnology))
+	mux.HandleFunc("DELETE /api/technologies/{id}", withValidID(h.handleDeleteTechnology))
+	mux.HandleFunc("DELETE /api/technologies/{id}/assignments", withValidID(h.handleRemoveTechnologyAssignments))
 
 	mux.HandleFunc("POST /api/stages", h.handleCreateStage)
 	mux.HandleFunc("PUT /api/stages/reorder", h.handleReorderStages)
-	mux.HandleFunc("PUT /api/stages/{id}/schedule", h.handleScheduleStage)
-	mux.HandleFunc("PUT /api/stages/{id}/set-current", h.handleSetCurrentStage)
-	mux.HandleFunc("PUT /api/stages/{id}", h.handleUpdateStage)
-	mux.HandleFunc("DELETE /api/stages/{id}", h.handleDeleteStage)
+	mux.HandleFunc("PUT /api/stages/{id}/schedule", withValidID(h.handleScheduleStage))
+	mux.HandleFunc("PUT /api/stages/{id}/set-current", withValidID(h.handleSetCurrentStage))
+	mux.HandleFunc("PUT /api/stages/{id}", withValidID(h.handleUpdateStage))
+	mux.HandleFunc("DELETE /api/stages/{id}", withValidID(h.handleDeleteStage))
 
 	mux.HandleFunc("POST /api/questions", h.handleCreateQuestion)
 	mux.HandleFunc("PUT /api/questions/reorder", h.handleReorderQuestions)
-	mux.HandleFunc("PUT /api/questions/{id}", h.handleUpdateQuestion)
-	mux.HandleFunc("DELETE /api/questions/{id}", h.handleDeleteQuestion)
+	mux.HandleFunc("PUT /api/questions/{id}", withValidID(h.handleUpdateQuestion))
+	mux.HandleFunc("DELETE /api/questions/{id}", withValidID(h.handleDeleteQuestion))
 
 	mux.HandleFunc("GET /api/meetings", h.handleGetMeetings)
 }
@@ -200,14 +223,14 @@ func (h *Handler) registerFileRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/backup/import", h.handleImportBackup)
 
 	mux.HandleFunc("POST /api/attachments", h.handleUploadAttachment)
-	mux.HandleFunc("GET /api/attachments/{id}/download", h.handleDownloadAttachment)
-	mux.HandleFunc("DELETE /api/attachments/{id}", h.handleDeleteAttachment)
+	mux.HandleFunc("GET /api/attachments/{id}/download", withValidID(h.handleDownloadAttachment))
+	mux.HandleFunc("DELETE /api/attachments/{id}", withValidID(h.handleDeleteAttachment))
 
 	mux.HandleFunc("GET /api/cv/versions", h.handleListCVVersions)
 	mux.HandleFunc("POST /api/cv/versions", h.handleUploadCVVersion)
-	mux.HandleFunc("GET /api/cv/versions/{id}/download", h.handleDownloadCVVersion)
-	mux.HandleFunc("DELETE /api/cv/versions/{id}", h.handleDeleteCVVersion)
-	mux.HandleFunc("PUT /api/jobs/{id}/cv-version", h.handleAssignCVVersion)
+	mux.HandleFunc("GET /api/cv/versions/{id}/download", withValidID(h.handleDownloadCVVersion))
+	mux.HandleFunc("DELETE /api/cv/versions/{id}", withValidID(h.handleDeleteCVVersion))
+	mux.HandleFunc("PUT /api/jobs/{id}/cv-version", withValidID(h.handleAssignCVVersion))
 
 	mux.HandleFunc("GET /api/company-logo", h.handleGetCompanyLogo)
 }
@@ -440,6 +463,10 @@ func (h *Handler) handleUploadCVVersion(w http.ResponseWriter, r *http.Request) 
 	mimeType := http.DetectContentType(buffer[:read])
 	version, err := h.jobs.StoreCVVersion(userID, filename, io.MultiReader(bytes.NewReader(buffer[:read]), file), header.Size, mimeType)
 	if err != nil {
+		if service.IsValidationError(err) {
+			publicError(w, http.StatusBadRequest, err.Error(), err)
+			return
+		}
 		ErrorJSON(w, http.StatusInternalServerError, "Failed to save CV version")
 		return
 	}
@@ -494,6 +521,10 @@ func (h *Handler) handleAssignCVVersion(w http.ResponseWriter, r *http.Request) 
 	if err := h.jobs.AssignCVVersion(userID, r.PathValue("id"), request.VersionID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			ErrorJSON(w, http.StatusNotFound, "Job or CV version not found")
+			return
+		}
+		if service.IsValidationError(err) {
+			publicError(w, http.StatusBadRequest, err.Error(), err)
 			return
 		}
 		ErrorJSON(w, http.StatusInternalServerError, "Failed to assign CV version")
@@ -645,6 +676,9 @@ func (h *Handler) stageBackupUpload(w http.ResponseWriter, r *http.Request) (sta
 
 func (h *Handler) readBackupPart(part *multipart.Part, staged *stagedBackup) error {
 	defer func() { _ = part.Close() }()
+	if err := service.ValidateUploadFilename(part.FileName()); err != nil {
+		return err
+	}
 	switch part.FormName() {
 	case "allow_empty":
 		value, err := io.ReadAll(io.LimitReader(part, 16))
@@ -700,6 +734,8 @@ func (h *Handler) writeBackupStageError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, service.ErrGoogleBackupKeyMissing):
 		ErrorJSON(w, http.StatusServiceUnavailable, "Encrypted backup restore is not configured on this server")
+	case errors.Is(err, service.ErrInvalidFilename):
+		ErrorJSON(w, http.StatusBadRequest, service.ErrInvalidFilename.Error())
 	case errors.Is(err, service.ErrBackupFormat):
 		ErrorJSON(w, http.StatusBadRequest, "Only encrypted War Room backups can be imported")
 	case errors.Is(err, service.ErrBackupAuth):
@@ -734,7 +770,7 @@ func (h *Handler) handleListJobs(w http.ResponseWriter, r *http.Request) {
 	search := r.URL.Query().Get("search")
 	jobs, err := h.jobs.GetAllJobs(userID, status, search)
 	if err != nil {
-		internalError(w, err)
+		writeServiceError(w, err)
 		return
 	}
 	if jobs == nil {
@@ -774,6 +810,8 @@ func writeReorderError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, repository.ErrInvalidReorder):
 		ErrorJSON(w, http.StatusBadRequest, "Invalid ordering: every ID must exist once in this list")
+	case service.IsValidationError(err):
+		publicError(w, http.StatusBadRequest, err.Error(), err)
 	case errors.Is(err, sql.ErrNoRows):
 		ErrorJSON(w, http.StatusNotFound, "Not found")
 	default:
@@ -1034,11 +1072,7 @@ func (h *Handler) handleUpdateQuestion(w http.ResponseWriter, r *http.Request) {
 			ErrorJSON(w, http.StatusNotFound, "Question not found")
 			return
 		}
-		if errors.Is(err, service.ErrQuestionTextRequired) {
-			publicError(w, http.StatusBadRequest, err.Error(), err)
-			return
-		}
-		internalError(w, err)
+		writeServiceError(w, err)
 		return
 	}
 	JSON(w, http.StatusOK, map[string]interface{}{"success": true, "id": id})
@@ -1083,6 +1117,10 @@ func (h *Handler) handleUploadAttachment(w http.ResponseWriter, r *http.Request)
 	if err != nil {
 		if errors.Is(err, service.ErrInvalidAttachmentOwner) {
 			ErrorJSON(w, http.StatusBadRequest, "job_id and stage_id must reference an owned selection process")
+			return
+		}
+		if service.IsValidationError(err) {
+			publicError(w, http.StatusBadRequest, err.Error(), err)
 			return
 		}
 		ErrorJSON(w, http.StatusInternalServerError, "Failed to save attachment")
@@ -1179,6 +1217,9 @@ func (h *Handler) handleDeleteAttachment(w http.ResponseWriter, r *http.Request)
 func (h *Handler) handleGetCompanyLogo(w http.ResponseWriter, r *http.Request) {
 	company := r.URL.Query().Get("company")
 	domain := r.URL.Query().Get("domain")
+	if rejectInvalidQuery(w, r, "company", "domain") {
+		return
+	}
 
 	if strings.ToLower(strings.TrimSpace(company)) == "unknown" || company == "" {
 		http.Error(w, "Unknown company logo not tracked", http.StatusNotFound)

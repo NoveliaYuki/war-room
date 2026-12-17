@@ -207,6 +207,10 @@ func removeStaleGoogleDriveFile(cfg *config.Config) {
 	}
 }
 
+// maxHeaderBytes bounds the request line and headers at 64 KiB. Session cookies and API tokens are far
+// smaller, and nginx already refuses larger headers in front of the app.
+const maxHeaderBytes = 64 << 10
+
 func newHTTPServer(cfg *config.Config, handler http.Handler) *http.Server {
 	serverAddr := fmt.Sprintf("%s:%d", cfg.Host, cfg.Port)
 	// No whole-request Read/Write timeouts: they would cut off large backup
@@ -215,6 +219,7 @@ func newHTTPServer(cfg *config.Config, handler http.Handler) *http.Server {
 		Addr:              serverAddr,
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
+		MaxHeaderBytes:    maxHeaderBytes,
 		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
 		IdleTimeout:       120 * time.Second,
 	}

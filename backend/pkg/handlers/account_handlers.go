@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"mime/multipart"
 	"net/http"
 
 	"war-room/backend/pkg/service"
@@ -37,8 +38,7 @@ func (h *Handler) handleUploadAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = file.Close() }()
-	if header.Size == 0 {
-		ErrorJSON(w, http.StatusBadRequest, "Image cannot be empty")
+	if !validAvatarHeader(w, header) {
 		return
 	}
 	user, err := h.auth.SaveAvatar(userID, file)
@@ -51,6 +51,19 @@ func (h *Handler) handleUploadAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	JSON(w, http.StatusOK, user)
+}
+
+// validAvatarHeader answers 400 and reports false for an upload with an unsafe file name or no content.
+func validAvatarHeader(w http.ResponseWriter, header *multipart.FileHeader) bool {
+	if err := service.ValidateUploadFilename(header.Filename); err != nil {
+		ErrorJSON(w, http.StatusBadRequest, err.Error())
+		return false
+	}
+	if header.Size == 0 {
+		ErrorJSON(w, http.StatusBadRequest, "Image cannot be empty")
+		return false
+	}
+	return true
 }
 
 // handleGetAvatar serves the signed-in user's stored avatar bytes directly.

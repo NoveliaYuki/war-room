@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -106,6 +107,9 @@ func (h *Handler) completeGoogleCallback(w http.ResponseWriter, r *http.Request,
 // failed, so a rejected sign-in is explained in the server log.
 func (h *Handler) signInFromGoogleCallback(w http.ResponseWriter, r *http.Request, cookie *http.Cookie, cookieErr error) (string, error) {
 	state := r.URL.Query().Get("state")
+	if oauthParametersTooLong(r.URL.Query()) {
+		return "", errors.New("google callback: a parameter is longer than allowed")
+	}
 	if err := h.checkGoogleCallbackState(cookie, cookieErr, state); err != nil {
 		return "", err
 	}
@@ -228,6 +232,9 @@ func (h *Handler) handleGoogleFolders(w http.ResponseWriter, r *http.Request) {
 		ErrorJSON(w, http.StatusUnauthorized, "sign in required")
 		return
 	}
+	if rejectInvalidQuery(w, r, "q") {
+		return
+	}
 	if !h.driveOrError(w) {
 		return
 	}
@@ -270,9 +277,6 @@ func (h *Handler) handleGoogleSetFolder(w http.ResponseWriter, r *http.Request) 
 		ErrorJSON(w, http.StatusUnauthorized, "sign in required")
 		return
 	}
-	if !h.driveOrError(w) {
-		return
-	}
 	var input struct {
 		FolderID   string `json:"folder_id"`
 		FolderName string `json:"folder_name"`
@@ -280,6 +284,13 @@ func (h *Handler) handleGoogleSetFolder(w http.ResponseWriter, r *http.Request) 
 	r.Body = http.MaxBytesReader(w, r.Body, 16384)
 	if err := decodeJSONBody(r.Body, &input); err != nil {
 		ErrorJSON(w, http.StatusBadRequest, "Invalid JSON payload")
+		return
+	}
+	if err := service.ValidateDriveFolder(input.FolderID, input.FolderName); err != nil {
+		publicError(w, http.StatusBadRequest, err.Error(), err)
+		return
+	}
+	if !h.driveOrError(w) {
 		return
 	}
 	if err := h.drive.SetFolder(userID, input.FolderID, input.FolderName); err != nil {
@@ -326,7 +337,14 @@ func (h *Handler) handleTestSession(w http.ResponseWriter, r *http.Request) {
 		Email string `json:"email"`
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)
-	_ = decodeJSONBody(r.Body, &input)
+	if err := decodeJSONBody(r.Body, &input); err != nil && !errors.Is(err, io.EOF) {
+		invalidPayload(w, err)
+		return
+	}
+	if err := service.ValidateQueryText("email", input.Email); err != nil {
+		publicError(w, http.StatusBadRequest, err.Error(), err)
+		return
+	}
 	email := input.Email
 	if email == "" && len(h.cfg.AuthAllowedEmails) > 0 {
 		email = h.cfg.AuthAllowedEmails[0]
@@ -336,6 +354,19 @@ func (h *Handler) handleTestSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	JSON(w, http.StatusOK, map[string]bool{"success": true})
+}
+
+// maxOAuthParameterBytes bounds each parameter Google sends back to the callback.
+const maxOAuthParameterBytes = 2048
+
+// oauthParametersTooLong reports an OAuth callback parameter over maxOAuthParameterBytes.
+func oauthParametersTooLong(query url.Values) bool {
+	for _, name := range []string{"state", "code", "error"} {
+		if len(query.Get(name)) > maxOAuthParameterBytes {
+			return true
+		}
+	}
+	return false
 }
 
 func (h *Handler) validGoogleRequestOrigin(r *http.Request) bool {

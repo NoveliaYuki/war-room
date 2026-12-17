@@ -82,6 +82,9 @@ func validateCVUpload(filename string, size int64) (string, error) {
 	if size < 0 || size > 50<<20 {
 		return "", errors.New("CV upload exceeds the 50 MiB limit")
 	}
+	if err := ValidateCVName(filename); err != nil {
+		return "", err
+	}
 	filename = portableFilename(strings.TrimSpace(filename))
 	if filename == "" || filename == "." || strings.ContainsAny(filename, "\r\n") {
 		return "", errors.New("invalid CV filename")
@@ -158,7 +161,13 @@ func sameFileHash(file *os.File, expected string) bool {
 
 // AssignCVVersion updates or clears the CV version assigned to a job, if both are owned by userID.
 func (s *JobService) AssignCVVersion(userID, jobID string, versionID *string) error {
+	if err := ValidateID("id", jobID); err != nil {
+		return err
+	}
 	if versionID != nil {
+		if err := ValidateID("version_id", *versionID); err != nil {
+			return err
+		}
 		version, err := s.repo.GetCVVersionByID(userID, *versionID)
 		if err != nil {
 			return err
