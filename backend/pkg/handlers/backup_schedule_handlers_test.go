@@ -151,5 +151,6 @@ func TestSigningInAgainClearsExpiredAccessResult(t *testing.T) {
 	if _, err := db.Exec(`DROP TABLE backup_schedules`); err != nil {
 		t.Fatal(err)
 	}
-	connectFakeGoogle(t, handler, drive) // a failed clear is logged and never blocks sign-in
+	// A failed clear is logged and never blocks sign-in.
+	connectFakeGoogle(t, handler, drive)
 }

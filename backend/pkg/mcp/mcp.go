@@ -131,7 +131,8 @@ var errInvalidOrdering = errors.New("invalid ordering: every ID must exist once 
 func optionalFieldsSchema[T any](required ...string) *jsonschema.Schema {
 	schema, err := jsonschema.For[T](nil)
 	if err != nil {
-		panic(err) // the input types are static, so this is a programming error
+		// The input types are static, so this is a programming error.
+		panic(err)
 	}
 	clearRequired(schema)
 	schema.Required = required

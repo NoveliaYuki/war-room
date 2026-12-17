@@ -7,7 +7,8 @@ import (
 	"war-room/backend/pkg/service"
 )
 
-const maxAvatarUploadBytes = 5<<20 + 1024 // 5 MiB plus a little multipart overhead slack
+// maxAvatarUploadBytes is the 5 MiB avatar limit plus a little multipart overhead.
+const maxAvatarUploadBytes = 5<<20 + 1024
 
 func (h *Handler) handleUploadAvatar(w http.ResponseWriter, r *http.Request) {
 	userID, ok := h.authUserID(r)

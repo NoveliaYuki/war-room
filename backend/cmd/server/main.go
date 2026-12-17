@@ -1,3 +1,5 @@
+// Command server runs the War Room HTTP API and, when a static directory is configured, the frontend. With the
+// api-token argument it manages personal API tokens instead.
 package main
 
 import (
