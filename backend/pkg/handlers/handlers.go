@@ -68,7 +68,7 @@ func JSON(w http.ResponseWriter, status int, data interface{}) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store, must-revalidate")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(data) // intentionally ignoring write errors
+	_ = json.NewEncoder(w).Encode(data)
 }
 
 // ErrorJSON writes a JSON error response with the supplied status and

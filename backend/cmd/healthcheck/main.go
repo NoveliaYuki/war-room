@@ -7,8 +7,7 @@ import (
 	"time"
 )
 
-// /api/jobs/counts now requires a signed-in session; probe the unauthenticated
-// health endpoint instead so the container healthcheck does not depend on auth.
+// healthURL is the health endpoint, which needs no session, so the container healthcheck does not depend on sign-in.
 var healthURL = "http://127.0.0.1:4040/api/health"
 
 // exit ends the process; tests replace it.
