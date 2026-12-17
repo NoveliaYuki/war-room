@@ -37,6 +37,11 @@ export const initialTechnologies = names.map((name) => ({
   aliases: aliasesByName[name] || [],
 }));
 
+/**
+ * Builds the catalog record of one technology.
+ * @param {string} name - Canonical technology name.
+ * @returns {{ id: string, name: string }} The record with its generated identifier.
+ */
 export function technologyRecord(name) {
   return { id: idFor(name), name };
 }

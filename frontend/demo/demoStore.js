@@ -639,6 +639,7 @@ function toMeeting(job, stage) {
   };
 }
 
+/** Browser-storage implementation of the API client methods used by the demo. */
 export const demoApi = {
   getCompanyLogoUrl(companyName, _companyDomain, jobId) {
     return getDemoLogoUrl(companyName, jobId);

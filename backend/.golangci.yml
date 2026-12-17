@@ -7,16 +7,63 @@ linters:
   default: standard
   enable:
     - cyclop
+    - funlen
+    - godot
     - gosec
     - revive
 
   settings:
+    # The limit of 10 is stricter than the 15 that the project standard allows.
     cyclop:
       max-complexity: 10
       package-average: 6
+    # About 60 lines per function; statements are not limited, and comment lines do not count.
+    funlen:
+      lines: 60
+      statements: -1
+      ignore-comments: true
+    # Declaration comments must be complete sentences that end with a period.
+    godot:
+      scope: declarations
     revive:
       rules:
         - name: exported
+        - name: package-comments
+
+  exclusions:
+    generated: lax
+    # baseline-begin
+    # Findings that predate funlen, godot and package-comments. Each entry names one function or file; remove an entry
+    # when its finding is fixed. `npm run lint:backend` fails when an entry no longer matches a finding.
+    rules:
+      - path: pkg/handlers/handlers\.go
+        linters: [funlen]
+        text: RegisterRoutes
+      - path: pkg/database/db\.go
+        linters: [funlen]
+        text: migrateJobWaitingStatus
+      - path: pkg/database/db\.go
+        linters: [funlen]
+        text: prepareRestoreStatements
+      - path: pkg/repository/repository_internal_test\.go
+        linters: [funlen]
+        text: TestJobActivityTriggersCoverSavedCardAndRelatedChanges
+      - path: tests/integration/api_test\.go
+        linters: [funlen]
+        text: TestAPI_JSONMutationEndpointsRejectTrailingValues
+      - path: tests/language_ui_test\.go
+        linters: [funlen]
+        text: languageScreens
+      - path: tests/server_text_parse_test\.go
+        linters: [funlen]
+        text: TestParseTranslationKeys
+      - path: cmd/server/api_token\.go
+        linters: [revive]
+        text: package-comments
+      - path: pkg/database/backup_schedule_migration_test\.go
+        linters: [revive]
+        text: package-comments
+        # baseline-end
 
 formatters:
   enable:

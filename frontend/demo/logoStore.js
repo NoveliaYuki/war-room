@@ -23,6 +23,7 @@ const DEMO_COMPANY_LOGOS = new Map([
   ["atlas harbor", "atlas-harbor.svg"],
 ]);
 
+/** Local storage key under which demo company logos are cached. */
 export const DEMO_LOGOS_STORAGE_KEY = "war-room-demo-company-logos-v1";
 let cachedDemoLogos;
 
