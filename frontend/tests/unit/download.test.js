@@ -12,7 +12,7 @@ describe('saveBlob', () => {
     const createObjectURL = vi.fn(() => 'blob:sheet');
     const revokeObjectURL = vi.fn();
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function record() {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(/** @this {HTMLAnchorElement} */ function record() {
       expect(this.download).toBe('board.xlsx');
       expect(this.getAttribute('href')).toBe('blob:sheet');
       expect(this.isConnected).toBe(true);

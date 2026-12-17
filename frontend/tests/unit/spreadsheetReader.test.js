@@ -120,7 +120,8 @@ describe('delimited text', () => {
 });
 
 describe('readSpreadsheet', () => {
-  const file = (bytes, name = 'board.csv') => ({ name, size: bytes.length, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) });
+  /** Builds a partial file with only the members the reader uses. */
+  const file = (/** @type {Uint8Array} */ bytes, name = 'board.csv') => /** @type {Blob & { name?: string }} */ (/** @type {unknown} */ ({ name, size: bytes.length, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) }));
 
   it('reads a workbook or a delimited text file', async () => {
     expect((await readSpreadsheet(file(appWorkbook(DATA_SHEET), 'board.xlsx'))).sheets).toHaveLength(2);
@@ -132,6 +133,6 @@ describe('readSpreadsheet', () => {
 
   it('rejects binary files and files over the size limit', async () => {
     await expect(readSpreadsheet(file(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0, 0])))).rejects.toMatchObject({ code: 'unreadable' });
-    await expect(readSpreadsheet({ size: MAX_SPREADSHEET_BYTES + 1 })).rejects.toMatchObject({ code: 'tooLarge' });
+    await expect(readSpreadsheet(/** @type {Blob} */ (/** @type {unknown} */ ({ size: MAX_SPREADSHEET_BYTES + 1 })))).rejects.toMatchObject({ code: 'tooLarge' });
   });
 });

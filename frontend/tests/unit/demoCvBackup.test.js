@@ -110,7 +110,7 @@ describe("demo CV library backup", () => {
     expect((await demoApi.getJob("demo-cv-job")).selected_cv_version.id).toBe(second.id);
 
     await expect(demoApi.exportBackup()).rejects.toThrow(/unavailable in the browser demo/);
-    await expect(demoApi.importBackup(new Blob(["unencrypted ZIP"]))).rejects.toThrow(/unavailable in the browser demo/);
+    await expect(/** @type {{ importBackup: (file: Blob) => Promise<void> }} */ (demoApi).importBackup(new Blob(["unencrypted ZIP"]))).rejects.toThrow(/unavailable in the browser demo/);
     expect((await demoApi.getCvVersions()).map((version) => version.id)).toEqual([second.id]);
     expect((await demoApi.getJob("demo-cv-job")).selected_cv_version.id).toBe(second.id);
     const afterRestore = await demoApi.uploadCvVersion(new File(["a later CV"], "later.pdf", { type: "application/pdf" }));
@@ -130,7 +130,7 @@ describe("demo CV library backup", () => {
     const { demoApi } = await import("../../demo/demoStore.js");
     const before = await demoApi.getJobs("all");
     await expect(demoApi.exportBackup()).rejects.toThrow(/unavailable in the browser demo/);
-    await expect(demoApi.importBackup(new Blob(["PK\x03\x04"]))).rejects.toThrow(/unavailable in the browser demo/);
+    await expect(/** @type {{ importBackup: (file: Blob) => Promise<void> }} */ (demoApi).importBackup(new Blob(["PK\x03\x04"]))).rejects.toThrow(/unavailable in the browser demo/);
     expect(await demoApi.getJobs("all")).toEqual(before);
   });
 });

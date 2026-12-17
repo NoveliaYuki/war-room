@@ -82,9 +82,9 @@ describe('backupProgress', () => {
     vi.stubGlobal('requestAnimationFrame', undefined);
     showBackupProgress('Backing up…');
     vi.advanceTimersByTime(16);
-    const panel = document.querySelector('#backup-progress');
+    const panel = /** @type {HTMLElement} */ (document.querySelector('#backup-progress'));
     expect(panel.classList.contains('backup-progress-show')).toBe(true);
-    panel.querySelector('.backup-progress-close').click();
+    /** @type {HTMLElement} */ (panel.querySelector('.backup-progress-close')).click();
     expect(panel.classList.contains('backup-progress-show')).toBe(false);
   });
 

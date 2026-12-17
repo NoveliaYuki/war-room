@@ -19,7 +19,7 @@ describe('language selectors', () => {
   it('lists each language in its own language with the active one marked', async () => {
     const { bindLanguageSwitches } = await import('../../public/js/components/languageSwitch.js');
     bindLanguageSwitches();
-    const menuOptions = [...document.querySelectorAll('#menu [data-language-option]')];
+    const menuOptions = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('#menu [data-language-option]')]);
     expect(menuOptions.map((option) => [option.textContent, option.lang, option.getAttribute('role')])).toEqual([
       ['English', 'en', 'menuitemradio'],
       ['Español', 'es', 'menuitemradio'],
@@ -34,7 +34,7 @@ describe('language selectors', () => {
   it('switches the page language and keeps every selector in sync', async () => {
     const { bindLanguageSwitches } = await import('../../public/js/components/languageSwitch.js');
     bindLanguageSwitches();
-    document.querySelector('#buttons [data-language-option="ca"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('#buttons [data-language-option="ca"]')).click();
     expect(document.querySelector('[data-i18n]').textContent).toBe('Idioma');
     expect(document.documentElement.lang).toBe('ca');
     expect(window.localStorage.getItem('war-room.language')).toBe('ca');
@@ -46,7 +46,7 @@ describe('language selectors', () => {
   it('ignores clicks between options', async () => {
     const { bindLanguageSwitches } = await import('../../public/js/components/languageSwitch.js');
     bindLanguageSwitches();
-    document.querySelector('#menu').click();
+    /** @type {HTMLElement} */ (document.querySelector('#menu')).click();
     expect(window.localStorage.getItem('war-room.language')).toBeNull();
   });
 });

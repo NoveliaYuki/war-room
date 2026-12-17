@@ -12,7 +12,7 @@ describe('toast', () => {
   });
 
   it('shows toast of different types', () => {
-    ['success', 'error', 'info', 'warning'].forEach(type => {
+    /** @type {('success'|'error'|'info'|'warning')[]} */ (['success', 'error', 'info', 'warning']).forEach(type => {
       showToast('message', type);
       const toast = document.body.querySelector('.toast-item');
       expect(toast).not.toBeNull();
