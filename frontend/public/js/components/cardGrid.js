@@ -58,7 +58,6 @@ export const formatSalaryShort = formatSalary;
  */
 function getStageIndicator(job) {
   if (job.current_stage_title) {
-    // The title is the stored stage type when the stage has no custom title.
     const title = job.current_stage_title_is_type
       ? stageTypeLabel(job.current_stage_title)
       : stageTitleLabel(job.current_stage_title);
@@ -597,7 +596,6 @@ export function renderCardGrid(
       })
     : [{ status: "", jobs }];
 
-  // 1. Render selection cards, optionally grouped by status.
   groupedJobs.forEach(({ status, jobs: statusJobs }) => {
     if (status) {
       const heading = document.createElement("h2");
