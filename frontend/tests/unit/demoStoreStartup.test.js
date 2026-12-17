@@ -303,11 +303,11 @@ describe("demo store waiting processes without activity", () => {
   it("does not rewrite the board on a daily check that changes nothing", async () => {
     seedSettledStorage({ jobs: [makeJob()] });
     const { demoApi } = await loadStore();
-    window.localStorage.setItem(KEYS.jobs, "sentinel");
+    window.localStorage.setItem(KEYS.jobs, "unchanged");
 
     vi.advanceTimersByTime(24 * 60 * 60 * 1000);
 
-    expect(window.localStorage.getItem(KEYS.jobs)).toBe("sentinel");
+    expect(window.localStorage.getItem(KEYS.jobs)).toBe("unchanged");
     expect((await demoApi.getJob("job-1")).status).toBe("waiting");
   });
 });
