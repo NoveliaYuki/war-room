@@ -9,15 +9,19 @@ import (
 
 // /api/jobs/counts now requires a signed-in session; probe the unauthenticated
 // health endpoint instead so the container healthcheck does not depend on auth.
-const healthURL = "http://127.0.0.1:4040/api/health"
+var healthURL = "http://127.0.0.1:4040/api/health"
+
+// exit ends the process; tests replace it.
+var exit = os.Exit
 
 func main() {
-	os.Exit(run())
+	exit(run(healthURL))
 }
 
-func run() int {
+// run requests url and returns 0 only when it answers 200 OK.
+func run(url string) int {
 	client := &http.Client{Timeout: 2 * time.Second}
-	response, err := client.Get(healthURL)
+	response, err := client.Get(url)
 	if err != nil {
 		return 1
 	}
