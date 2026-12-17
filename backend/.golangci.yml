@@ -32,11 +32,6 @@ linters:
 
   exclusions:
     generated: lax
-    # baseline-begin
-    # Findings that predate funlen, godot and package-comments. Each entry names one function or file; remove an entry
-    # when its finding is fixed. `npm run lint:backend` fails when an entry no longer matches a finding.
-    rules:
-        # baseline-end
 
 formatters:
   enable:
