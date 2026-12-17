@@ -70,26 +70,27 @@ describe('google account menu', () => {
     document.body.innerHTML = accountDom();
     mocks.api.getGoogleStatus.mockClear();
     mocks.api.getAuthMe.mockClear();
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
+    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
     await import('../../public/js/app.js?demo-backup-transfer');
     await flush();
-    expect(document.querySelector('#btn-sign-out').hidden).toBe(true);
-    document.querySelector('#btn-account-menu').click();
+    expect(/** @type {HTMLElement} */ (document.querySelector('#btn-sign-out')).hidden).toBe(true);
+    /** @type {HTMLElement} */ (document.querySelector('#btn-account-menu')).click();
     expect(document.querySelector('#google-account-section').textContent).toContain('not available in the browser demo');
-    document.querySelector('#btn-data-management-menu').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-data-management-menu')).click();
     await flush();
     // The demo exports and imports spreadsheets; only the encrypted backup format is unavailable.
-    expect(document.querySelector('input[name=data-export-format][value=backup]').disabled).toBe(true);
-    expect(document.querySelector('input[name=data-export-format][value=spreadsheet]').checked).toBe(true);
-    expect(document.querySelector('#btn-export-data').disabled).toBe(false);
+    expect(/** @type {HTMLInputElement} */ (document.querySelector('input[name=data-export-format][value=backup]')).disabled).toBe(true);
+    expect(/** @type {HTMLInputElement} */ (document.querySelector('input[name=data-export-format][value=spreadsheet]')).checked).toBe(true);
+    expect(/** @type {HTMLButtonElement} */ (document.querySelector('#btn-export-data')).disabled).toBe(false);
     expect(document.querySelector('#data-export-section').textContent).toContain('Encrypted backups are available in the local War Room app, not in the browser demo.');
-    expect(document.querySelector('#data-import-file').disabled).toBe(false);
-    expect(document.querySelector('#data-import-choose').disabled).toBe(false);
+    expect(/** @type {HTMLInputElement} */ (document.querySelector('#data-import-file')).disabled).toBe(false);
+    expect(/** @type {HTMLInputElement} */ (document.querySelector('#data-import-choose')).disabled).toBe(false);
     expect(document.querySelector('#google-drive-section').textContent).toContain('unavailable in the browser demo');
     expect(document.querySelector('#btn-google-drive-revoke')).toBeNull();
     expect(mocks.api.getGoogleStatus).not.toHaveBeenCalled();
     expect(mocks.api.getAuthMe).not.toHaveBeenCalled();
-    document.querySelector('#btn-close-data-modal').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-close-data-modal')).click();
     expect(document.activeElement).toBe(document.querySelector('#btn-account-menu'));
     document.body.dataset.demo = 'false';
   });
@@ -111,25 +112,25 @@ describe('google account menu', () => {
     mocks.api.revokeGoogleDrive.mockResolvedValue({ success: true });
     mocks.api.signOut.mockResolvedValue({ success: true });
     mocks.confirmAction.mockResolvedValue(true);
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
     window.location.reload = vi.fn();
 
     await import('../../public/js/app.js');
     await flush();
 
     expect(document.querySelector('#account-avatar-fallback').textContent).toBe('A');
-    expect(document.querySelector('#account-avatar-img').hidden).toBe(true);
-    expect(document.querySelector('#btn-sign-out').hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#account-avatar-img')).hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#btn-sign-out')).hidden).toBe(false);
 
-    const panel = document.querySelector('#account-menu-panel');
-    document.querySelector('#btn-account-menu').click();
+    const panel = /** @type {HTMLElement} */ (document.querySelector('#account-menu-panel'));
+    /** @type {HTMLElement} */ (document.querySelector('#btn-account-menu')).click();
     await flush();
     expect(panel.hidden).toBe(false);
     expect(document.querySelector('#google-account-section').textContent).toContain('Google Drive backup');
 
-    document.querySelector('#btn-data-management-menu').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-data-management-menu')).click();
     await flush();
-    const driveBackupButton = document.querySelector('#btn-google-drive-backup');
+    const driveBackupButton = /** @type {HTMLButtonElement} */ (document.querySelector('#btn-google-drive-backup'));
     expect(driveBackupButton.textContent).toContain('Back up to Google Drive');
     driveBackupButton.click();
     await flush();
@@ -142,8 +143,8 @@ describe('google account menu', () => {
     expect(revokeButton).not.toBeNull();
     expect(document.querySelector('#google-backup-schedule').compareDocumentPosition(revokeButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(driveBackupButton.compareDocumentPosition(document.querySelector('#google-backup-schedule')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    document.querySelector('#btn-close-data-modal').click();
-    document.querySelector('#btn-account-menu').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-close-data-modal')).click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-account-menu')).click();
     await flush();
 
     let failPickerLoad = false;
@@ -152,10 +153,10 @@ describe('google account menu', () => {
     delete window.gapi;
     document.head.append = (...nodes) => {
       for (const node of nodes) {
-        if (node.src === 'https://apis.google.com/js/api.js') {
+        if (/** @type {HTMLScriptElement} */ (node).src === 'https://apis.google.com/js/api.js') {
           queueMicrotask(() => {
             window.gapi = { load: (_name, options) => failPickerLoad ? options.onerror(pickerLoadError) : options.callback() };
-            node.onload();
+            /** @type {() => void} */ (/** @type {HTMLScriptElement} */ (node).onload)();
           });
         } else originalHeadAppend(node);
       }
@@ -170,22 +171,22 @@ describe('google account menu', () => {
         build() { return { setVisible: vi.fn() }; }
       },
     } };
-    document.querySelector('#google-choose-folder').click();
+    /** @type {HTMLElement} */ (document.querySelector('#google-choose-folder')).click();
     await flush();
     pickerCallback({ action: 'cancel' });
     pickerCallback({ action: 'picked', docs: [] });
     expect(mocks.api.setGoogleFolder).not.toHaveBeenCalled();
     failPickerLoad = true;
     pickerLoadError = new Error('Google Picker initialization failed');
-    document.querySelector('#google-choose-folder').click();
+    /** @type {HTMLElement} */ (document.querySelector('#google-choose-folder')).click();
     await flush();
     expect(document.querySelector('#google-folder-status').textContent).toContain('initialization failed');
     pickerLoadError = undefined;
-    document.querySelector('#google-choose-folder').click();
+    /** @type {HTMLElement} */ (document.querySelector('#google-choose-folder')).click();
     await flush();
     expect(document.querySelector('#google-folder-status').textContent).toContain('Could not open');
     failPickerLoad = false;
-    document.querySelector('#google-choose-folder').click();
+    /** @type {HTMLElement} */ (document.querySelector('#google-choose-folder')).click();
     await flush();
     pickerCallback({ action: 'picked', docs: [{ id: 'folder-1', name: 'Backups' }] });
     await flush();
@@ -193,30 +194,30 @@ describe('google account menu', () => {
     expect(mocks.api.setGoogleFolder).toHaveBeenCalledWith('folder-1', 'Backups');
 
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: true, picker_api_key: 'public-key', picker_app_id: '12345', folder_name: 'Backups', last_status: 'ok' });
-    document.querySelector('#btn-data-management-menu').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-data-management-menu')).click();
     await flush();
     expect(document.querySelector('#google-drive-backup-folder').textContent).toBe('Backups');
-    document.querySelector('#btn-google-drive-choose-folder').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-google-drive-choose-folder')).click();
     await flush();
     pickerCallback({ action: 'picked', docs: [{ id: 'folder-2', name: 'Archive' }] });
     await flush();
     expect(mocks.api.setGoogleFolder).toHaveBeenCalledWith('folder-2', 'Archive');
 
-    document.querySelector('#google-backup-now').click();
+    /** @type {HTMLElement} */ (document.querySelector('#google-backup-now')).click();
     await flush();
     expect(mocks.api.backupNowGoogle).toHaveBeenCalled();
 
-    document.querySelector('#btn-theme-toggle').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-theme-toggle')).click();
     expect(document.querySelector('#theme-current-label').textContent).toBe('Theme: Light');
 
-    document.querySelector('#btn-google-drive-revoke').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-google-drive-revoke')).click();
     await flush();
     expect(mocks.confirmAction).toHaveBeenCalledWith(expect.objectContaining({ danger: true }));
     expect(mocks.api.revokeGoogleDrive).toHaveBeenCalled();
     expect(window.location.reload).toHaveBeenCalled();
 
-    window.location.reload.mockClear();
-    document.querySelector('#btn-sign-out').click();
+    vi.mocked(window.location.reload).mockClear();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-sign-out')).click();
     await flush();
     expect(mocks.api.signOut).toHaveBeenCalled();
     expect(window.location.reload).toHaveBeenCalled();
@@ -226,10 +227,10 @@ describe('google account menu', () => {
     vi.resetModules();
     document.body.dataset.demo = 'true';
     document.body.innerHTML = accountDom();
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
     await import('../../public/js/app.js');
     await flush();
-    document.querySelector('#btn-account-menu').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-account-menu')).click();
     await flush();
     expect(document.querySelector('#google-account-section').textContent).toContain('not available in the browser demo');
 
@@ -240,7 +241,7 @@ describe('google account menu', () => {
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: false, connected: false });
     await import('../../public/js/app.js');
     await flush();
-    document.querySelector('#btn-account-menu').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-account-menu')).click();
     await flush();
     expect(document.querySelector('#google-account-section').textContent).toContain('Not configured');
 
@@ -250,17 +251,17 @@ describe('google account menu', () => {
     mocks.api.setGoogleFolder.mockResolvedValue({ configured: true, connected: true, last_status: 'ok' });
     await import('../../public/js/app.js');
     await flush();
-    document.querySelector('#btn-account-menu').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-account-menu')).click();
     await flush();
     expect(document.querySelector('#google-account-section').textContent).toContain('Last backup failed');
-    document.querySelector('#google-choose-folder').click();
+    /** @type {HTMLElement} */ (document.querySelector('#google-choose-folder')).click();
     await flush();
     expect(document.querySelector('#google-folder-status').textContent).toContain('Google Picker is not configured');
     expect(document.querySelector('#google-folder-picker')).toBeNull();
     await flush();
     expect(mocks.api.setGoogleFolder).not.toHaveBeenCalled();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(document.querySelector('#account-menu-panel').hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#account-menu-panel')).hidden).toBe(true);
   });
 
   it('handles OAuth return, outside clicks, and account action errors', async () => {
@@ -272,42 +273,42 @@ describe('google account menu', () => {
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: true, folder_name: 'Backups', last_status: 'ok' });
     mocks.api.backupNowGoogle.mockRejectedValue(new Error('Drive is down'));
     mocks.confirmAction.mockResolvedValue(false);
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
     await import('../../public/js/app.js');
     await flush();
     expect(mocks.showToast).toHaveBeenCalledWith('Google account connected', 'success');
     expect(window.location.search).toBe('');
 
-    document.querySelector('#btn-account-menu').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-account-menu')).click();
     await flush();
     document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(document.querySelector('#account-menu-panel').hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#account-menu-panel')).hidden).toBe(true);
 
-    document.querySelector('#btn-account-menu').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-account-menu')).click();
     await flush();
-    document.querySelector('#btn-data-management-menu').click();
-    expect(document.querySelector('#account-menu-panel').hidden).toBe(true);
+    /** @type {HTMLElement} */ (document.querySelector('#btn-data-management-menu')).click();
+    expect(/** @type {HTMLElement} */ (document.querySelector('#account-menu-panel')).hidden).toBe(true);
 
-    document.querySelector('#btn-account-menu').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-account-menu')).click();
     await flush();
-    document.querySelector('#google-choose-folder').click();
+    /** @type {HTMLElement} */ (document.querySelector('#google-choose-folder')).click();
     for (let i = 0; i < 6; i += 1) await flush();
     expect(document.querySelector('#google-folder-status').textContent).toContain('Google Picker is not configured');
 
-    document.querySelector('#google-backup-now').click();
+    /** @type {HTMLElement} */ (document.querySelector('#google-backup-now')).click();
     await flush();
     expect(mocks.showBackupProgress).toHaveBeenCalledWith('Backing up to Google Drive…');
     expect(mocks.backupProgressHandle.error).toHaveBeenCalledWith('Drive is down');
 
-    document.querySelector('#btn-data-management-menu').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-data-management-menu')).click();
     await flush();
     mocks.api.revokeGoogleDrive.mockClear();
-    document.querySelector('#btn-google-drive-revoke').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-google-drive-revoke')).click();
     await flush();
     expect(mocks.api.revokeGoogleDrive).not.toHaveBeenCalled();
     mocks.confirmAction.mockResolvedValue(true);
     mocks.api.revokeGoogleDrive.mockRejectedValue(new Error('No route'));
-    document.querySelector('#btn-google-drive-revoke').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-google-drive-revoke')).click();
     await flush();
     expect(mocks.showToast).toHaveBeenCalledWith('No route', 'error');
 
@@ -324,8 +325,9 @@ describe('google account menu', () => {
     document.body.innerHTML = accountDom();
     window.history.replaceState(null, '', '/board');
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: false });
+    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
     await import('../../public/js/app.js?drive-backup-connect');
-    document.querySelector('#btn-data-management-menu').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-data-management-menu')).click();
     await flush();
     const connectLink = document.querySelector('#btn-google-drive-backup');
     expect(connectLink.tagName).toBe('A');
@@ -338,10 +340,10 @@ describe('google account menu', () => {
     document.body.innerHTML = accountDom();
     mocks.api.getAuthMe.mockResolvedValue({ id: 'u4', email: 'c@example.com' });
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: true });
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
     await import('../../public/js/app.js');
     await flush();
-    document.querySelector('#google-choose-folder').click();
+    /** @type {HTMLElement} */ (document.querySelector('#google-choose-folder')).click();
     await flush();
     expect(document.querySelector('#account-avatar-fallback').textContent).toBe('C');
     expect(document.querySelector('#google-folder-status').textContent).toContain('Google Picker is not configured');
@@ -358,17 +360,18 @@ describe('account identity block', () => {
       picture_url: 'https://google.example/photo.jpg', avatar_url: '/api/account/avatar?v=1',
     });
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: false });
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
+    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
     await import('../../public/js/app.js?identity-basic');
     await flush();
 
     expect(document.querySelector('#account-menu-label').textContent).toBe('Jordan');
-    expect(document.querySelector('#account-identity').hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#account-identity')).hidden).toBe(false);
     expect(document.querySelector('#account-identity-name').textContent).toBe('Jordan Lee');
     expect(document.querySelector('#account-identity-email').textContent).toBe('jordan.lee@example.com');
-    expect(document.querySelector('#account-identity-avatar-img').src).toContain('/api/account/avatar?v=1');
-    expect(document.querySelector('#account-identity-avatar-img').hidden).toBe(false);
-    expect(document.querySelector('#btn-remove-avatar').hidden).toBe(false);
+    expect(/** @type {HTMLImageElement} */ (document.querySelector('#account-identity-avatar-img')).src).toContain('/api/account/avatar?v=1');
+    expect(/** @type {HTMLElement} */ (document.querySelector('#account-identity-avatar-img')).hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#btn-remove-avatar')).hidden).toBe(false);
   });
 
   it('falls back from a custom avatar to the Google photo to a fallback initial, and to the email/"Account" label', async () => {
@@ -377,21 +380,22 @@ describe('account identity block', () => {
     document.body.innerHTML = accountDom();
     mocks.api.getAuthMe.mockResolvedValue({ id: 'u6', email: 'no-name@example.com', picture_url: 'https://google.example/broken.jpg' });
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: false });
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
+    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
     await import('../../public/js/app.js?identity-fallback');
     await flush();
 
     expect(document.querySelector('#account-menu-label').textContent).toBe('no-name');
     expect(document.querySelector('#account-identity-name').textContent).toBe('no-name@example.com');
-    expect(document.querySelector('#account-identity-avatar-img').hidden).toBe(false);
-    expect(document.querySelector('#account-identity-avatar-fallback').hidden).toBe(true);
-    expect(document.querySelector('#btn-remove-avatar').hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#account-identity-avatar-img')).hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#account-identity-avatar-fallback')).hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#btn-remove-avatar')).hidden).toBe(true);
 
-    const img = document.querySelector('#account-identity-avatar-img');
-    img.onerror();
+    const img = /** @type {HTMLImageElement} */ (document.querySelector('#account-identity-avatar-img'));
+    /** @type {() => void} */ (img.onerror)();
     expect(img.hidden).toBe(true);
     expect(document.querySelector('#account-identity-avatar-fallback').textContent).toBe('N');
-    expect(document.querySelector('#account-identity-avatar-fallback').hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#account-identity-avatar-fallback')).hidden).toBe(false);
   });
 
   it('falls back to literal defaults when the account fetch fails or the profile has neither a name nor an email', async () => {
@@ -400,18 +404,20 @@ describe('account identity block', () => {
     document.body.innerHTML = accountDom();
     mocks.api.getAuthMe.mockRejectedValueOnce(new Error('network down'));
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: false });
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
+    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
     await import('../../public/js/app.js?identity-fetch-fails');
     await flush();
 
     expect(document.querySelector('#account-menu-label').textContent).toBe('Account');
     expect(document.querySelector('#account-avatar-fallback').textContent).toBe('?');
-    expect(document.querySelector('#account-identity').hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#account-identity')).hidden).toBe(true);
 
     vi.resetModules();
     document.body.innerHTML = accountDom();
     mocks.api.getAuthMe.mockResolvedValueOnce({ id: 'u9' });
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: false });
+    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
     await import('../../public/js/app.js?identity-sparse');
     await flush();
     expect(document.querySelector('#account-identity-name').textContent).toBe('Account');
@@ -423,11 +429,12 @@ describe('account identity block', () => {
     document.body.dataset.demo = 'true';
     document.body.innerHTML = accountDom();
     mocks.api.getAuthMe.mockClear();
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
+    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
     await import('../../public/js/app.js?identity-demo');
     await flush();
     expect(mocks.api.getAuthMe).not.toHaveBeenCalled();
-    expect(document.querySelector('#account-identity').hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#account-identity')).hidden).toBe(true);
     expect(document.querySelector('#account-menu-label').textContent).toBe('Account');
     document.body.dataset.demo = 'false';
   });
@@ -442,13 +449,14 @@ describe('account identity block', () => {
       .mockResolvedValueOnce({ id: 'u7', email: 'pat@example.com', name: 'Pat', avatar_url: '/api/account/avatar?v=2' })
       .mockRejectedValueOnce(new Error('Choose a PNG or JPEG image'))
       .mockRejectedValueOnce({});
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
+    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
     await import('../../public/js/app.js?identity-upload');
     await flush();
 
-    const input = document.querySelector('#avatar-upload-file');
+    const input = /** @type {HTMLInputElement} */ (document.querySelector('#avatar-upload-file'));
     const clickSpy = vi.spyOn(input, 'click');
-    document.querySelector('#btn-change-avatar').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-change-avatar')).click();
     expect(clickSpy).toHaveBeenCalled();
 
     input.dispatchEvent(new Event('change'));
@@ -460,7 +468,7 @@ describe('account identity block', () => {
     await flush();
     expect(mocks.api.uploadAvatar).toHaveBeenCalledWith(file);
     expect(mocks.showToast).toHaveBeenCalledWith('Profile picture updated', 'success');
-    expect(document.querySelector('#account-identity-avatar-img').src).toContain('/api/account/avatar?v=2');
+    expect(/** @type {HTMLImageElement} */ (document.querySelector('#account-identity-avatar-img')).src).toContain('/api/account/avatar?v=2');
     expect(input.value).toBe('');
 
     input.dispatchEvent(new Event('change'));
@@ -484,19 +492,20 @@ describe('account identity block', () => {
     mocks.api.removeAvatar
       .mockResolvedValueOnce({ id: 'u8', email: 'sam@example.com', name: 'Sam' })
       .mockRejectedValueOnce({});
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
+    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
     await import('../../public/js/app.js?identity-remove');
     await flush();
 
-    expect(document.querySelector('#btn-remove-avatar').hidden).toBe(false);
-    document.querySelector('#btn-remove-avatar').click();
+    expect(/** @type {HTMLElement} */ (document.querySelector('#btn-remove-avatar')).hidden).toBe(false);
+    /** @type {HTMLElement} */ (document.querySelector('#btn-remove-avatar')).click();
     await flush();
     expect(mocks.api.removeAvatar).toHaveBeenCalled();
     expect(mocks.showToast).toHaveBeenCalledWith('Reverted to your Google photo', 'success');
-    expect(document.querySelector('#btn-remove-avatar').hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#btn-remove-avatar')).hidden).toBe(true);
 
-    document.querySelector('#btn-remove-avatar').hidden = false;
-    document.querySelector('#btn-remove-avatar').click();
+    /** @type {HTMLElement} */ (document.querySelector('#btn-remove-avatar')).hidden = false;
+    /** @type {HTMLElement} */ (document.querySelector('#btn-remove-avatar')).click();
     await flush();
     expect(mocks.showToast).toHaveBeenCalledWith('Failed to remove profile picture', 'error');
   });
@@ -509,18 +518,19 @@ describe('account identity block', () => {
       picture_url: 'https://google.example/kim.jpg', avatar_url: '/api/account/avatar?v=2',
     });
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: false });
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
+    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
     await import('../../public/js/app.js?identity-avatar-retry');
     await flush();
 
-    const img = document.querySelector('#account-identity-avatar-img');
+    const img = /** @type {HTMLImageElement} */ (document.querySelector('#account-identity-avatar-img'));
     expect(img.src).toContain('/api/account/avatar?v=2');
-    img.onerror();
+    /** @type {() => void} */ (img.onerror)();
     expect(img.src).toBe('https://google.example/kim.jpg');
     expect(img.hidden).toBe(false);
-    img.onerror();
+    /** @type {() => void} */ (img.onerror)();
     expect(img.hidden).toBe(true);
-    expect(document.querySelector('#account-identity-avatar-fallback').hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#account-identity-avatar-fallback')).hidden).toBe(false);
   });
 
   it('returns to the sign-in gate when a request reveals an expired session', async () => {
@@ -529,7 +539,7 @@ describe('account identity block', () => {
     document.body.innerHTML = accountDom();
     mocks.api.getAuthMe.mockResolvedValue({ id: 'u11', email: 'lee@example.com', name: 'Lee' });
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: false });
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
     window.location.reload = vi.fn();
     const originalFetch = window.fetch;
     const nativeFetch = vi.fn()
@@ -537,6 +547,7 @@ describe('account identity block', () => {
       .mockResolvedValueOnce({ status: 401 });
     window.fetch = nativeFetch;
     try {
+      // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
       await import('../../public/js/app.js?identity-expired-session');
       await flush();
       await window.fetch('/api/jobs');

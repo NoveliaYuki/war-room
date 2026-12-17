@@ -41,7 +41,7 @@ describe("CV library", () => {
       { id: "v1", version_number: 1, original_name: "CV.pdf", uploaded_at: 1_798_000_000, file_size: 11 },
     ]);
     const modal = document.querySelector("#detail-modal");
-    await openCvLibrary(modal, vi.fn(), vi.fn());
+    await openCvLibrary(modal, vi.fn());
     expect(modal.querySelectorAll(".cv-version-row")).toHaveLength(2);
     expect(modal.querySelectorAll(".cv-version-row")[0].textContent).toContain("CV v2");
     expect(modal.textContent).toContain(formatCvUploadDate(1_798_080_000));
@@ -55,8 +55,8 @@ describe("CV library", () => {
     const confirm = vi.fn().mockReturnValue(true);
     window.confirm = confirm;
     const modal = document.querySelector("#detail-modal");
-    await openCvLibrary(modal, vi.fn(), vi.fn());
-    modal.querySelector(".cv-version-delete").click();
+    await openCvLibrary(modal, vi.fn());
+    /** @type {HTMLElement} */ (modal.querySelector(".cv-version-delete")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(confirm).toHaveBeenCalledWith("Delete CV v1? This version will be permanently removed from your CV library.");
     expect(api.deleteCvVersion).toHaveBeenCalledWith("v1");
@@ -66,9 +66,9 @@ describe("CV library", () => {
   it("supports an empty library and retrying a failed load", async () => {
     api.getCvVersions.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce([]);
     const modal = document.querySelector("#detail-modal");
-    await openCvLibrary(modal, vi.fn(), vi.fn());
+    await openCvLibrary(modal, vi.fn());
     expect(modal.querySelector("#cv-library-status").textContent).toBe("offline");
-    modal.querySelector("#btn-cv-library-retry").click();
+    /** @type {HTMLElement} */ (modal.querySelector("#btn-cv-library-retry")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(modal.querySelector(".cv-library-empty").textContent).toContain("No CV versions yet");
   });
@@ -77,8 +77,8 @@ describe("CV library", () => {
     api.getCvVersions.mockResolvedValue([]);
     api.uploadCvVersion.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("upload failed"));
     const modal = document.querySelector("#detail-modal");
-    await openCvLibrary(modal, vi.fn(), vi.fn());
-    const input = modal.querySelector("#cv-library-upload-file");
+    await openCvLibrary(modal, vi.fn());
+    const input = /** @type {HTMLInputElement} */ (modal.querySelector("#cv-library-upload-file"));
     input.dispatchEvent(new Event("change"));
     expect(api.uploadCvVersion).not.toHaveBeenCalled();
     const file = new File(["pdf"], "resume.pdf", { type: "application/pdf" });
@@ -111,16 +111,16 @@ describe("CV library", () => {
     api.deleteCvVersion.mockRejectedValueOnce(new Error("delete failed"));
     window.confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
     const modal = document.querySelector("#detail-modal");
-    await openCvLibrary(modal, vi.fn(), vi.fn());
-    modal.querySelector(".cv-version-download").click();
+    await openCvLibrary(modal, vi.fn());
+    /** @type {HTMLElement} */ (modal.querySelector(".cv-version-download")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(toast).toHaveBeenCalledWith("download failed", "error");
-    modal.querySelector(".cv-version-delete").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".cv-version-delete")).click();
     expect(api.deleteCvVersion).not.toHaveBeenCalled();
-    modal.querySelector(".cv-version-delete").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".cv-version-delete")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(modal.querySelector("#cv-library-status").textContent).toBe("delete failed");
-    expect(modal.querySelector(".cv-version-delete").disabled).toBe(false);
+    expect(/** @type {HTMLInputElement} */ (modal.querySelector(".cv-version-delete")).disabled).toBe(false);
   });
 
   it("downloads the selected CV with its original filename", async () => {
@@ -132,7 +132,7 @@ describe("CV library", () => {
     const modal = document.querySelector("#detail-modal");
     await openCvLibrary(modal, vi.fn());
 
-    const download = modal.querySelector(".cv-version-download");
+    const download = /** @type {HTMLButtonElement} */ (modal.querySelector(".cv-version-download"));
     download.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -156,11 +156,11 @@ describe("CV library", () => {
     const modal = document.querySelector("#detail-modal");
     await openCvLibrary(modal, vi.fn());
 
-    modal.querySelector('[data-id="v2"].cv-version-delete').click();
+    /** @type {HTMLElement} */ (modal.querySelector('[data-id="v2"].cv-version-delete')).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(document.activeElement.dataset.id).toBe("v1");
+    expect(/** @type {HTMLElement} */ (document.activeElement).dataset.id).toBe("v1");
 
-    modal.querySelector('[data-id="v1"].cv-version-delete').click();
+    /** @type {HTMLElement} */ (modal.querySelector('[data-id="v1"].cv-version-delete')).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(document.activeElement).toBe(modal.querySelector("#btn-cv-library-upload"));
     expect(modal.querySelector(".cv-library-empty")).not.toBeNull();
@@ -171,7 +171,7 @@ describe("CV library", () => {
     api.uploadCvVersion.mockRejectedValue({});
     const modal = document.querySelector("#detail-modal");
     await openCvLibrary(modal, vi.fn());
-    const input = modal.querySelector("#cv-library-upload-file");
+    const input = /** @type {HTMLInputElement} */ (modal.querySelector("#cv-library-upload-file"));
     Object.defineProperty(input, "files", { configurable: true, value: [new File(["pdf"], "resume.pdf")] });
 
     input.dispatchEvent(new Event("change"));
@@ -189,17 +189,17 @@ describe("CV library", () => {
     const modal = document.querySelector("#detail-modal");
     await openCvLibrary(modal, vi.fn());
     expect(modal.querySelector("#cv-library-status").textContent).toBe("Failed to load CV versions");
-    modal.querySelector("#btn-cv-library-retry").click();
+    /** @type {HTMLElement} */ (modal.querySelector("#btn-cv-library-retry")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     api.downloadCvVersion.mockRejectedValueOnce({});
-    modal.querySelector(".cv-version-download").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".cv-version-download")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(toast).toHaveBeenCalledWith("Failed to download CV", "error");
 
     api.deleteCvVersion.mockRejectedValueOnce({});
     confirmAction.mockResolvedValue(true);
-    modal.querySelector(".cv-version-delete").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".cv-version-delete")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(modal.querySelector("#cv-library-status").textContent).toBe("Failed to delete CV version");
   });
@@ -217,12 +217,12 @@ describe("CV library", () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:cv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     let downloadedName = "";
-    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function () {
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(/** @this {HTMLAnchorElement} */ function () {
       downloadedName = this.download;
     });
     const modal = document.querySelector("#detail-modal");
     await openCvLibrary(modal, vi.fn());
-    const download = modal.querySelector(".cv-version-download");
+    const download = /** @type {HTMLButtonElement} */ (modal.querySelector(".cv-version-download"));
     download.dataset.name = "";
     download.click();
     await new Promise((resolve) => setTimeout(resolve, 0));

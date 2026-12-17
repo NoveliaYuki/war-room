@@ -12,16 +12,23 @@ import {
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+/** @typedef {Parameters<typeof scheduleSummary>[0]} Schedule */
+
 function container() {
   document.body.innerHTML = '<section><div id="schedule"></div></section>';
-  return document.querySelector("#schedule");
+  return /** @type {HTMLElement} */ (document.querySelector("#schedule"));
 }
 
+/**
+ * @param {HTMLElement} element
+ * @param {string} frequency
+ */
 function choose(element, frequency) {
-  element.querySelectorAll("input[name=backup-frequency]").forEach((radio) => { radio.checked = radio.value === frequency; });
+  element.querySelectorAll("input[name=backup-frequency]").forEach((radio) => { /** @type {HTMLInputElement} */ (radio).checked = /** @type {HTMLInputElement} */ (radio).value === frequency; });
   element.querySelector("#backup-schedule-form").dispatchEvent(new Event("change"));
 }
 
+/** @param {Record<string, unknown>} [overrides] */
 function saved(overrides = {}) {
   return { frequency: "weekly", weekday: 1, time: "09:00", time_zone: browserTimeZone(), next_run_at: "2026-11-16T08:00:00Z", last_run_at: null, last_run_result: "", ...overrides };
 }
@@ -44,15 +51,15 @@ describe("backup schedule wording", () => {
 
   it("describes a schedule in a plain sentence without cron syntax", () => {
     const zone = browserTimeZone();
-    expect(scheduleSummary({ frequency: "off" })).toBe("Automatic backups are off.");
-    expect(scheduleSummary({ frequency: "daily", time: "18:30", time_zone: zone })).toBe(`Backs up every day at ${formatTimeOfDay("18:30")}.`);
+    expect(scheduleSummary(/** @type {Schedule} */ ({ frequency: "off" }))).toBe("Automatic backups are off.");
+    expect(scheduleSummary(/** @type {Schedule} */ ({ frequency: "daily", time: "18:30", time_zone: zone }))).toBe(`Backs up every day at ${formatTimeOfDay("18:30")}.`);
     expect(scheduleSummary({ frequency: "weekly", weekday: 1, time: "09:00", time_zone: zone })).toBe(`Backs up every Monday at ${formatTimeOfDay("09:00")}.`);
     expect(scheduleSummary({ frequency: "weekly", weekday: 1, time: "09:00", time_zone: "Asia/Tokyo" }, "Europe/Madrid")).toContain("Times are in Asia/Tokyo.");
     expect(scheduleSummary({ frequency: "weekly", weekday: 1, time: "09:00" }, "Europe/Madrid")).not.toContain("Times are in");
     setLanguage("es", { persist: false });
     expect(scheduleSummary({ frequency: "weekly", weekday: 1, time: "09:00", time_zone: zone })).toBe("Hace una copia cada lunes a las 9:00.");
-    expect(scheduleSummary({ frequency: "daily", time: "01:30", time_zone: zone })).toBe("Hace una copia cada día a la 1:30.");
-    for (const text of [scheduleSummary({ frequency: "daily", time: "00:00" }), scheduleSummary({ frequency: "off" })]) {
+    expect(scheduleSummary(/** @type {Schedule} */ ({ frequency: "daily", time: "01:30", time_zone: zone }))).toBe("Hace una copia cada día a la 1:30.");
+    for (const text of [scheduleSummary(/** @type {Schedule} */ ({ frequency: "daily", time: "00:00" })), scheduleSummary(/** @type {Schedule} */ ({ frequency: "off" }))]) {
       expect(text).not.toMatch(/\*/);
     }
   });
@@ -100,7 +107,7 @@ describe("backup schedule control", () => {
     const element = container();
     await mountBackupSchedule(element, { demo: true });
     expect(api.getBackupSchedule).not.toHaveBeenCalled();
-    expect(element.querySelector(".backup-schedule-fields").disabled).toBe(true);
+    expect(/** @type {HTMLFieldSetElement} */ (element.querySelector(".backup-schedule-fields")).disabled).toBe(true);
     expect(element.textContent).toContain("not available in the browser demo");
     expect(element.querySelector("#backup-schedule-summary").textContent).toBe("Automatic backups are off.");
   });
@@ -109,9 +116,9 @@ describe("backup schedule control", () => {
     api.getBackupSchedule.mockResolvedValue(saved({ last_run_at: "2026-11-09T08:00:00Z", last_run_result: "google_access_expired" }));
     const element = container();
     await mountBackupSchedule(element, { driveStatus: { configured: true, connected: false } });
-    expect(element.querySelector("input[value=weekly]").checked).toBe(true);
-    expect(element.querySelector("#backup-schedule-weekday-field").hidden).toBe(false);
-    expect(element.querySelector("#backup-schedule-weekday").value).toBe("1");
+    expect(/** @type {HTMLInputElement} */ (element.querySelector("input[value=weekly]")).checked).toBe(true);
+    expect(/** @type {HTMLElement} */ (element.querySelector("#backup-schedule-weekday-field")).hidden).toBe(false);
+    expect(/** @type {HTMLSelectElement} */ (element.querySelector("#backup-schedule-weekday")).value).toBe("1");
     expect([...element.querySelectorAll("#backup-schedule-weekday option")].map((option) => option.textContent)).toEqual(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]);
     expect(element.querySelector("#backup-schedule-summary").textContent).toContain("every Monday");
     expect(element.querySelector("#backup-schedule-next").textContent).toContain("Next backup:");
@@ -119,16 +126,16 @@ describe("backup schedule control", () => {
     expect(element.querySelector("#backup-schedule-ready").textContent).toContain("once Google Drive is connected");
 
     choose(element, "daily");
-    expect(element.querySelector("#backup-schedule-weekday-field").hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (element.querySelector("#backup-schedule-weekday-field")).hidden).toBe(true);
     expect(element.querySelector("#backup-schedule-summary").textContent).toContain("every day");
 
     choose(element, "off");
-    expect(element.querySelector("#backup-schedule-time-field").hidden).toBe(true);
-    expect(element.querySelector("#backup-schedule-time").required).toBe(false);
+    expect(/** @type {HTMLElement} */ (element.querySelector("#backup-schedule-time-field")).hidden).toBe(true);
+    expect(/** @type {HTMLInputElement} */ (element.querySelector("#backup-schedule-time")).required).toBe(false);
     expect(element.querySelector("#backup-schedule-summary").textContent).toBe("Automatic backups are off.");
 
     choose(element, "weekly");
-    const time = element.querySelector("#backup-schedule-time");
+    const time = /** @type {HTMLInputElement} */ (element.querySelector("#backup-schedule-time"));
     time.value = "";
     time.dispatchEvent(new Event("input", { bubbles: true }));
     expect(element.querySelector("#backup-schedule-summary").textContent).toBe("");
@@ -140,8 +147,8 @@ describe("backup schedule control", () => {
     const element = container();
     await mountBackupSchedule(element);
     choose(element, "weekly");
-    element.querySelector("#backup-schedule-weekday").value = "3";
-    element.querySelector("#backup-schedule-time").value = "18:45";
+    /** @type {HTMLSelectElement} */ (element.querySelector("#backup-schedule-weekday")).value = "3";
+    /** @type {HTMLInputElement} */ (element.querySelector("#backup-schedule-time")).value = "18:45";
     element.querySelector("#backup-schedule-form").dispatchEvent(new Event("submit", { cancelable: true }));
     await flush();
     expect(api.saveBackupSchedule).toHaveBeenCalledWith({ frequency: "weekly", weekday: 3, time: "18:45", time_zone: browserTimeZone() });
@@ -155,7 +162,7 @@ describe("backup schedule control", () => {
     const element = container();
     await mountBackupSchedule(element);
     choose(element, "off");
-    element.querySelector("#backup-schedule-time").value = "";
+    /** @type {HTMLInputElement} */ (element.querySelector("#backup-schedule-time")).value = "";
     element.querySelector("#backup-schedule-form").dispatchEvent(new Event("submit", { cancelable: true }));
     await flush();
     expect(api.saveBackupSchedule).toHaveBeenCalledWith(expect.objectContaining({ frequency: "off", time: "09:00" }));
@@ -185,7 +192,7 @@ describe("backup schedule control", () => {
     api.getBackupSchedule.mockRejectedValue(new Error("offline"));
     const element = container();
     await mountBackupSchedule(element);
-    expect(element.querySelector(".backup-schedule-fields").disabled).toBe(true);
+    expect(/** @type {HTMLFieldSetElement} */ (element.querySelector(".backup-schedule-fields")).disabled).toBe(true);
     expect(element.textContent).toContain("Could not load your backup schedule");
   });
 
@@ -209,6 +216,6 @@ describe("backup schedule control", () => {
     document.body.innerHTML = "";
     resolve(saved({ frequency: "daily" }));
     await mounted;
-    expect(element.querySelector("input[value=daily]").checked).toBe(false);
+    expect(/** @type {HTMLInputElement} */ (element.querySelector("input[value=daily]")).checked).toBe(false);
   });
 });
