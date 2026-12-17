@@ -1,6 +1,6 @@
 import { buildHistoricalDemoJobs, initialJobs } from "./data/jobs.js";
-import { cacheDemoLogos, DEMO_LOGOS_STORAGE_KEY, getDemoLogoUrl } from "./logoStore.js";
-import { saveFile, readFile, deleteFile, replaceFiles } from "./fileStore.js";
+import { getDemoLogoUrl } from "./logoStore.js";
+import { saveFile, readFile, deleteFile } from "./fileStore.js";
 import { formatLocalDate, getDemoMeetingDayOffset, setDemoMeetingDate } from "./data/meetingDates.js";
 import { migrateLegacyDemoJob } from "../public/js/utils/demoMigration.js";
 import { initialTechnologies } from "./data/technologies.js";
@@ -680,13 +680,3 @@ export const demoApi = {
     throw new Error(t("errors.attachmentNotFound"));
   },
 };
-
-export async function resetDemoData() {
-  await replaceFiles(new Map());
-  jobs = clone(initialJobs);
-  window.localStorage.removeItem(CV_VERSIONS_KEY);
-  window.localStorage.removeItem(NEXT_CV_VERSION_KEY);
-  window.localStorage.removeItem(DEMO_LOGOS_STORAGE_KEY);
-  cacheDemoLogos({});
-  save();
-}

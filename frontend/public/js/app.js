@@ -61,6 +61,10 @@ const SCROLL_POSITION_STORAGE_KEY = "war-room.window-scroll";
 const STATUS_FILTER_STORAGE_KEY = "war-room.status-filter";
 const PROCESS_FILTER_STORAGE_KEY = "war-room.process.filters.v1";
 const THEME_STORAGE_KEY = "war-room.theme";
+/** Milliseconds the search box waits after the last keystroke before reloading the board. */
+export const SEARCH_DEBOUNCE_MS = 200;
+/** Milliseconds each frame waits when the theme switch falls back to a timer without requestAnimationFrame. */
+export const THEME_FRAME_FALLBACK_MS = 0;
 const validFilters = new Set(["waiting", "ongoing", "accepted", "rejected", "all", "schedule"]);
 
 /** Restores a saved filter when it is a supported page. */
@@ -218,7 +222,7 @@ themeToggle?.addEventListener("click", () => {
   const root = document.documentElement;
   root.classList.add("theme-switching");
   root.dataset.theme = nextTheme;
-  const scheduleFrame = window.requestAnimationFrame?.bind(window) ?? ((callback) => window.setTimeout(callback, 0));
+  const scheduleFrame = window.requestAnimationFrame?.bind(window) ?? ((callback) => window.setTimeout(callback, THEME_FRAME_FALLBACK_MS));
   scheduleFrame(() => scheduleFrame(() => root.classList.remove("theme-switching")));
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
@@ -2133,7 +2137,7 @@ searchInput.addEventListener("input", () => {
   searchDebounceTimer = setTimeout(() => {
     currentSearch = searchInput.value;
     refreshApp();
-  }, 200);
+  }, SEARCH_DEBOUNCE_MS);
 });
 
 searchFocusButton?.addEventListener("click", () => searchInput.focus());
