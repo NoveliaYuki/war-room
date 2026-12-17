@@ -417,13 +417,14 @@ var hostileTools = map[string][]toolCase{
 	"get_job": {
 		{"id with a space", map[string]any{"id": badIDBody}},
 		{"path traversal", map[string]any{"id": "../../etc/passwd"}},
-		{"over-long id", map[string]any{"id": repeated("i", 65)}},
+		{"over-long id", map[string]any{"id": repeated("i", 129)}},
 	},
 	"create_job": {
 		{"title too long", map[string]any{"company_name": "A", "position_title": repeated("x", 201)}},
 		{"description too long", map[string]any{"company_name": "A", "position_title": "x", "description": repeated("y", 100001)}},
 		{"control character", map[string]any{"company_name": "A", "position_title": "a\x00b"}},
 		{"javascript link", map[string]any{"company_name": "A", "position_title": "x", "job_post_url": "javascript:alert(1)"}},
+		{"javascript link with a digit and a slash", map[string]any{"company_name": "A", "position_title": "x", "job_post_url": "javascript:1/alert(1)"}},
 		{"file domain", map[string]any{"company_name": "A", "position_title": "x", "company_domain": "file:///etc/passwd"}},
 		{"unknown status", map[string]any{"company_name": "A", "position_title": "x", "status": "archived"}},
 		{"wrong type", map[string]any{"company_name": 5, "position_title": "x"}},

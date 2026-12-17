@@ -5,9 +5,13 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
+
+	"war-room/backend/pkg/jobimport"
+	"war-room/backend/pkg/service"
 )
 
 // TestRegressionAssignCVVersionRefusesOversizedBody fails when PUT
@@ -142,7 +146,7 @@ func TestRegressionUploadTypeAndFilenameAreRefusedOverHTTP(t *testing.T) {
 func TestRegressionMalformedPathIdentifiersAreRefused(t *testing.T) {
 	reached := false
 	guarded := withValidID(func(http.ResponseWriter, *http.Request) { reached = true })
-	for _, id := range []string{"bad id", strings.Repeat("a", 65), "a\x00b", "-x", ""} {
+	for _, id := range []string{"bad id", strings.Repeat("a", 129), "a\x00b", "a/b", ".."} {
 		recorder := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodGet, "/api/jobs/x", nil)
 		request.SetPathValue("id", id)
@@ -156,5 +160,45 @@ func TestRegressionMalformedPathIdentifiersAreRefused(t *testing.T) {
 	guarded(httptest.NewRecorder(), request)
 	if !reached {
 		t.Fatal("a well-formed identifier did not reach the handler")
+	}
+}
+
+// TestRegressionImportedDraftIsSanitized fails when a draft read from a third-party
+// page keeps control characters, over-long text, an unsafe link, or an unusable domain.
+func TestRegressionImportedDraftIsSanitized(t *testing.T) {
+	draft := &jobimport.Posting{
+		PositionTitle: "Engineer\x00" + strings.Repeat("x", 300), CompanyName: "Acme\x07", KeywordNote: "Remote\x1b",
+		CompanyOverview: "Line one\r\nLine\x01 two", JobPostURL: "javascript:1/alert(1)", ApplicationURL: "https://acme.example/apply",
+		CompanyDomain: "127.0.0.1",
+	}
+	clean := sanitizeDraft(draft)
+	if strings.ContainsAny(clean.PositionTitle+clean.CompanyName+clean.KeywordNote+clean.CompanyOverview, "\x00\x01\x07\x1b") {
+		t.Fatalf("control characters remain: %+v", clean)
+	}
+	if len([]rune(clean.PositionTitle)) != service.MaxShortTextRunes || clean.CompanyOverview != "Line one\r\nLine two" {
+		t.Fatalf("text was not cut or cleaned: %q %q", clean.PositionTitle, clean.CompanyOverview)
+	}
+	if clean.JobPostURL != "" || clean.CompanyDomain != "" || clean.ApplicationURL != "https://acme.example/apply" {
+		t.Fatalf("links were not checked: %+v", clean)
+	}
+	if draft.JobPostURL == "" {
+		t.Fatal("the cached draft must not be changed")
+	}
+}
+
+// TestRegressionOAuthCallbackParametersAreBounded fails when the callback accepts a
+// state, code, or error parameter longer than maxOAuthParameterBytes.
+func TestRegressionOAuthCallbackParametersAreBounded(t *testing.T) {
+	long := strings.Repeat("x", maxOAuthParameterBytes+1)
+	for _, name := range []string{"state", "code", "error"} {
+		if !oauthParametersTooLong(url.Values{name: {long}}) {
+			t.Errorf("a %s parameter of %d bytes was accepted", name, len(long))
+		}
+		if oauthParametersTooLong(url.Values{name: {long[:maxOAuthParameterBytes]}}) {
+			t.Errorf("a %s parameter at the limit was refused", name)
+		}
+	}
+	if oauthParametersTooLong(url.Values{"unrelated": {long}}) || oauthParametersTooLong(nil) {
+		t.Error("an unrelated parameter must not be checked")
 	}
 }

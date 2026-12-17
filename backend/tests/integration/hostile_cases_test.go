@@ -35,7 +35,7 @@ var (
 	longName   = strings.Repeat("x", 201)
 	longText   = strings.Repeat("y", 100001)
 	longQuery  = strings.Repeat("q", 201)
-	longID     = strings.Repeat("i", 65)
+	longID     = strings.Repeat("i", 129)
 	bigJSON    = `{"padding":"` + strings.Repeat("p", 1<<20) + `"}`
 	smallBig   = `{"padding":"` + strings.Repeat("p", 17000) + `"}`
 	importBig  = `{"description":"` + strings.Repeat("p", 300000) + `"}`
@@ -78,6 +78,7 @@ func jobCases(method, path string) []hostileCase {
 		jsonCase("description too long", method, path, `{"position_title":"x","description":"`+longText+`"}`),
 		jsonCase("control character in the title", method, path, `{"position_title":"a\u0000b"}`),
 		jsonCase("javascript link", method, path, `{"position_title":"x","job_post_url":"javascript:alert(1)"}`),
+		jsonCase("javascript link with a digit and a slash", method, path, `{"position_title":"x","job_post_url":"javascript:1/alert(1)"}`),
 		jsonCase("data application link", method, path, `{"position_title":"x","application_url":"data:text/html,x"}`),
 		jsonCase("file company domain", method, path, `{"position_title":"x","company_domain":"file:///etc/passwd"}`),
 		jsonCase("unknown status", method, path, `{"position_title":"x","status":"archived"}`),

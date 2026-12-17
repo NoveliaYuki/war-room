@@ -2174,6 +2174,7 @@ function bindInterviewerActions(context) {
       const idx = parseInt(el.getAttribute("data-idx"), 10);
       makeInlineEditable(el, {
         placeholder: t("interviewer.notesInlinePlaceholder"),
+        maxLength: 1000,
         onSave: async (newVal) => {
           if (!stageInterviewers[idx]) return;
           const roster = [...stageInterviewers];

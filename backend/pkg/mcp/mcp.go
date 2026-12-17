@@ -34,8 +34,8 @@ Input limits: %s A refused value comes back as an error that names the field.`, 
 // limitsText states the input limits the service enforces for every tool.
 var limitsText = fmt.Sprintf("one-line text (names, titles, agencies, contacts) at most %d characters; descriptions, overviews, "+
 	"notes, and question text at most %d; links (job_post_url, application_url, meeting_url) are http or https addresses of "+
-	"at most %d characters; company_domain is a plain hostname; identifiers are at most %d letters, digits, dots, dashes, or "+
-	"underscores; the list_jobs search is at most %d characters and status is waiting, ongoing, accepted, rejected, or all; "+
+	"at most %d characters; company_domain is a plain hostname; identifiers are at most %d printable ASCII characters "+
+	"without spaces or slashes; the list_jobs search is at most %d characters and status is waiting, ongoing, accepted, rejected, or all; "+
 	"at most %d interviewers per process or stage and %d technology_ids per process; technology names and aliases at most 80 "+
 	"characters with at most 20 aliases; search period names at most 100; text cannot contain control characters "+
 	"other than tab and line breaks.", service.MaxShortTextRunes, service.MaxLongTextRunes, service.MaxURLRunes,

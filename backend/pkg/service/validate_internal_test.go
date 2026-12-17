@@ -73,6 +73,11 @@ func TestCheckWebURL(t *testing.T) {
 		{"no scheme", "example.com/jobs/1", ""},
 		{"host with port and no scheme", "localhost:3000/jobs", ""},
 		{"javascript", "javascript:alert(1)", detailBadURL},
+		{"javascript with a digit and a slash", "javascript:1/alert(1)", detailBadURL},
+		{"javascript with a digit and a query", "javascript:1?alert(1):0", detailBadURL},
+		{"data with a digit and a slash", "data:1/html,<script>1</script>", detailBadURL},
+		{"vbscript with a digit", "vbscript:1/msgbox(1)", detailBadURL},
+		{"host with a port and a query", "example.com:8080?x=1", ""},
 		{"javascript mixed case", "JaVaScRiPt:alert(1)", detailBadURL},
 		{"data", "data:text/html;base64,PHNjcmlwdD4=", detailBadURL},
 		{"file", "file:///etc/passwd", detailBadURL},
@@ -143,12 +148,18 @@ func TestValidateID(t *testing.T) {
 		{"missing", ""},
 		{"a.b_c-d", ""},
 		{strings.Repeat("a", MaxIDRunes), ""},
+		{"-leading", ""},
+		{"legacy:id~1", ""},
 		{"", detailBadID},
 		{strings.Repeat("a", MaxIDRunes+1), detailBadID},
 		{"../etc/passwd", detailBadID},
+		{"..", detailBadID},
+		{".", detailBadID},
 		{"a b", detailBadID},
+		{"a\tb", detailBadID},
 		{"a\x00b", detailBadID},
-		{"-leading", detailBadID},
+		{"a\x7fb", detailBadID},
+		{`a\b`, detailBadID},
 		{"'; DROP TABLE jobs;--", detailBadID},
 		{"idé", detailBadID},
 	} {
@@ -300,5 +311,37 @@ func TestStageAndQuestionInputsShareOneSetOfLimits(t *testing.T) {
 	assertDetail(t, validateQuestionTexts(nil, ptr(strings.Repeat("a", MaxLongTextRunes+1))), detailTooLong)
 	if err := validateScheduleText(models.ScheduleMeetingInput{MeetingTime: "10:00", MeetingURL: ptr("https://meet.example/x")}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestSanitizeText(t *testing.T) {
+	for _, test := range []struct {
+		name  string
+		value string
+		max   int
+		want  string
+	}{
+		{"clean text", "Senior Engineer", 50, "Senior Engineer"},
+		{"keeps tabs and line breaks", "a\tb\r\nc", 50, "a\tb\r\nc"},
+		{"drops control characters", "a\x00b\x07c\x7fd", 50, "abcd"},
+		{"drops invalid UTF-8", "a\xffb", 50, "ab"},
+		{"cuts at a character boundary", "ééééé", 3, "ééé"},
+	} {
+		if got := SanitizeText(test.value, test.max); got != test.want {
+			t.Errorf("%s: SanitizeText = %q, want %q", test.name, got, test.want)
+		}
+	}
+}
+
+func TestValidWebURLAndCompanyDomain(t *testing.T) {
+	for value, want := range map[string]bool{"": true, "https://example.com/x": true, "javascript:alert(1)": false} {
+		if got := ValidWebURL(value); got != want {
+			t.Errorf("ValidWebURL(%q) = %v", value, got)
+		}
+	}
+	for value, want := range map[string]bool{"": true, "example.com": true, "127.0.0.1": false, "example.com/x": false} {
+		if got := ValidCompanyDomain(value); got != want {
+			t.Errorf("ValidCompanyDomain(%q) = %v", value, got)
+		}
 	}
 }

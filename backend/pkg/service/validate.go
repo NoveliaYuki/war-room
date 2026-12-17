@@ -30,7 +30,7 @@ const (
 	// MaxDomainRunes limits a company domain, the longest valid DNS hostname.
 	MaxDomainRunes = 253
 	// MaxIDRunes limits a record identifier; generated identifiers are 36 characters.
-	MaxIDRunes = 64
+	MaxIDRunes = 128
 	// MaxQueryRunes limits free text in a query string, such as the job search.
 	MaxQueryRunes = 200
 	// MaxInterviewers limits the panel of one process or stage.
@@ -135,11 +135,17 @@ func checkTexts(rules ...textRule) error {
 var schemePrefix = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.\-]*:`)
 var portSuffix = regexp.MustCompile(`^\d+(?:[/?#]|$)`)
 
-// hasURLScheme reports whether value starts with a URL scheme. "host:80/path"
-// is a host with a port, not a scheme.
+// hasURLScheme reports whether value starts with a URL scheme. "example.com:80/path"
+// and "localhost:3000" are a host with a port, not a scheme; only a dotted name or
+// localhost before the colon is read that way, so "javascript:1/alert(1)" is still a scheme.
 func hasURLScheme(value string) bool {
 	prefix := schemePrefix.FindString(value)
-	return prefix != "" && !portSuffix.MatchString(value[len(prefix):])
+	if prefix == "" {
+		return false
+	}
+	host := strings.ToLower(strings.TrimSuffix(prefix, ":"))
+	looksLikeHost := host == "localhost" || strings.Contains(host, ".")
+	return !looksLikeHost || !portSuffix.MatchString(value[len(prefix):])
 }
 
 // isWebURL accepts an http or https address, or a value without any scheme (a
@@ -175,6 +181,28 @@ func checkWebURL(field string, value *string) error {
 	return nil
 }
 
+// SanitizeText removes control characters (other than tab, newline, and carriage return) and
+// invalid UTF-8 from untrusted text, then keeps at most max characters.
+func SanitizeText(value string, max int) string {
+	clean := strings.Map(func(char rune) rune {
+		if (char < 0x20 && char != '\t' && char != '\n' && char != '\r') || char == 0x7f {
+			return -1
+		}
+		return char
+	}, strings.ToValidUTF8(value, ""))
+	return trimmedRunes(clean, max)
+}
+
+// ValidWebURL reports whether value is an empty or acceptable link, as checkWebURL decides.
+func ValidWebURL(value string) bool {
+	return checkWebURL("link", &value) == nil
+}
+
+// ValidCompanyDomain reports whether value is an empty or acceptable company domain, as checkDomain decides.
+func ValidCompanyDomain(value string) bool {
+	return checkDomain("company_domain", &value) == nil
+}
+
 // checkDomain validates an optional company domain: a plain hostname, with an
 // optional http:// or https:// prefix and trailing slash that the logo lookup
 // also accepts. An empty value clears the field.
@@ -198,13 +226,17 @@ func checkDomain(field string, value *string) error {
 	return nil
 }
 
-var idPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
+// isIDChar reports a printable ASCII character other than a space, slash, or backslash.
+func isIDChar(char rune) bool {
+	return char > 0x20 && char < 0x7f && char != '/' && char != '\\'
+}
 
 // ValidateID refuses a record identifier that is empty, longer than
-// MaxIDRunes, or built from anything but letters, digits, dot, dash, and
-// underscore. Generated identifiers are UUIDs; backups may carry older ones.
+// MaxIDRunes, "." or "..", or holds a space, control character, slash, or
+// non-ASCII character. Generated identifiers are UUIDs; the rule stays loose
+// because backups keep the identifiers they were saved with.
 func ValidateID(field, id string) error {
-	if len(id) == 0 || len(id) > MaxIDRunes || !idPattern.MatchString(id) {
+	if len(id) == 0 || len(id) > MaxIDRunes || id == "." || id == ".." || strings.ContainsFunc(id, func(char rune) bool { return !isIDChar(char) }) {
 		return invalidField(field, detailBadID)
 	}
 	return nil
