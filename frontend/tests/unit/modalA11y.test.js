@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the modal accessibility helpers: focus trapping and restoring focus.
+ */
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   activateModal,

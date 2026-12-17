@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the CV library controls: the upload button and the download object URL.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { api } = vi.hoisted(() => ({
@@ -14,7 +18,10 @@ vi.mock("../../public/js/utils/confirmDialog.js", () => ({ confirmAction: vi.fn(
 
 import { openCvLibrary } from "../../public/js/components/cvLibrary.js";
 
-/** @returns {Promise<HTMLElement>} The detail modal after the library has rendered. */
+/**
+ * Opens the CV library in the detail modal.
+ * @returns {Promise<HTMLElement>} The detail modal after the library has rendered.
+ */
 async function openLibrary() {
   const modal = /** @type {HTMLElement} */ (document.querySelector("#detail-modal"));
   await openCvLibrary(modal, vi.fn());

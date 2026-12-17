@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Unit tests for reading cell text, amounts, and dates from an imported spreadsheet and for comparing them with the
+ * exported values.
+ */
+
 import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage } from "../../public/js/i18n.js";
 import {

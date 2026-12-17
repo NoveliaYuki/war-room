@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the saved sort mode and for ordering processes for display.
+ */
+
 import { describe, expect, it, vi } from "vitest";
 import { readSavedSortMode, sortJobsForDisplay } from "../../public/js/utils/processOrdering.js";
 

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the static demo build: the files it copies, the bundle it writes, and the checks it runs.
+ */
+
 import { afterEach, describe, expect, it } from "vitest";
 import { access, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -16,7 +20,10 @@ const headersFile = [
   "",
 ].join("\n");
 
-/** @returns {Record<string, string>} A minimal frontend source tree. */
+/**
+ * Lists the smallest frontend source tree the demo build accepts.
+ * @returns {Record<string, string>} File contents keyed by path relative to the frontend directory.
+ */
 function frontendSources() {
   return {
     "index.html": "<title>index</title>",
@@ -31,6 +38,7 @@ function frontendSources() {
 }
 
 /**
+ * Checks whether a path exists on disk.
  * @param {string} filePath - Path to test.
  * @returns {Promise<boolean>} Whether the path exists.
  */

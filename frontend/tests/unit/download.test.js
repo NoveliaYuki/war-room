@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for saving a generated file through a temporary download link.
+ */
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { saveBlob } from "../../public/js/utils/download.js";
 
@@ -13,7 +17,11 @@ describe("saveBlob", () => {
     const revokeObjectURL = vi.fn();
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL }));
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
-      /** @this {HTMLAnchorElement} */ function record() {
+      /**
+       * Checks the link is attached and named when it is clicked.
+       * @this {HTMLAnchorElement}
+       */
+      function record() {
         expect(this.download).toBe("board.xlsx");
         expect(this.getAttribute("href")).toBe("blob:sheet");
         expect(this.isConnected).toBe(true);

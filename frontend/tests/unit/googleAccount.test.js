@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Unit tests for the Google account menu: connecting, choosing a Drive folder, backing up, theme, sign out, and revoking
+ * access.
+ */
+
 import { describe, expect, it, vi } from "vitest";
 
 /**

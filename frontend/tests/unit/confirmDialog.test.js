@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the themed confirmation dialog: its buttons, keyboard handling, and focus.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { confirmAction } from "../../public/js/utils/confirmDialog.js";
 

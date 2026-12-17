@@ -6,7 +6,13 @@
 import { vi } from "vitest";
 
 const clone = (value) => structuredClone(value);
-/** Returns Unix seconds for a local calendar date at noon, so tests do not depend on the time zone. */
+/**
+ * Returns Unix seconds for a local calendar date at noon, so tests do not depend on the time zone.
+ * @param {number} year - Calendar year.
+ * @param {number} month - Month, from 1 to 12.
+ * @param {number} day - Day of the month.
+ * @returns {number} Unix seconds.
+ */
 export const noon = (year, month, day) => Math.floor(new Date(year, month - 1, day, 12).getTime() / 1000);
 
 /**

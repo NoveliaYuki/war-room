@@ -1,6 +1,14 @@
+/**
+ * @fileoverview Unit tests for translating the messages the server returns.
+ */
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-/** Imports a fresh message module with the given interface language saved. */
+/**
+ * Imports a fresh message module with the given interface language saved.
+ * @param {string} language - Language code to save before importing.
+ * @returns {Promise<typeof import("../../public/js/utils/serverMessages.js")>} The freshly loaded module.
+ */
 async function loadMessages(language) {
   vi.resetModules();
   window.localStorage.clear();

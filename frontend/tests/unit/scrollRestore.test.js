@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit test for saving the board scroll position unless a modal is open.
+ */
+
 import { describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({

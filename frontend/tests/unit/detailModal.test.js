@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Unit tests for the process detail modal: rendering, history, inline edits, stages, questions, meetings, and the
+ * resizable pane.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -650,7 +655,12 @@ describe("detail modal", () => {
     api.getJob.mockResolvedValue(job(stages));
     const originalRect = HTMLElement.prototype.getBoundingClientRect;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      /** @this {HTMLElement} */ function () {
+      /**
+       * Gives the stage tab bar and its active tab fixed geometry, since happy-dom has no layout.
+       * @this {HTMLElement}
+       * @returns {DOMRect} The fixed rectangle, or the real one for other elements.
+       */
+      function () {
         if (this.classList?.contains("stages-tab-bar")) {
           if (!this.dataset.testScrollSetup) {
             Object.defineProperties(this, {

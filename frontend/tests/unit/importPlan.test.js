@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for planning a spreadsheet import: what changes for an unedited export and for files saved by other apps.
+ */
+
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,7 +19,12 @@ afterEach(() => setLanguage("en", { persist: false }));
 
 const clone = (value) => structuredClone(value);
 
-/** Exports the fixture in a language and reads the file back, as a user's spreadsheet app would. */
+/**
+ * Exports the fixture in a language and reads the file back, as a user's spreadsheet app would.
+ * @param {string} language - Interface language to write the headers in.
+ * @param {ReturnType<typeof fixture>} [data] - Board data to export.
+ * @returns {Promise<any>} The workbook as the reader parses it.
+ */
 async function exportIn(language, data = fixture()) {
   setLanguage(language, { persist: false });
   const spreadsheet = await readWorkbook(buildBoardWorkbook(data.jobs, data.periods, data.stagesByJob));
@@ -25,7 +34,13 @@ async function exportIn(language, data = fixture()) {
 
 const strip = (cell) => String(cell ?? "").replace(/^\d+\.\d+ /, "");
 
-/** Sets the cell under a header (written without its number) in a sheet row. */
+/**
+ * Sets the cell under a header (written without its number) in a sheet row.
+ * @param {{ rows: any[][] }} sheet - Parsed sheet to change.
+ * @param {number} row - Index of the row to change.
+ * @param {string} header - Column header without its number.
+ * @param {unknown} value - New cell value.
+ */
 function setCell(sheet, row, header, value) {
   const headerRow = sheet.rows.findIndex((cells) => cells.some((cell) => strip(cell) === header));
   const column = sheet.rows[headerRow].findIndex((cell) => strip(cell) === header);

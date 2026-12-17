@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the icon markup.
+ */
+
 import { describe, it, expect } from "vitest";
 import { icon } from "../../public/js/icons.js";
 

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the transition from a loading view to the loaded content.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   captureLoadingView,
@@ -8,6 +12,14 @@ import {
 const originalAnimate = Object.getOwnPropertyDescriptor(Element.prototype, "animate");
 const originalMatchMedia = window.matchMedia;
 let animations;
+
+/**
+ * Builds a rectangle with only the fields the transition reads.
+ * @param {number} width - Rectangle width.
+ * @param {number} height - Rectangle height.
+ * @returns {any} A stand-in for a DOMRect.
+ */
+const partialRect = (width, height) => ({ top: 0, left: 0, width, height });
 
 beforeEach(() => {
   animations = [];
@@ -30,9 +42,7 @@ beforeEach(() => {
   });
   window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false }))); // Partial MediaQueryList.
   document.body.innerHTML = '<div id="host"><div class="detail-loading-skeleton"><button>Close</button></div></div>';
-  document.querySelector(".detail-loading-skeleton").getBoundingClientRect = /** @type {any} */ (
-    () => ({ top: 0, left: 0, width: 320, height: 240 })
-  ); // Partial DOMRect.
+  document.querySelector(".detail-loading-skeleton").getBoundingClientRect = () => partialRect(320, 240);
 });
 
 afterEach(() => {
@@ -152,9 +162,7 @@ describe("loading content transition", () => {
 
   it("shows content without a fade when the loading view has no size", () => {
     const host = document.querySelector("#host");
-    document.querySelector(".detail-loading-skeleton").getBoundingClientRect = /** @type {any} */ (
-      () => ({ top: 0, left: 0, width: 0, height: 0 })
-    ); // Partial DOMRect.
+    document.querySelector(".detail-loading-skeleton").getBoundingClientRect = () => partialRect(0, 0);
     const clock = vi.spyOn(performance, "now").mockReturnValue(0);
     markLoadingStarted(host);
     vi.advanceTimersByTime(600);
@@ -204,9 +212,7 @@ describe("loading content transition", () => {
     clock.mockReturnValue(100);
     markLoadingStarted(host);
     host.innerHTML = '<div class="board-loading-state">Board</div>';
-    document.querySelector(".board-loading-state").getBoundingClientRect = /** @type {any} */ (
-      () => ({ top: 0, left: 0, width: 320, height: 240 })
-    ); // Partial DOMRect.
+    document.querySelector(".board-loading-state").getBoundingClientRect = () => partialRect(320, 240);
     vi.advanceTimersByTime(300);
     expect(host.classList.contains("loading-placeholder-ready")).toBe(true);
     clock.mockReturnValue(700);

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the company avatar: its shapes and sizes, the logo markup, and the fallback when there is no logo.
+ */
+
 import { describe, it, expect } from "vitest";
 import { generateAvatarSvg, renderCompanyAvatar } from "../../public/js/avatar.js";
 import { api, useApiAdapter } from "../../public/js/api.js";

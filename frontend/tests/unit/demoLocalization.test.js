@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Unit tests for the demo sample text: the same wording shape in every language, and the store following a language
+ * switch.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildDemoJobs, buildHistoricalDemoJobs, initialJobs } from "../../demo/data/jobs.js";
 import {
@@ -32,7 +37,11 @@ const TEXT_FIELDS = [
   "recruiter_agency",
 ];
 
-/** Collects every string in a value, for checks that no English sample text is left. */
+/**
+ * Collects every string in a value, for checks that no English sample text is left.
+ * @param {unknown} value - A string, or an array or object that holds strings at any depth.
+ * @returns {string[]} Every string found.
+ */
 function strings(value) {
   if (typeof value === "string") return [value];
   if (Array.isArray(value)) return value.flatMap(strings);
@@ -168,7 +177,11 @@ describe("demo store language", () => {
     );
   });
 
-  /** Loads the demo store with the interface language set to `language`. */
+  /**
+   * Loads the demo store with the interface language set to `language`.
+   * @param {string} language - Language code to save before loading.
+   * @returns {Promise<any>} The store module together with the i18n module it follows.
+   */
   async function loadStore(language) {
     window.localStorage.setItem("war-room.language", language);
     const i18n = await import("../../public/js/i18n.js");

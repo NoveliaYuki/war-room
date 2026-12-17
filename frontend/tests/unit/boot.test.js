@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Unit tests for the shared frontend boot: loading skeletons, the choice between the backend and demo adapters, and the
+ * sign-in gate.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({

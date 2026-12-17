@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the demo policy that rejects waiting processes after 30 days without activity.
+ */
+
 import { describe, expect, it } from "vitest";
 import { initialJobs } from "../../demo/data/jobs.js";
 import { applyInactiveWaitingPolicy, touchDemoJob } from "../../demo/inactiveWaiting.js";

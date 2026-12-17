@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for opening ZIP archives, including their size and entry limits.
+ */
+
 import { describe, expect, it } from "vitest";
 import { isZip, openZip, readError, ZIP_LIMITS } from "../../public/js/utils/unzip.js";
 import { createZip } from "../../public/js/utils/zip.js";
@@ -7,7 +11,11 @@ import { buildZip } from "./zipBuilder.js";
 
 const text = "War Room ".repeat(200);
 
-/** Returns the error code a promise rejects with. */
+/**
+ * Returns the error code a promise rejects with.
+ * @param {Promise<unknown>} promise - Promise expected to reject.
+ * @returns {Promise<string>} The error code, or "resolved" when the promise did not reject.
+ */
 async function failure(promise) {
   try {
     await promise;

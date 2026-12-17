@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the API client: every request method's success and error paths, query and path encoding, and server error messages.
+ */
+
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { api as backend } from "../../public/js/api.js";
 

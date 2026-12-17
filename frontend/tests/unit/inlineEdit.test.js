@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for salary parsing and for making text editable in place.
+ */
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { parseSalaryInput, makeInlineEditable } from "../../public/js/inlineEdit.js";
 

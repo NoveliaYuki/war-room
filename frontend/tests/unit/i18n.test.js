@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for language resolution and message lookup, and that every language defines the same messages.
+ */
+
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +22,14 @@ const indexHtml = readFileSync(resolve(frontendRoot, "index.html"), "utf8").repl
 const placeholderSlots = (entry) =>
   [...new Set((typeof entry === "string" ? [entry] : Object.values(entry)).join(" ").match(/\{\w+\}/g) || [])].sort();
 
-/** Imports a fresh i18n module after setting saved and browser language preferences. */
+/**
+ * Imports a fresh i18n module after setting saved and browser language preferences.
+ * @param {object} [preferences] - Language preferences to set before importing.
+ * @param {string | null} [preferences.saved] - Language saved in browser storage, or null for none.
+ * @param {string[]} [preferences.languages] - Browser language list.
+ * @param {string} [preferences.language] - Primary browser language.
+ * @returns {Promise<typeof import("../../public/js/i18n.js")>} The freshly loaded module.
+ */
 async function loadI18n({ saved = null, languages = ["en-US"], language = languages[0] } = {}) {
   vi.resetModules();
   window.localStorage.clear();

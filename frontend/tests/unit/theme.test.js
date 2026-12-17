@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the early theme selection that runs before the app loads.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Runs the classic theme script, which has no exports, once more in the current module registry. */

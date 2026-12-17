@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the question list, stage tracker, schedule view, and process card components.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({

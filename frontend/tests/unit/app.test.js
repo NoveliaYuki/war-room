@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Unit test for the application entry point: booting, status and period filters, search, sorting, the creation form,
+ * data export and import, saved preferences, and language changes, against a mocked API.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({

@@ -1,6 +1,14 @@
+/**
+ * @fileoverview Unit tests for form validation messages in each interface language.
+ */
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-/** Imports a fresh validation module with the given interface language saved. */
+/**
+ * Imports a fresh validation module with the given interface language saved.
+ * @param {string} language - Language code to save before importing.
+ * @returns {Promise<typeof import("../../public/js/utils/validationMessages.js")>} The freshly loaded module.
+ */
 async function loadValidation(language) {
   vi.resetModules();
   window.localStorage.clear();
@@ -8,7 +16,12 @@ async function loadValidation(language) {
   return import("../../public/js/utils/validationMessages.js");
 }
 
-/** Gives a field a fixed validity state; happy-dom does not evaluate constraints. */
+/**
+ * Gives a field a fixed validity state; happy-dom does not evaluate constraints.
+ * @param {HTMLElement} field - Form field to change.
+ * @param {Partial<ValidityState>} state - Validity flags to report.
+ * @returns {HTMLElement} The same field.
+ */
 function withValidity(field, state) {
   Object.defineProperty(field, "validity", { configurable: true, get: () => ({ valid: false, ...state }) });
   return field;
