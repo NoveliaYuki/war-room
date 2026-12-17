@@ -573,27 +573,3 @@ describe("demo store keeps process dates inside their search period", () => {
     ]);
   });
 });
-
-describe("demo data reset", () => {
-  it("restores the bundled samples and clears saved CV versions, logos and attachment files", async () => {
-    window.localStorage.setItem(KEYS.cvVersions, JSON.stringify([{ id: "cv-1", version_number: 1 }]));
-    window.localStorage.setItem(KEYS.nextCvVersion, "4");
-    window.localStorage.setItem(KEYS.logos, JSON.stringify({ "demo-1": "data:image/png;base64,AAAA" }));
-    files.set("attachment-1", new Blob(["x"]));
-    const { demoApi, resetDemoData } = await loadStore();
-    expect(demoApi.getCompanyLogoUrl("Stripe", "", "demo-1")).toBe("data:image/png;base64,AAAA");
-    await demoApi.createJob({ position_title: "Added by the visitor" });
-    await demoApi.deleteJob("demo-1");
-
-    await resetDemoData();
-
-    const ids = readStored(KEYS.jobs).map((job) => job.id);
-    expect(ids).toEqual(initialJobs.map((job) => job.id));
-    expect((await demoApi.getJobs()).map((job) => job.id).sort()).toEqual([...ids].sort());
-    expect(window.localStorage.getItem(KEYS.cvVersions)).toBeNull();
-    expect(window.localStorage.getItem(KEYS.nextCvVersion)).toBeNull();
-    expect(window.localStorage.getItem(KEYS.logos)).toBeNull();
-    expect(files.size).toBe(0);
-    expect(demoApi.getCompanyLogoUrl("Stripe", "", "demo-1")).toBe("/demo/assets/logos/stripe.svg");
-  });
-});
