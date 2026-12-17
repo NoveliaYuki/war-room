@@ -11,6 +11,6 @@ import path from "node:path";
 export function resolveLocalImport(sourceFile, specifier, sourceFiles) {
   const modulePath = specifier.split(/[?#]/, 1)[0];
   const target = path.resolve(path.dirname(sourceFile), modulePath);
-  const candidates = path.extname(target) ? [target] : [ `${target}.js`, path.join(target, "index.js") ];
+  const candidates = path.extname(target) ? [target] : [`${target}.js`, path.join(target, "index.js")];
   return candidates.find((candidate) => sourceFiles.has(candidate));
 }

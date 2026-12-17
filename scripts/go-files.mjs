@@ -1,5 +1,5 @@
-import { readdir } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { readdir } from "node:fs/promises";
+import { resolve } from "node:path";
 
 /**
  * Recursively collects Go source files below a directory.
@@ -8,11 +8,13 @@ import { resolve } from 'node:path';
  */
 export async function collectGoFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
-  const nested = await Promise.all(entries.map(async (entry) => {
-    const entryPath = resolve(directory, entry.name);
-    if (entry.isDirectory()) return collectGoFiles(entryPath);
-    return entry.isFile() && entry.name.endsWith('.go') ? [entryPath] : [];
-  }));
+  const nested = await Promise.all(
+    entries.map(async (entry) => {
+      const entryPath = resolve(directory, entry.name);
+      if (entry.isDirectory()) return collectGoFiles(entryPath);
+      return entry.isFile() && entry.name.endsWith(".go") ? [entryPath] : [];
+    }),
+  );
   return nested.flat();
 }
 
@@ -22,6 +24,6 @@ export async function collectGoFiles(directory) {
  * @returns {Promise<string[]>} Absolute paths of the Go sources.
  */
 export async function collectModuleGoFiles(repoRoot) {
-  const perModule = await Promise.all(['backend', 'e2e'].map((module) => collectGoFiles(resolve(repoRoot, module))));
+  const perModule = await Promise.all(["backend", "e2e"].map((module) => collectGoFiles(resolve(repoRoot, module))));
   return perModule.flat();
 }

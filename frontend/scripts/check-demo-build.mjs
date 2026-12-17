@@ -4,13 +4,7 @@ import { fileURLToPath } from "node:url";
 import { runIfEntryPoint } from "./entryPoint.js";
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const requiredFiles = [
-  "index.html",
-  "runtime-config.json",
-  "_headers",
-  "public/js/boot.js",
-  "demo/demoStore.js",
-];
+const requiredFiles = ["index.html", "runtime-config.json", "_headers", "public/js/boot.js", "demo/demoStore.js"];
 const requiredHeaders = [
   "X-Content-Type-Options",
   "X-Frame-Options",
@@ -33,7 +27,7 @@ async function isFile(filePath) {
  */
 export async function checkDemoBuild(output = path.join(frontendRoot, "dist-demo"), log = console.log) {
   for (const filename of requiredFiles) {
-    if (!await isFile(path.join(output, filename))) throw new Error(`Static demo build is missing ${filename}`);
+    if (!(await isFile(path.join(output, filename)))) throw new Error(`Static demo build is missing ${filename}`);
   }
 
   const runtimeConfig = JSON.parse(await readFile(path.join(output, "runtime-config.json"), "utf8"));
@@ -46,7 +40,12 @@ export async function checkDemoBuild(output = path.join(frontendRoot, "dist-demo
     }
   }
 
-  if (await stat(path.join(output, "demo/_headers")).then(() => true, () => false)) {
+  if (
+    await stat(path.join(output, "demo/_headers")).then(
+      () => true,
+      () => false,
+    )
+  ) {
     throw new Error("Static demo deployment headers must be at the output root");
   }
 

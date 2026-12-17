@@ -50,13 +50,23 @@ describe("quality check source collection", () => {
 
   it("lists nested JavaScript and module files in sorted order and ignores other files", async () => {
     const root = await createTempTree({
-      "b.js": "", "a.mjs": "", "notes.md": "", "data.json": "", "types.ts": "",
-      "nested/deep/c.js": "", "nested/d.mjs": "",
+      "b.js": "",
+      "a.mjs": "",
+      "notes.md": "",
+      "data.json": "",
+      "types.ts": "",
+      "nested/deep/c.js": "",
+      "nested/d.mjs": "",
     });
 
     const files = await collectJavaScriptFiles(root);
 
-    expect(files.map((file) => file.slice(root.length + 1))).toEqual(["a.mjs", "b.js", "nested/d.mjs", "nested/deep/c.js"]);
+    expect(files.map((file) => file.slice(root.length + 1))).toEqual([
+      "a.mjs",
+      "b.js",
+      "nested/d.mjs",
+      "nested/deep/c.js",
+    ]);
   });
 
   it("counts standalone modules next to the scanned directories", async () => {
@@ -71,8 +81,9 @@ describe("quality check source collection", () => {
 
   it("passes a clean source tree", async () => {
     const { failures, fileCount } = await checkTree({
-      "src/a.js": '/** Adds one. */\nexport function addOne(value) { return value + 1; }',
-      "src/b.js": 'import { addOne } from "./a.js";\n/** Doubles. */\nexport const double = (value) => addOne(value) + value;',
+      "src/a.js": "/** Adds one. */\nexport function addOne(value) { return value + 1; }",
+      "src/b.js":
+        'import { addOne } from "./a.js";\n/** Doubles. */\nexport const double = (value) => addOne(value) + value;',
     });
 
     expect(failures).toEqual([]);
@@ -153,10 +164,26 @@ describe("quality check failures", () => {
   });
 
   it.each([
-    ["a function declaration", `function branchy(value) { let count = 0;\n${decisionBody(10)}\nreturn count; }\nexport {};`, "branchy complexity 11"],
-    ["an object method", `const holder = { branchy(value) { let count = 0;\n${decisionBody(10)}\nreturn count; } };\nexport { holder };`, "branchy complexity 11"],
-    ["an anonymous arrow function", `export default (value) => { let count = 0;\n${decisionBody(10)}\nreturn count; };`, "anonymous function complexity 11"],
-    ["a class method", `class Box { branchy(value) { let count = 0;\n${decisionBody(10)}\nreturn count; } }\nexport { Box };`, "branchy complexity 11"],
+    [
+      "a function declaration",
+      `function branchy(value) { let count = 0;\n${decisionBody(10)}\nreturn count; }\nexport {};`,
+      "branchy complexity 11",
+    ],
+    [
+      "an object method",
+      `const holder = { branchy(value) { let count = 0;\n${decisionBody(10)}\nreturn count; } };\nexport { holder };`,
+      "branchy complexity 11",
+    ],
+    [
+      "an anonymous arrow function",
+      `export default (value) => { let count = 0;\n${decisionBody(10)}\nreturn count; };`,
+      "anonymous function complexity 11",
+    ],
+    [
+      "a class method",
+      `class Box { branchy(value) { let count = 0;\n${decisionBody(10)}\nreturn count; } }\nexport { Box };`,
+      "branchy complexity 11",
+    ],
   ])("reports %s above the complexity limit", async (_label, source, expected) => {
     const { failures } = await checkTree({ "src/a.js": `/** Documented. */\n${source}` });
 
@@ -219,19 +246,21 @@ describe("exported API documentation", () => {
 
 describe("local import collection", () => {
   it("collects relative static, re-export and dynamic imports only", () => {
-    const ast = parseModule([
-      'import a from "./a.js";',
-      'import b from "../b.js";',
-      'import vitest from "vitest";',
-      'export { c } from "./c.js";',
-      'export * from "./d.js";',
-      'export { e } from "pkg";',
-      "export const local = 1;",
-      'const lazy = import("./e.js?variant");',
-      'const external = import("pkg");',
-      "const computed = import(`./${name}.js`);",
-      "const dynamic = import(path);",
-    ].join("\n"));
+    const ast = parseModule(
+      [
+        'import a from "./a.js";',
+        'import b from "../b.js";',
+        'import vitest from "vitest";',
+        'export { c } from "./c.js";',
+        'export * from "./d.js";',
+        'export { e } from "pkg";',
+        "export const local = 1;",
+        'const lazy = import("./e.js?variant");',
+        'const external = import("pkg");',
+        "const computed = import(`./${name}.js`);",
+        "const dynamic = import(path);",
+      ].join("\n"),
+    );
 
     expect(collectLocalImports(ast)).toEqual(["./a.js", "../b.js", "./c.js", "./d.js", "./e.js?variant"]);
   });
@@ -302,7 +331,15 @@ describe("syntax tree visiting", () => {
 
 describe("import cycle detection", () => {
   it("returns nothing for an acyclic graph", () => {
-    expect(findImportCycles(new Map([["/r/a.js", ["/r/b.js"]], ["/r/b.js", []]]), "/r")).toEqual([]);
+    expect(
+      findImportCycles(
+        new Map([
+          ["/r/a.js", ["/r/b.js"]],
+          ["/r/b.js", []],
+        ]),
+        "/r",
+      ),
+    ).toEqual([]);
   });
 
   it("describes a self import", () => {
@@ -315,8 +352,10 @@ describe("import cycle detection", () => {
 
   it("reports separate cycles separately", () => {
     const graph = new Map([
-      ["/r/a.js", ["/r/b.js"]], ["/r/b.js", ["/r/a.js"]],
-      ["/r/c.js", ["/r/d.js"]], ["/r/d.js", ["/r/c.js"]],
+      ["/r/a.js", ["/r/b.js"]],
+      ["/r/b.js", ["/r/a.js"]],
+      ["/r/c.js", ["/r/d.js"]],
+      ["/r/d.js", ["/r/c.js"]],
     ]);
 
     expect(findImportCycles(graph, "/r")).toEqual(["a.js -> b.js -> a.js", "c.js -> d.js -> c.js"]);

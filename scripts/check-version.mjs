@@ -1,20 +1,20 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { runIfEntryPoint } from './main-module.mjs';
-import { getReleaseVersion, parseVersion, root, validateBump } from './version-utils.mjs';
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { runIfEntryPoint } from "./main-module.mjs";
+import { getReleaseVersion, parseVersion, root, validateBump } from "./version-utils.mjs";
 
 /**
  * Verifies that VERSION is the only place that declares the application version.
  * @param {string} repoRoot - The repository root to inspect.
  */
 export function verifySingleVersionSource(repoRoot) {
-  const manifest = JSON.parse(readFileSync(resolve(repoRoot, 'package.json'), 'utf8'));
-  if ('version' in manifest) {
-    throw new Error('Remove package.json version; VERSION is the sole application version source');
+  const manifest = JSON.parse(readFileSync(resolve(repoRoot, "package.json"), "utf8"));
+  if ("version" in manifest) {
+    throw new Error("Remove package.json version; VERSION is the sole application version source");
   }
 
-  for (const dockerfile of ['backend/Dockerfile', 'frontend/Dockerfile']) {
-    const content = readFileSync(resolve(repoRoot, dockerfile), 'utf8');
+  for (const dockerfile of ["backend/Dockerfile", "frontend/Dockerfile"]) {
+    const content = readFileSync(resolve(repoRoot, dockerfile), "utf8");
     if (/\bversion\s*=/i.test(content)) {
       throw new Error(`Remove the application version label from ${dockerfile}; VERSION is the sole version source`);
     }
@@ -30,11 +30,11 @@ export function verifySingleVersionSource(repoRoot) {
  */
 export function checkVersion(repoRoot, baseVersion, requestedBump) {
   const version = getReleaseVersion(repoRoot);
-  parseVersion(version, 'VERSION');
+  parseVersion(version, "VERSION");
   verifySingleVersionSource(repoRoot);
   if (!baseVersion) return `VERSION ${version} is the only app version.`;
 
-  const bump = requestedBump || 'patch';
+  const bump = requestedBump || "patch";
   validateBump(baseVersion, version, bump);
   return `VERSION ${version} is the only app version and the exact ${bump} bump from ${baseVersion}.`;
 }

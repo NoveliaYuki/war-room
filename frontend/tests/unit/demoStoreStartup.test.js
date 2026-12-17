@@ -2,7 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildHistoricalDemoJobs, initialJobs } from "../../demo/data/jobs.js";
 import { initialTechnologies } from "../../demo/data/technologies.js";
 import {
-  breakStorage, DAY, freezeClock, KEYS, loadStore, localDay, makeJob, makeStage, NOW, NOW_SECONDS, readStored, seedSettledStorage, TODAY,
+  breakStorage,
+  DAY,
+  freezeClock,
+  KEYS,
+  loadStore,
+  localDay,
+  makeJob,
+  makeStage,
+  NOW,
+  NOW_SECONDS,
+  readStored,
+  seedSettledStorage,
+  TODAY,
 } from "./demoStoreHarness.js";
 
 const files = vi.hoisted(() => new Map());
@@ -10,7 +22,10 @@ vi.mock("../../demo/fileStore.js", () => ({
   saveFile: vi.fn(async (id, blob) => files.set(String(id), blob)),
   readFile: vi.fn(async (id) => files.get(String(id))),
   deleteFile: vi.fn(async (id) => files.delete(String(id))),
-  replaceFiles: vi.fn(async (replacement) => { files.clear(); replacement.forEach((blob, id) => files.set(String(id), blob)); }),
+  replaceFiles: vi.fn(async (replacement) => {
+    files.clear();
+    replacement.forEach((blob, id) => files.set(String(id), blob));
+  }),
 }));
 
 beforeEach(() => {
@@ -86,7 +101,7 @@ describe("demo store with browser storage unavailable", () => {
     expect((await demoApi.getTechnologies()).map((item) => item.id)).toContain(technology.id);
     expect(counts.all).toBe(initialJobs.length + 1);
     expect(await demoApi.getCvVersions()).toEqual([]);
-    expect((await demoApi.getSearchPeriods())).toEqual([]);
+    expect(await demoApi.getSearchPeriods()).toEqual([]);
     restore();
   });
 
@@ -129,7 +144,14 @@ describe("demo store upgrade from an older saved board", () => {
 
   it("converts millisecond timestamps to seconds and fills in missing activity and status dates", async () => {
     seedOldBoard([
-      makeJob({ id: "ms", status: "ongoing", created_at: 1.7e12, updated_at: 1.7e12 + 5000, status_changed_at: 1.7e12, last_activity_at: 1.7e12 }),
+      makeJob({
+        id: "ms",
+        status: "ongoing",
+        created_at: 1.7e12,
+        updated_at: 1.7e12 + 5000,
+        status_changed_at: 1.7e12,
+        last_activity_at: 1.7e12,
+      }),
       makeJob({ id: "gaps", status: "ongoing", created_at: 1_700_000_000, status_changed_at: 0, last_activity_at: 0 }),
       makeJob({ id: "bare", status: "ongoing", created_at: 0, status_changed_at: 0, last_activity_at: 0 }),
     ]);
@@ -137,7 +159,12 @@ describe("demo store upgrade from an older saved board", () => {
 
     const byId = Object.fromEntries((await demoApi.getJobs()).map((job) => [job.id, job]));
 
-    expect(byId.ms).toMatchObject({ created_at: 1.7e9, updated_at: 1.7e9 + 5, status_changed_at: 1.7e9, last_activity_at: 1.7e9 });
+    expect(byId.ms).toMatchObject({
+      created_at: 1.7e9,
+      updated_at: 1.7e9 + 5,
+      status_changed_at: 1.7e9,
+      last_activity_at: 1.7e9,
+    });
     expect(byId.gaps).toMatchObject({ status_changed_at: 1_700_000_000, last_activity_at: NOW_SECONDS });
     expect(byId.bare).toMatchObject({ status_changed_at: NOW_SECONDS, last_activity_at: NOW_SECONDS });
   });
@@ -147,7 +174,13 @@ describe("demo store upgrade from an older saved board", () => {
     const rejectedSeed = seeds.find((job) => job.automatic_rejection_reason);
     const waitingSeed = seeds.find((job) => job.status === "waiting" && job.application_sent_date);
     seedOldBoard([
-      makeJob({ id: rejectedSeed.id, status: "rejected", last_activity_at: 0, status_changed_at: 0, automatic_rejection_reason: "" }),
+      makeJob({
+        id: rejectedSeed.id,
+        status: "rejected",
+        last_activity_at: 0,
+        status_changed_at: 0,
+        automatic_rejection_reason: "",
+      }),
       makeJob({ id: waitingSeed.id, status: "waiting", is_referral: false, application_sent_date: "" }),
     ]);
     const { demoApi } = await loadStore();
@@ -163,9 +196,7 @@ describe("demo store upgrade from an older saved board", () => {
 
   it("does not overwrite an application date or referral process with the seeded date", async () => {
     const waitingSeed = initialJobs.find((job) => job.status === "waiting" && job.application_sent_date);
-    seedOldBoard([
-      makeJob({ id: waitingSeed.id, status: "waiting", application_sent_date: "2020-05-05" }),
-    ]);
+    seedOldBoard([makeJob({ id: waitingSeed.id, status: "waiting", application_sent_date: "2020-05-05" })]);
     const { demoApi } = await loadStore();
 
     expect((await demoApi.getJob(waitingSeed.id)).application_sent_date).toBe("2020-05-05");
@@ -180,12 +211,20 @@ describe("demo store upgrade from an older saved board", () => {
     seedOldBoard([withoutList, other]);
     const { demoApi } = await loadStore();
 
-    expect((await demoApi.getJob(seeded.id)).technologies.map((item) => item.id)).toEqual(seeded.technologies.map((item) => item.id));
+    expect((await demoApi.getJob(seeded.id)).technologies.map((item) => item.id)).toEqual(
+      seeded.technologies.map((item) => item.id),
+    );
     expect((await demoApi.getJob("job-1")).technologies).toEqual([]);
   });
 
   it("adds the catalog technologies introduced since the saved version once", async () => {
-    seedOldBoard([makeJob()], JSON.stringify([{ id: "tech-aws", name: "AWS" }, { id: "tech-mine", name: "Mine" }]));
+    seedOldBoard(
+      [makeJob()],
+      JSON.stringify([
+        { id: "tech-aws", name: "AWS" },
+        { id: "tech-mine", name: "Mine" },
+      ]),
+    );
     const { demoApi } = await loadStore();
 
     const ids = (await demoApi.getTechnologies()).map((item) => item.id);
@@ -211,7 +250,9 @@ describe("demo store upgrade from an older saved board", () => {
     seedOldBoard([makeJob()]);
     const { demoApi } = await loadStore();
 
-    expect((await demoApi.getTechnologies()).map((item) => item.name)).toEqual(initialTechnologies.map((item) => item.name));
+    expect((await demoApi.getTechnologies()).map((item) => item.name)).toEqual(
+      initialTechnologies.map((item) => item.name),
+    );
     expect(readStored(KEYS.technologies)).toHaveLength(initialTechnologies.length);
   });
 });
@@ -220,11 +261,13 @@ describe("demo store waiting processes without activity", () => {
   const THIRTY_DAYS = 30 * DAY;
 
   it("rejects waiting processes idle for 30 days when the board loads and saves the change", async () => {
-    seedSettledStorage({ jobs: [
-      makeJob({ id: "idle", last_activity_at: NOW_SECONDS - THIRTY_DAYS }),
-      makeJob({ id: "recent", last_activity_at: NOW_SECONDS - THIRTY_DAYS + 1, order_index: 1 }),
-      makeJob({ id: "ongoing", status: "ongoing", last_activity_at: 1, order_index: 2 }),
-    ] });
+    seedSettledStorage({
+      jobs: [
+        makeJob({ id: "idle", last_activity_at: NOW_SECONDS - THIRTY_DAYS }),
+        makeJob({ id: "recent", last_activity_at: NOW_SECONDS - THIRTY_DAYS + 1, order_index: 1 }),
+        makeJob({ id: "ongoing", status: "ongoing", last_activity_at: 1, order_index: 2 }),
+      ],
+    });
     const { demoApi } = await loadStore();
 
     const byId = Object.fromEntries((await demoApi.getJobs()).map((job) => [job.id, job]));
@@ -277,25 +320,41 @@ describe("demo store sample meeting dates", () => {
   }
 
   /** Returns the saved stage with the given ID. */
-  const savedStage = (id) => readStored(KEYS.jobs).flatMap((job) => job.stages).find((stage) => stage.id === id);
+  const savedStage = (id) =>
+    readStored(KEYS.jobs)
+      .flatMap((job) => job.stages)
+      .find((stage) => stage.id === id);
 
   /** Counts the days from today to a saved meeting date. */
   const daysFromToday = (date) => Math.round((new Date(`${date}T12:00:00`).getTime() - NOW.getTime()) / (DAY * 1000));
 
   it("puts the first sample's second stage on today and spreads the others around it", async () => {
     seedStaleSchedule([
-      makeJob({ id: "demo-1", status: "ongoing", stages: [
-        makeStage("demo-1-stage-1", { status: "completed", meeting_date: "2020-01-01" }),
-        makeStage("demo-1-stage-2", { status: "current", meeting_date: "2020-01-02", meeting_time: "14:30–15:15" }),
-        makeStage("demo-1-stage-3", { status: "pending", meeting_date: "2020-01-03" }),
-        makeStage("demo-1-stage-4", { status: "pending" }),
-      ] }),
-      makeJob({ id: "demo-2", status: "rejected", order_index: 1, stages: [makeStage("demo-2-stage-1", { status: "pending", meeting_date: "2020-01-04" })] }),
+      makeJob({
+        id: "demo-1",
+        status: "ongoing",
+        stages: [
+          makeStage("demo-1-stage-1", { status: "completed", meeting_date: "2020-01-01" }),
+          makeStage("demo-1-stage-2", { status: "current", meeting_date: "2020-01-02", meeting_time: "14:30–15:15" }),
+          makeStage("demo-1-stage-3", { status: "pending", meeting_date: "2020-01-03" }),
+          makeStage("demo-1-stage-4", { status: "pending" }),
+        ],
+      }),
+      makeJob({
+        id: "demo-2",
+        status: "rejected",
+        order_index: 1,
+        stages: [makeStage("demo-2-stage-1", { status: "pending", meeting_date: "2020-01-04" })],
+      }),
       makeJob({ id: "private", order_index: 2, stages: [makeStage("private-stage", { meeting_date: "2020-01-05" })] }),
     ]);
     await loadStore();
 
-    expect(savedStage("demo-1-stage-2")).toMatchObject({ meeting_date: TODAY, meeting_time: "14:30–15:15", scheduled_at: new Date(`${TODAY}T14:30:00`).getTime() });
+    expect(savedStage("demo-1-stage-2")).toMatchObject({
+      meeting_date: TODAY,
+      meeting_time: "14:30–15:15",
+      scheduled_at: new Date(`${TODAY}T14:30:00`).getTime(),
+    });
     expect(daysFromToday(savedStage("demo-1-stage-1").meeting_date)).toBeLessThanOrEqual(-1);
     expect(daysFromToday(savedStage("demo-1-stage-1").meeting_date)).toBeGreaterThanOrEqual(-30);
     expect(daysFromToday(savedStage("demo-1-stage-3").meeting_date)).toBeGreaterThanOrEqual(1);
@@ -307,8 +366,16 @@ describe("demo store sample meeting dates", () => {
   });
 
   it.each([
-    ["the current stage", [makeStage("demo-5-a"), makeStage("demo-5-b", { status: "current", meeting_date: "2020-01-02" })], "demo-5-b"],
-    ["the first stage with a meeting", [makeStage("demo-5-a"), makeStage("demo-5-b", { meeting_date: "2020-01-02" })], "demo-5-b"],
+    [
+      "the current stage",
+      [makeStage("demo-5-a"), makeStage("demo-5-b", { status: "current", meeting_date: "2020-01-02" })],
+      "demo-5-b",
+    ],
+    [
+      "the first stage with a meeting",
+      [makeStage("demo-5-a"), makeStage("demo-5-b", { meeting_date: "2020-01-02" })],
+      "demo-5-b",
+    ],
     ["the first stage", [makeStage("demo-5-a"), makeStage("demo-5-b")], "demo-5-a"],
   ])("falls back to %s for today's meeting when the first sample is missing", async (_label, stages, expectedId) => {
     seedStaleSchedule([makeJob({ id: "demo-5", status: "ongoing", stages })]);
@@ -334,8 +401,16 @@ describe("demo store search period seeding", () => {
 
     const jobs = await demoApi.getJobs();
 
-    expect(jobs.filter((job) => job.id.startsWith("demo-period-june-2021-")).every((job) => job.search_period_id === "demo-period-june-2021")).toBe(true);
-    expect(jobs.filter((job) => !job.id.startsWith("demo-period-june-2021-")).every((job) => job.search_period_id === "demo-period-current")).toBe(true);
+    expect(
+      jobs
+        .filter((job) => job.id.startsWith("demo-period-june-2021-"))
+        .every((job) => job.search_period_id === "demo-period-june-2021"),
+    ).toBe(true);
+    expect(
+      jobs
+        .filter((job) => !job.id.startsWith("demo-period-june-2021-"))
+        .every((job) => job.search_period_id === "demo-period-current"),
+    ).toBe(true);
   });
 
   it("restores the sample periods and rebuilds the 2021 history after an older version", async () => {
@@ -409,28 +484,60 @@ describe("demo store keeps process dates inside their search period", () => {
   const noon = (day) => Math.floor(new Date(`${day}T12:00:00`).getTime() / 1000);
 
   it("moves application and status dates that fall outside the period back inside it", async () => {
-    seedSettledStorage({ periods: [period], jobs: [
-      makeJob({ id: "early", search_period_id: "p1", application_sent_date: "2026-12-25", status_changed_at: noon("2027-01-10") }),
-      makeJob({ id: "late", search_period_id: "p1", application_sent_date: "2027-02-10", status_changed_at: noon("2027-03-01") }),
-      makeJob({ id: "malformed", search_period_id: "p1", application_sent_date: "soon", status_changed_at: noon("2026-12-01") }),
-      makeJob({ id: "untouched", search_period_id: "p1", application_sent_date: "2027-01-15", status_changed_at: noon("2027-01-20") }),
-    ] });
+    seedSettledStorage({
+      periods: [period],
+      jobs: [
+        makeJob({
+          id: "early",
+          search_period_id: "p1",
+          application_sent_date: "2026-12-25",
+          status_changed_at: noon("2027-01-10"),
+        }),
+        makeJob({
+          id: "late",
+          search_period_id: "p1",
+          application_sent_date: "2027-02-10",
+          status_changed_at: noon("2027-03-01"),
+        }),
+        makeJob({
+          id: "malformed",
+          search_period_id: "p1",
+          application_sent_date: "soon",
+          status_changed_at: noon("2026-12-01"),
+        }),
+        makeJob({
+          id: "untouched",
+          search_period_id: "p1",
+          application_sent_date: "2027-01-15",
+          status_changed_at: noon("2027-01-20"),
+        }),
+      ],
+    });
     const { demoApi } = await loadStore();
 
     const byId = Object.fromEntries((await demoApi.getJobs()).map((job) => [job.id, job]));
 
     expect(byId.early.application_sent_date).toBe("2027-01-01");
     expect(byId.late).toMatchObject({ application_sent_date: "2027-01-31", status_changed_at: noon("2027-01-31") });
-    expect(byId.malformed).toMatchObject({ application_sent_date: "2027-01-01", status_changed_at: noon("2027-01-01") });
-    expect(byId.untouched).toMatchObject({ application_sent_date: "2027-01-15", status_changed_at: noon("2027-01-20") });
+    expect(byId.malformed).toMatchObject({
+      application_sent_date: "2027-01-01",
+      status_changed_at: noon("2027-01-01"),
+    });
+    expect(byId.untouched).toMatchObject({
+      application_sent_date: "2027-01-15",
+      status_changed_at: noon("2027-01-20"),
+    });
     expect(readStored(KEYS.jobs).find((job) => job.id === "late").application_sent_date).toBe("2027-01-31");
   });
 
   it("treats a missing status date as the period start and leaves processes of unknown periods alone", async () => {
-    seedSettledStorage({ periods: [period], jobs: [
-      makeJob({ id: "no-status-date", search_period_id: "p1", status_changed_at: 0 }),
-      makeJob({ id: "orphan", search_period_id: "gone", application_sent_date: "1999-01-01", status_changed_at: 5 }),
-    ] });
+    seedSettledStorage({
+      periods: [period],
+      jobs: [
+        makeJob({ id: "no-status-date", search_period_id: "p1", status_changed_at: 0 }),
+        makeJob({ id: "orphan", search_period_id: "gone", application_sent_date: "1999-01-01", status_changed_at: 5 }),
+      ],
+    });
     const { demoApi } = await loadStore();
 
     const byId = Object.fromEntries((await demoApi.getJobs()).map((job) => [job.id, job]));
@@ -440,19 +547,30 @@ describe("demo store keeps process dates inside their search period", () => {
   });
 
   it("allows an ongoing period to accept any later date", async () => {
-    seedSettledStorage({ periods: [{ ...period, id: "open", end_date: "" }], jobs: [
-      makeJob({ search_period_id: "open", application_sent_date: "2030-01-01", status_changed_at: noon("2030-01-01") }),
-    ] });
+    seedSettledStorage({
+      periods: [{ ...period, id: "open", end_date: "" }],
+      jobs: [
+        makeJob({
+          search_period_id: "open",
+          application_sent_date: "2030-01-01",
+          status_changed_at: noon("2030-01-01"),
+        }),
+      ],
+    });
     const { demoApi } = await loadStore();
 
     expect((await demoApi.getJob("job-1")).application_sent_date).toBe("2030-01-01");
   });
 
   it("keeps the current sample period starting one month before today and still open", async () => {
-    seedSettledStorage({ periods: [{ id: "demo-period-current", name: "Current", start_date: "2001-01-01", end_date: "2001-12-31" }] });
+    seedSettledStorage({
+      periods: [{ id: "demo-period-current", name: "Current", start_date: "2001-01-01", end_date: "2001-12-31" }],
+    });
     const { demoApi } = await loadStore();
 
-    expect(await demoApi.getSearchPeriods()).toEqual([expect.objectContaining({ start_date: "2027-02-15", end_date: "" })]);
+    expect(await demoApi.getSearchPeriods()).toEqual([
+      expect.objectContaining({ start_date: "2027-02-15", end_date: "" }),
+    ]);
   });
 });
 

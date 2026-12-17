@@ -7,7 +7,14 @@ vi.mock("../../public/js/api.js", () => ({ api }));
 
 import { setLanguage } from "../../public/js/i18n.js";
 import {
-  browserTimeZone, formatTimeOfDay, lastRunText, mountBackupSchedule, nextRunText, readinessNote, scheduleSummary, weekdayName,
+  browserTimeZone,
+  formatTimeOfDay,
+  lastRunText,
+  mountBackupSchedule,
+  nextRunText,
+  readinessNote,
+  scheduleSummary,
+  weekdayName,
 } from "../../public/js/components/backupSchedule.js";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -24,13 +31,24 @@ function container() {
  * @param {string} frequency
  */
 function choose(element, frequency) {
-  element.querySelectorAll("input[name=backup-frequency]").forEach((radio) => { /** @type {HTMLInputElement} */ (radio).checked = /** @type {HTMLInputElement} */ (radio).value === frequency; });
+  element.querySelectorAll("input[name=backup-frequency]").forEach((radio) => {
+    /** @type {HTMLInputElement} */ (radio).checked = /** @type {HTMLInputElement} */ (radio).value === frequency;
+  });
   element.querySelector("#backup-schedule-form").dispatchEvent(new Event("change"));
 }
 
 /** @param {Record<string, unknown>} [overrides] */
 function saved(overrides = {}) {
-  return { frequency: "weekly", weekday: 1, time: "09:00", time_zone: browserTimeZone(), next_run_at: "2026-11-16T08:00:00Z", last_run_at: null, last_run_result: "", ...overrides };
+  return {
+    frequency: "weekly",
+    weekday: 1,
+    time: "09:00",
+    time_zone: browserTimeZone(),
+    next_run_at: "2026-11-16T08:00:00Z",
+    last_run_at: null,
+    last_run_result: "",
+    ...overrides,
+  };
 }
 
 describe("backup schedule wording", () => {
@@ -52,14 +70,29 @@ describe("backup schedule wording", () => {
   it("describes a schedule in a plain sentence without cron syntax", () => {
     const zone = browserTimeZone();
     expect(scheduleSummary(/** @type {Schedule} */ ({ frequency: "off" }))).toBe("Automatic backups are off.");
-    expect(scheduleSummary(/** @type {Schedule} */ ({ frequency: "daily", time: "18:30", time_zone: zone }))).toBe(`Backs up every day at ${formatTimeOfDay("18:30")}.`);
-    expect(scheduleSummary({ frequency: "weekly", weekday: 1, time: "09:00", time_zone: zone })).toBe(`Backs up every Monday at ${formatTimeOfDay("09:00")}.`);
-    expect(scheduleSummary({ frequency: "weekly", weekday: 1, time: "09:00", time_zone: "Asia/Tokyo" }, "Europe/Madrid")).toContain("Times are in Asia/Tokyo.");
-    expect(scheduleSummary({ frequency: "weekly", weekday: 1, time: "09:00" }, "Europe/Madrid")).not.toContain("Times are in");
+    expect(scheduleSummary(/** @type {Schedule} */ ({ frequency: "daily", time: "18:30", time_zone: zone }))).toBe(
+      `Backs up every day at ${formatTimeOfDay("18:30")}.`,
+    );
+    expect(scheduleSummary({ frequency: "weekly", weekday: 1, time: "09:00", time_zone: zone })).toBe(
+      `Backs up every Monday at ${formatTimeOfDay("09:00")}.`,
+    );
+    expect(
+      scheduleSummary({ frequency: "weekly", weekday: 1, time: "09:00", time_zone: "Asia/Tokyo" }, "Europe/Madrid"),
+    ).toContain("Times are in Asia/Tokyo.");
+    expect(scheduleSummary({ frequency: "weekly", weekday: 1, time: "09:00" }, "Europe/Madrid")).not.toContain(
+      "Times are in",
+    );
     setLanguage("es", { persist: false });
-    expect(scheduleSummary({ frequency: "weekly", weekday: 1, time: "09:00", time_zone: zone })).toBe("Hace una copia cada lunes a las 9:00.");
-    expect(scheduleSummary(/** @type {Schedule} */ ({ frequency: "daily", time: "01:30", time_zone: zone }))).toBe("Hace una copia cada día a la 1:30.");
-    for (const text of [scheduleSummary(/** @type {Schedule} */ ({ frequency: "daily", time: "00:00" })), scheduleSummary(/** @type {Schedule} */ ({ frequency: "off" }))]) {
+    expect(scheduleSummary({ frequency: "weekly", weekday: 1, time: "09:00", time_zone: zone })).toBe(
+      "Hace una copia cada lunes a las 9:00.",
+    );
+    expect(scheduleSummary(/** @type {Schedule} */ ({ frequency: "daily", time: "01:30", time_zone: zone }))).toBe(
+      "Hace una copia cada día a la 1:30.",
+    );
+    for (const text of [
+      scheduleSummary(/** @type {Schedule} */ ({ frequency: "daily", time: "00:00" })),
+      scheduleSummary(/** @type {Schedule} */ ({ frequency: "off" })),
+    ]) {
       expect(text).not.toMatch(/\*/);
     }
   });
@@ -70,14 +103,27 @@ describe("backup schedule wording", () => {
     expect(nextRunText(saved({ time_zone: "Not/AZone" }))).toMatch(/^Next backup: /);
     expect(lastRunText(saved({ frequency: "off" }))).toEqual({ text: "", problem: false });
     expect(lastRunText(saved())).toEqual({ text: "No automatic backup has run yet.", problem: false });
-    expect(lastRunText(saved({ last_run_at: "2026-11-16T08:00:00Z", last_run_result: "" })).text).toBe("No automatic backup has run yet.");
-    expect(lastRunText(saved({ last_run_at: "2026-11-16T08:00:00Z", last_run_result: "ok" }))).toMatchObject({ problem: false, text: expect.stringMatching(/^Last automatic backup: .*completed\.$/) });
-    const expired = lastRunText(saved({ last_run_at: "2026-11-16T08:00:00Z", last_run_result: "google_access_expired" }));
+    expect(lastRunText(saved({ last_run_at: "2026-11-16T08:00:00Z", last_run_result: "" })).text).toBe(
+      "No automatic backup has run yet.",
+    );
+    expect(lastRunText(saved({ last_run_at: "2026-11-16T08:00:00Z", last_run_result: "ok" }))).toMatchObject({
+      problem: false,
+      text: expect.stringMatching(/^Last automatic backup: .*completed\.$/),
+    });
+    const expired = lastRunText(
+      saved({ last_run_at: "2026-11-16T08:00:00Z", last_run_result: "google_access_expired" }),
+    );
     expect(expired.problem).toBe(true);
     expect(expired.text).toContain("Sign out and sign in again");
-    expect(lastRunText(saved({ last_run_at: "2026-11-16T08:00:00Z", last_run_result: "drive_not_connected" })).text).toContain("is not connected");
-    expect(lastRunText(saved({ last_run_at: "2026-11-16T08:00:00Z", last_run_result: "drive_not_configured" })).text).toContain("not set up");
-    expect(lastRunText(saved({ last_run_at: "2026-11-16T08:00:00Z", last_run_result: "something_new" })).text).toContain("server log");
+    expect(
+      lastRunText(saved({ last_run_at: "2026-11-16T08:00:00Z", last_run_result: "drive_not_connected" })).text,
+    ).toContain("is not connected");
+    expect(
+      lastRunText(saved({ last_run_at: "2026-11-16T08:00:00Z", last_run_result: "drive_not_configured" })).text,
+    ).toContain("not set up");
+    expect(
+      lastRunText(saved({ last_run_at: "2026-11-16T08:00:00Z", last_run_result: "something_new" })).text,
+    ).toContain("server log");
   });
 
   it("explains when Drive is not ready", () => {
@@ -90,7 +136,9 @@ describe("backup schedule wording", () => {
   it("falls back to UTC when the browser reports no time zone", () => {
     const spy = vi.spyOn(Intl, "DateTimeFormat").mockImplementation(() => ({ resolvedOptions: () => ({}) }));
     expect(browserTimeZone()).toBe("UTC");
-    spy.mockImplementation(() => { throw new Error("no Intl"); });
+    spy.mockImplementation(() => {
+      throw new Error("no Intl");
+    });
     expect(browserTimeZone()).toBe("UTC");
     spy.mockRestore();
   });
@@ -113,13 +161,17 @@ describe("backup schedule control", () => {
   });
 
   it("loads the saved schedule and shows only the fields it needs", async () => {
-    api.getBackupSchedule.mockResolvedValue(saved({ last_run_at: "2026-11-09T08:00:00Z", last_run_result: "google_access_expired" }));
+    api.getBackupSchedule.mockResolvedValue(
+      saved({ last_run_at: "2026-11-09T08:00:00Z", last_run_result: "google_access_expired" }),
+    );
     const element = container();
     await mountBackupSchedule(element, { driveStatus: { configured: true, connected: false } });
     expect(/** @type {HTMLInputElement} */ (element.querySelector("input[value=weekly]")).checked).toBe(true);
     expect(/** @type {HTMLElement} */ (element.querySelector("#backup-schedule-weekday-field")).hidden).toBe(false);
     expect(/** @type {HTMLSelectElement} */ (element.querySelector("#backup-schedule-weekday")).value).toBe("1");
-    expect([...element.querySelectorAll("#backup-schedule-weekday option")].map((option) => option.textContent)).toEqual(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]);
+    expect(
+      [...element.querySelectorAll("#backup-schedule-weekday option")].map((option) => option.textContent),
+    ).toEqual(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]);
     expect(element.querySelector("#backup-schedule-summary").textContent).toContain("every Monday");
     expect(element.querySelector("#backup-schedule-next").textContent).toContain("Next backup:");
     expect(element.querySelector("#backup-schedule-last").classList.contains("account-error")).toBe(true);
@@ -151,7 +203,12 @@ describe("backup schedule control", () => {
     /** @type {HTMLInputElement} */ (element.querySelector("#backup-schedule-time")).value = "18:45";
     element.querySelector("#backup-schedule-form").dispatchEvent(new Event("submit", { cancelable: true }));
     await flush();
-    expect(api.saveBackupSchedule).toHaveBeenCalledWith({ frequency: "weekly", weekday: 3, time: "18:45", time_zone: browserTimeZone() });
+    expect(api.saveBackupSchedule).toHaveBeenCalledWith({
+      frequency: "weekly",
+      weekday: 3,
+      time: "18:45",
+      time_zone: browserTimeZone(),
+    });
     expect(element.querySelector("#backup-schedule-status").textContent).toBe("Schedule saved.");
     expect(element.querySelector("#backup-schedule-summary").textContent).toContain("every Wednesday");
   });
@@ -171,7 +228,12 @@ describe("backup schedule control", () => {
   it("shows a save failure and ignores a second submit while saving", async () => {
     api.getBackupSchedule.mockResolvedValue(saved());
     let reject;
-    api.saveBackupSchedule.mockImplementation(() => new Promise((_resolve, fail) => { reject = fail; }));
+    api.saveBackupSchedule.mockImplementation(
+      () =>
+        new Promise((_resolve, fail) => {
+          reject = fail;
+        }),
+    );
     const element = container();
     await mountBackupSchedule(element);
     const form = element.querySelector("#backup-schedule-form");
@@ -210,7 +272,12 @@ describe("backup schedule control", () => {
 
   it("does not render after the dialog closes while loading", async () => {
     let resolve;
-    api.getBackupSchedule.mockImplementation(() => new Promise((done) => { resolve = done; }));
+    api.getBackupSchedule.mockImplementation(
+      () =>
+        new Promise((done) => {
+          resolve = done;
+        }),
+    );
     const element = container();
     const mounted = mountBackupSchedule(element);
     document.body.innerHTML = "";

@@ -6,7 +6,15 @@
  */
 
 import { t } from "../i18n.js";
-import { arrangementLabel, companyText, employmentTypeLabel, stageName, stageTitleLabel, stageTypeLabel, statusLabel } from "./labels.js";
+import {
+  arrangementLabel,
+  companyText,
+  employmentTypeLabel,
+  stageName,
+  stageTitleLabel,
+  stageTypeLabel,
+  statusLabel,
+} from "./labels.js";
 import { markdownToText } from "./markdownText.js";
 import { buildWorkbook, columnName, dateSerial, sheetName } from "./xlsx.js";
 
@@ -40,7 +48,9 @@ function yesNo(value) {
 /** Returns the translated name of a job's current stage. */
 function currentStage(job) {
   if (!job.current_stage_title) return "";
-  return job.current_stage_title_is_type ? stageTypeLabel(job.current_stage_title) : stageTitleLabel(job.current_stage_title);
+  return job.current_stage_title_is_type
+    ? stageTypeLabel(job.current_stage_title)
+    : stageTitleLabel(job.current_stage_title);
 }
 
 /**
@@ -63,40 +73,54 @@ const column = (key, kind, width, value) => ({ key, kind, width, value });
 // Each group spans its columns in order; together they cover columns A to Z.
 /** @type {[string, SheetColumn[]][]} */
 const BOARD_GROUPS = [
-  ["workbook.group.job", [
-    column("workbook.company", "text", 24, (job) => companyText(job.company_name)),
-    column("workbook.role", "text", 28, (job) => job.position_title),
-    column("workbook.description", "wrap", 70, (job) => markdownToText(job.company_overview)),
-    column("workbook.employmentType", "text", 18, (job) => employmentTypeLabel(job.employment_type)),
-    column("workbook.workArrangement", "text", 16, (job) => arrangementLabel(job.work_arrangement)),
-    column("workbook.salaryMin", "number", 16, (job) => job.salary_min),
-    column("workbook.salaryMax", "number", 16, (job) => job.salary_max),
-    column("workbook.currency", "text", 10, (job) => job.salary_currency),
-    column("workbook.expectedSalary", "wrap", 22, (job) => job.expected_salary),
-    column("workbook.technologies", "wrap", 28, (job) => (job.technologies || []).map((technology) => technology.name).join("; ")),
-    column("workbook.jobPostLink", "text", 40, (job) => job.job_post_url),
-  ]],
-  ["workbook.group.process", [
-    column("workbook.status", "text", 12, (job) => statusLabel(job.status)),
-    column("workbook.currentStage", "text", 24, currentStage),
-    column("workbook.searchPeriod", "text", 20, (job, periods) => periods.get(job.search_period_id)),
-    column("workbook.createdDate", "date", 12, (job) => timestampSerial(job.created_at)),
-    column("workbook.statusChangedDate", "date", 14, (job) => timestampSerial(job.status_changed_at)),
-    column("workbook.updatedDate", "date", 14, (job) => timestampSerial(job.updated_at)),
-  ]],
-  ["workbook.group.application", [
-    column("workbook.cvVersion", "number", 10, (job) => job.selected_cv_version?.version_number),
-    column("workbook.cvFile", "text", 24, (job) => job.selected_cv_version?.original_name),
-    column("workbook.cvSentDate", "date", 14, (job) => calendarSerial(job.application_sent_date)),
-    column("workbook.applicationLink", "text", 40, (job) => job.application_url),
-    column("workbook.referral", "text", 12, (job) => yesNo(job.is_referral)),
-  ]],
-  ["workbook.group.recruiter", [
-    column("workbook.recruiterName", "text", 22, (job) => job.recruiter_name),
-    column("workbook.recruiterAgency", "text", 22, (job) => job.recruiter_agency),
-    column("workbook.recruiterContact", "wrap", 28, (job) => job.recruiter_contact),
-    column("workbook.recruiterContactDate", "date", 14, (job) => calendarSerial(job.recruiter_first_contact_date)),
-  ]],
+  [
+    "workbook.group.job",
+    [
+      column("workbook.company", "text", 24, (job) => companyText(job.company_name)),
+      column("workbook.role", "text", 28, (job) => job.position_title),
+      column("workbook.description", "wrap", 70, (job) => markdownToText(job.company_overview)),
+      column("workbook.employmentType", "text", 18, (job) => employmentTypeLabel(job.employment_type)),
+      column("workbook.workArrangement", "text", 16, (job) => arrangementLabel(job.work_arrangement)),
+      column("workbook.salaryMin", "number", 16, (job) => job.salary_min),
+      column("workbook.salaryMax", "number", 16, (job) => job.salary_max),
+      column("workbook.currency", "text", 10, (job) => job.salary_currency),
+      column("workbook.expectedSalary", "wrap", 22, (job) => job.expected_salary),
+      column("workbook.technologies", "wrap", 28, (job) =>
+        (job.technologies || []).map((technology) => technology.name).join("; "),
+      ),
+      column("workbook.jobPostLink", "text", 40, (job) => job.job_post_url),
+    ],
+  ],
+  [
+    "workbook.group.process",
+    [
+      column("workbook.status", "text", 12, (job) => statusLabel(job.status)),
+      column("workbook.currentStage", "text", 24, currentStage),
+      column("workbook.searchPeriod", "text", 20, (job, periods) => periods.get(job.search_period_id)),
+      column("workbook.createdDate", "date", 12, (job) => timestampSerial(job.created_at)),
+      column("workbook.statusChangedDate", "date", 14, (job) => timestampSerial(job.status_changed_at)),
+      column("workbook.updatedDate", "date", 14, (job) => timestampSerial(job.updated_at)),
+    ],
+  ],
+  [
+    "workbook.group.application",
+    [
+      column("workbook.cvVersion", "number", 10, (job) => job.selected_cv_version?.version_number),
+      column("workbook.cvFile", "text", 24, (job) => job.selected_cv_version?.original_name),
+      column("workbook.cvSentDate", "date", 14, (job) => calendarSerial(job.application_sent_date)),
+      column("workbook.applicationLink", "text", 40, (job) => job.application_url),
+      column("workbook.referral", "text", 12, (job) => yesNo(job.is_referral)),
+    ],
+  ],
+  [
+    "workbook.group.recruiter",
+    [
+      column("workbook.recruiterName", "text", 22, (job) => job.recruiter_name),
+      column("workbook.recruiterAgency", "text", 22, (job) => job.recruiter_agency),
+      column("workbook.recruiterContact", "wrap", 28, (job) => job.recruiter_contact),
+      column("workbook.recruiterContactDate", "date", 14, (job) => calendarSerial(job.recruiter_first_contact_date)),
+    ],
+  ],
 ];
 
 /**
@@ -134,7 +158,10 @@ function groupHeaders() {
   const merges = [];
   BOARD_GROUPS.forEach(([key, columns], index) => {
     const start = cells.length;
-    cells.push({ kind: "group", value: `${index + 1} ${t(key)}` }, ...columns.slice(1).map(() => ({ kind: "group", value: "" })));
+    cells.push(
+      { kind: "group", value: `${index + 1} ${t(key)}` },
+      ...columns.slice(1).map(() => ({ kind: "group", value: "" })),
+    );
     merges.push(`${columnName(start)}1:${columnName(cells.length - 1)}1`);
   });
   return { cells, merges };
@@ -147,7 +174,9 @@ function groupHeaders() {
  * @returns {string[]} The headers.
  */
 export function boardColumnTitles() {
-  const grouped = BOARD_GROUPS.flatMap(([, columns], group) => columns.map((item, index) => `${group + 1}.${index + 1} ${t(item.key)}`));
+  const grouped = BOARD_GROUPS.flatMap(([, columns], group) =>
+    columns.map((item, index) => `${group + 1}.${index + 1} ${t(item.key)}`),
+  );
   return [...grouped, t("workbook.processId")];
 }
 
@@ -188,8 +217,11 @@ function byOrder(left, right) {
 
 /** Lists every question as its job, stage, and question, in job, stage, then question order. */
 function questionEntries(jobs, stagesByJob) {
-  return jobs.flatMap((job) => [...(stagesByJob.get(job.id) || [])].sort(byOrder)
-    .flatMap((stage) => [...(stage.questions || [])].sort(byOrder).map((question) => ({ job, stage, question }))));
+  return jobs.flatMap((job) =>
+    [...(stagesByJob.get(job.id) || [])]
+      .sort(byOrder)
+      .flatMap((stage) => [...(stage.questions || [])].sort(byOrder).map((question) => ({ job, stage, question }))),
+  );
 }
 
 /**
@@ -200,7 +232,9 @@ function questionEntries(jobs, stagesByJob) {
  * @returns {import("./xlsx.js").WorksheetSpec} The sheet.
  */
 export function questionsSheet(jobs, stagesByJob) {
-  const rows = questionEntries(jobs, stagesByJob).map((entry) => QUESTION_COLUMNS.map(({ kind, value }) => ({ kind, value: value(entry) })));
+  const rows = questionEntries(jobs, stagesByJob).map((entry) =>
+    QUESTION_COLUMNS.map(({ kind, value }) => ({ kind, value: value(entry) })),
+  );
   return {
     name: sheetName(t("workbook.sheetQuestions")),
     columns: QUESTION_COLUMNS,

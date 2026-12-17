@@ -27,7 +27,11 @@ describe("themed confirmation dialog", () => {
   });
 
   it("resolves true when the primary action is confirmed", async () => {
-    const result = confirmAction({ title: "Clear schedule?", message: "The date will be removed.", confirmLabel: "Clear schedule" });
+    const result = confirmAction({
+      title: "Clear schedule?",
+      message: "The date will be removed.",
+      confirmLabel: "Clear schedule",
+    });
     /** @type {HTMLElement} */ (document.querySelector("dialog.app-confirm-dialog .btn-primary")).click();
     await expect(result).resolves.toBe(true);
   });
@@ -70,7 +74,9 @@ describe("themed confirmation dialog", () => {
   it("keeps the dialog open for clicks inside its bounds", async () => {
     const result = confirmAction({ title: "Delete?", message: "Remove this job?" });
     const dialog = /** @type {HTMLDialogElement} */ (document.querySelector("dialog.app-confirm-dialog"));
-    vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue(/** @type {DOMRect} */ (/** @type {unknown} */ ({ left: 10, right: 100, top: 20, bottom: 80 }))); // Partial rect: only the edges the click check reads.
+    vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue(
+      /** @type {DOMRect} */ (/** @type {unknown} */ ({ left: 10, right: 100, top: 20, bottom: 80 })),
+    ); // Partial rect: only the edges the click check reads.
     dialog.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 50, clientY: 50 }));
 
     expect(dialog.isConnected).toBe(true);
@@ -115,7 +121,7 @@ describe("themed confirmation dialog", () => {
     Object.defineProperty(document, "activeElement", { configurable: true, value: document });
     const result = confirmAction({ title: "Continue?", message: "Proceed without a focused opener." });
     if (descriptor) Object.defineProperty(document, "activeElement", descriptor);
-    else delete (/** @type {{ activeElement?: Element }} */ (document)).activeElement;
+    else delete (/** @type {{ activeElement?: Element }} */ (document).activeElement);
 
     /** @type {HTMLElement} */ (document.querySelector("dialog.app-confirm-dialog .btn-secondary")).click();
     await expect(result).resolves.toBe(false);

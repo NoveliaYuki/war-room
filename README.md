@@ -93,25 +93,25 @@ The production backend is built in a Go builder stage and runs as a non-root use
 
 Copy `.env.example` to `.env`. Compose uses these local settings:
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `APP_BIND_ADDRESS` | `127.0.0.1` | Host interface for published ports |
-| `FRONTEND_HOST_PORT` | `3000` | Web app host port |
-| `BACKEND_HOST_PORT` | `4040` | API host port |
-| `BACKEND_HOST` | `0.0.0.0` | API listen address inside its container |
-| `CORS_ALLOWED_ORIGINS` | localhost origins | Browser origins allowed by the API |
-| `LOGO_LOOKUP_ENABLED` | `false` | Allow remote company-favicon lookups |
-| `JOB_IMPORT_ENABLED` | `true` | Allow importing job postings from a link |
-| `BACKUP_SCHEDULER_ENABLED` | `true` | Run each account's automatic Drive backups on the schedule it chose; the isolated test backend sets `false` |
-| `LOG_LEVEL` | `info` | Backend log verbosity: `debug`, `info`, `warn`, or `error` |
-| `LOG_FORMAT` | `json` | Backend log format: `json` or `text` |
-| `LOG_MAX_SIZE`, `LOG_MAX_FILES` | `10m`, `5` | Docker log rotation for the app containers |
-| `AUTH_ALLOWED_EMAILS` | empty | Comma-separated Google accounts allowed to sign in |
-| `AUTH_TOKEN_ENCRYPTION_KEY` | empty | Encrypts stored Google tokens at rest |
-| `SESSION_COOKIE_SECURE` | `true` | Send the session cookie over HTTPS only |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_FRONTEND_URL` | see `.env.example` | Google OAuth client |
-| `GOOGLE_BACKUP_ENCRYPTION_KEY` | empty | Encrypts portable and Drive backups |
-| `GOOGLE_PICKER_API_KEY`, `GOOGLE_CLOUD_PROJECT_NUMBER` | empty | Optional Drive folder Picker settings |
+| Variable                                                                                 | Default            | Purpose                                                                                                     |
+| ---------------------------------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `APP_BIND_ADDRESS`                                                                       | `127.0.0.1`        | Host interface for published ports                                                                          |
+| `FRONTEND_HOST_PORT`                                                                     | `3000`             | Web app host port                                                                                           |
+| `BACKEND_HOST_PORT`                                                                      | `4040`             | API host port                                                                                               |
+| `BACKEND_HOST`                                                                           | `0.0.0.0`          | API listen address inside its container                                                                     |
+| `CORS_ALLOWED_ORIGINS`                                                                   | localhost origins  | Browser origins allowed by the API                                                                          |
+| `LOGO_LOOKUP_ENABLED`                                                                    | `false`            | Allow remote company-favicon lookups                                                                        |
+| `JOB_IMPORT_ENABLED`                                                                     | `true`             | Allow importing job postings from a link                                                                    |
+| `BACKUP_SCHEDULER_ENABLED`                                                               | `true`             | Run each account's automatic Drive backups on the schedule it chose; the isolated test backend sets `false` |
+| `LOG_LEVEL`                                                                              | `info`             | Backend log verbosity: `debug`, `info`, `warn`, or `error`                                                  |
+| `LOG_FORMAT`                                                                             | `json`             | Backend log format: `json` or `text`                                                                        |
+| `LOG_MAX_SIZE`, `LOG_MAX_FILES`                                                          | `10m`, `5`         | Docker log rotation for the app containers                                                                  |
+| `AUTH_ALLOWED_EMAILS`                                                                    | empty              | Comma-separated Google accounts allowed to sign in                                                          |
+| `AUTH_TOKEN_ENCRYPTION_KEY`                                                              | empty              | Encrypts stored Google tokens at rest                                                                       |
+| `SESSION_COOKIE_SECURE`                                                                  | `true`             | Send the session cookie over HTTPS only                                                                     |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_FRONTEND_URL` | see `.env.example` | Google OAuth client                                                                                         |
+| `GOOGLE_BACKUP_ENCRYPTION_KEY`                                                           | empty              | Encrypts portable and Drive backups                                                                         |
+| `GOOGLE_PICKER_API_KEY`, `GOOGLE_CLOUD_PROJECT_NUMBER`                                   | empty              | Optional Drive folder Picker settings                                                                       |
 
 Compose uses the bind address and host ports for published-port mappings. It passes backend and test settings into the appropriate containers. A fresh `warroom-data` volume starts with an empty database. The backend stores its SQLite database, generated backup, company logos, profile photos, CVs, and attachments in that local Docker volume. Workspace `data/` and `backend/data/` folders are ignored by Git and excluded from Docker build contexts; they are for local state only. Protect the volume and backups as private data.
 

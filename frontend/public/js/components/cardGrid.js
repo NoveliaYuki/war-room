@@ -14,7 +14,16 @@ import { escapeHtml, escapeAttr } from "../utils/sanitize.js";
 import { formatSalary } from "../utils/salary.js";
 import { confirmAction } from "../utils/confirmDialog.js";
 import { getLocale, t } from "../i18n.js";
-import { arrangementLabel, companyText, editableCompanyName, employmentTypeLabel, isUndisclosedCompany, stageTitleLabel, stageTypeLabel, statusLabel } from "../utils/labels.js";
+import {
+  arrangementLabel,
+  companyText,
+  editableCompanyName,
+  employmentTypeLabel,
+  isUndisclosedCompany,
+  stageTitleLabel,
+  stageTypeLabel,
+  statusLabel,
+} from "../utils/labels.js";
 
 const CARD_TECHNOLOGY_PREVIEW_LIMIT = 4;
 const EMPTY_STATUSES = new Set(["waiting", "ongoing", "accepted", "rejected"]);
@@ -34,9 +43,14 @@ export const formatSalaryShort = formatSalary;
 function getStageIndicator(job) {
   if (job.current_stage_title) {
     // The title is the stored stage type when the stage has no custom title.
-    const title = job.current_stage_title_is_type ? stageTypeLabel(job.current_stage_title) : stageTitleLabel(job.current_stage_title);
+    const title = job.current_stage_title_is_type
+      ? stageTypeLabel(job.current_stage_title)
+      : stageTitleLabel(job.current_stage_title);
     const text = t("card.currentStep", { index: job.current_stage_index, total: job.total_stages_count, title });
-    return { text, markup: `<span class="inline-icon-text">${icon("pin", 12)} <span class="card-stage-text">${escapeHtml(text)}</span></span>` };
+    return {
+      text,
+      markup: `<span class="inline-icon-text">${icon("pin", 12)} <span class="card-stage-text">${escapeHtml(text)}</span></span>`,
+    };
   }
   if (job.total_stages_count > 0) {
     const text = t("card.stageCount", { count: job.total_stages_count });
@@ -109,12 +123,16 @@ function renderCardTechnologyStack(job) {
   if (!technologies.length) return "";
   const visibleTechnologies = technologies.slice(0, CARD_TECHNOLOGY_PREVIEW_LIMIT);
   const remainingCount = technologies.length - visibleTechnologies.length;
-  const contents = `${visibleTechnologies.map((technology) => {
-    const alias = technology.aliases?.find((item) => item.trim() && item.trim().length < technology.name.length);
-    const label = alias || technology.name;
-    const title = alias ? ` title="${escapeAttr(technology.name)}"` : "";
-    return `<span class="card-technology-chip"${title}>${escapeHtml(label)}</span>`;
-  }).join("")}${remainingCount ? `<span class="card-technology-more" title="${escapeAttr(t("card.techMoreTitle"))}">${escapeHtml(t("card.techMore", { count: remainingCount }))}</span>` : ""}`;
+  const contents = `${visibleTechnologies
+    .map((technology) => {
+      const alias = technology.aliases?.find((item) => item.trim() && item.trim().length < technology.name.length);
+      const label = alias || technology.name;
+      const title = alias ? ` title="${escapeAttr(technology.name)}"` : "";
+      return `<span class="card-technology-chip"${title}>${escapeHtml(label)}</span>`;
+    })
+    .join(
+      "",
+    )}${remainingCount ? `<span class="card-technology-more" title="${escapeAttr(t("card.techMoreTitle"))}">${escapeHtml(t("card.techMore", { count: remainingCount }))}</span>` : ""}`;
   const previewLabel = remainingCount
     ? t("card.techPreviewLabel", { shown: visibleTechnologies.length, count: remainingCount })
     : t("card.techStackLabel", { count: technologies.length });
@@ -133,9 +151,17 @@ function formatCardDate(value) {
 function renderCardProcessDates(job) {
   const addedDate = formatCardDate(job.created_at);
   const cvSentDate = formatCardDate(job.application_sent_date);
-  const dates = addedDate && cvSentDate && addedDate === cvSentDate
-    ? [[t("card.dateAddedAndCvSent"), addedDate], [t("card.dateRecruiter"), formatCardDate(job.recruiter_first_contact_date)]]
-    : [[t("card.dateAdded"), addedDate], [t("card.dateCvSent"), cvSentDate], [t("card.dateRecruiter"), formatCardDate(job.recruiter_first_contact_date)]];
+  const dates =
+    addedDate && cvSentDate && addedDate === cvSentDate
+      ? [
+          [t("card.dateAddedAndCvSent"), addedDate],
+          [t("card.dateRecruiter"), formatCardDate(job.recruiter_first_contact_date)],
+        ]
+      : [
+          [t("card.dateAdded"), addedDate],
+          [t("card.dateCvSent"), cvSentDate],
+          [t("card.dateRecruiter"), formatCardDate(job.recruiter_first_contact_date)],
+        ];
   const availableDates = dates.filter(([, date]) => date);
   return `<div class="card-process-dates" aria-label="${escapeAttr(t("card.processDates"))}">${availableDates.map(([label, date]) => `<span><strong>${escapeHtml(label)}</strong> ${escapeHtml(date)}</span>`).join("")}</div>`;
 }
@@ -156,9 +182,10 @@ function createCardElement(job, sortMode) {
   const companyClass = isUndisclosedCompany(job.company_name) ? "is-unknown" : "";
   const processLabel = describeProcess(job);
   const salaryClass = job.salary_type === "unknown" ? "undisclosed" : "";
-  const dragHandle = sortMode === "manual"
-    ? `<button class="btn-card-drag" type="button" aria-label="${escapeAttr(t("card.reorder", { process: processLabel }))}" aria-keyshortcuts="ArrowUp ArrowDown" title="${escapeAttr(t("card.reorderHint"))}">${icon("gripLines", 15)}</button>`
-    : "";
+  const dragHandle =
+    sortMode === "manual"
+      ? `<button class="btn-card-drag" type="button" aria-label="${escapeAttr(t("card.reorder", { process: processLabel }))}" aria-keyshortcuts="ArrowUp ArrowDown" title="${escapeAttr(t("card.reorderHint"))}">${icon("gripLines", 15)}</button>`
+      : "";
   card.innerHTML = `<div class="card-content"><div class="card-header"><div class="card-avatar">${avatarHtml}</div><div class="card-title-group">
     <div class="card-company editable-card-company ${companyClass}" data-raw-value="${escapeAttr(editableCompanyName(job.company_name))}">${renderCardCompany(job.company_name)}</div>
     <h3 class="card-position editable-card-position" data-raw-value="${escapeAttr(job.position_title)}">${escapeHtml(job.position_title)}</h3>
@@ -228,15 +255,22 @@ function bindCardInlineEditors(card, job, onGlobalRefresh) {
     if (element) bindTextEditor(element, job, options, onGlobalRefresh);
   });
   const salary = card.querySelector(".editable-card-salary");
-  if (salary) makeInlineEditable(salary, {
-    placeholder: t("card.salaryRange"),
-    onSave: async (value) => {
-      await api.updateJob(job.id, parseSalaryInput(value));
-      onGlobalRefresh?.();
-    },
-  });
+  if (salary)
+    makeInlineEditable(salary, {
+      placeholder: t("card.salaryRange"),
+      onSave: async (value) => {
+        await api.updateJob(job.id, parseSalaryInput(value));
+        onGlobalRefresh?.();
+      },
+    });
   const keyword = card.querySelector(".editable-card-keyword");
-  if (keyword) bindTextEditor(keyword, job, { placeholder: t("card.roleHighlightsPlaceholder"), field: "keyword_note", maxLength: 100 }, onGlobalRefresh);
+  if (keyword)
+    bindTextEditor(
+      keyword,
+      job,
+      { placeholder: t("card.roleHighlightsPlaceholder"), field: "keyword_note", maxLength: 100 },
+      onGlobalRefresh,
+    );
   bindCardReferralToggle(card.querySelector(".editable-card-referral"), job, onGlobalRefresh);
 }
 
@@ -269,8 +303,9 @@ function bindCardReferralToggle(element, job, onGlobalRefresh) {
         window.showToast(t(nextValue ? "referral.marked" : "referral.unmarked"), "success", 1200);
       }
       await onGlobalRefresh?.();
-      const updatedButton = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".editable-card-referral"))]
-        .find((button) => button.dataset.id === String(job.id));
+      const updatedButton = [
+        .../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".editable-card-referral")),
+      ].find((button) => button.dataset.id === String(job.id));
       (updatedButton || /** @type {HTMLElement | null} */ (document.querySelector("#process-filter-trigger")))?.focus();
     } catch (error) {
       showToast(error.message, "error");
@@ -294,14 +329,17 @@ function bindCardDeletion(card, job, onGlobalRefresh) {
       if (!confirmed) return;
       const cardsBeforeDelete = [...(card.parentElement?.querySelectorAll(".process-card") || [])];
       const currentIndex = cardsBeforeDelete.indexOf(card);
-      const adjacentCardId = cardsBeforeDelete[currentIndex + 1]?.dataset.id
-        || cardsBeforeDelete[currentIndex - 1]?.dataset.id;
+      const adjacentCardId =
+        cardsBeforeDelete[currentIndex + 1]?.dataset.id || cardsBeforeDelete[currentIndex - 1]?.dataset.id;
       await api.deleteJob(job.id);
       await onGlobalRefresh?.();
-      const adjacentCard = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".process-card"))]
-        .find((item) => item.dataset.id === adjacentCardId);
-      const focusTarget = /** @type {HTMLElement | null | undefined} */ (adjacentCard?.querySelector(".btn-card-open-details")
-        || document.querySelector("#cards-grid .btn-create-first-process, #cards-grid .btn-reset-process-view"));
+      const adjacentCard = [
+        .../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".process-card")),
+      ].find((item) => item.dataset.id === adjacentCardId);
+      const focusTarget = /** @type {HTMLElement | null | undefined} */ (
+        adjacentCard?.querySelector(".btn-card-open-details") ||
+          document.querySelector("#cards-grid .btn-create-first-process, #cards-grid .btn-reset-process-view")
+      );
       focusTarget?.focus();
     } catch (error) {
       showToast(error.message, "error");
@@ -340,11 +378,15 @@ function bindCardNavigation(card, job, modalEl, backdropEl, onGlobalRefresh, isD
     }
     openDetails();
   });
-  card.addEventListener("dblclick", () => {
-    if (!cardClickTimer) return;
-    clearTimeout(cardClickTimer);
-    cardClickTimer = null;
-  }, true);
+  card.addEventListener(
+    "dblclick",
+    () => {
+      if (!cardClickTimer) return;
+      clearTimeout(cardClickTimer);
+      cardClickTimer = null;
+    },
+    true,
+  );
 }
 
 function renderEmptyState(containerEl, context) {
@@ -361,11 +403,13 @@ function renderEmptyState(containerEl, context) {
     <div class="empty-icon">${icon("briefcase", 36)}</div>
     <h3 style="margin-bottom: 8px;">${escapeHtml(copy.title)}</h3>
     <p style="color: var(--text-secondary); max-width: 400px; margin: 0 auto 16px;">${escapeHtml(copy.description)}</p>
-    ${hasCustomView
-      ? `<button class="btn-secondary btn-reset-process-view" type="button">${escapeHtml(t("empty.resetView"))}</button>`
-      : `<button class="btn-primary btn-create-first-process" type="button">
+    ${
+      hasCustomView
+        ? `<button class="btn-secondary btn-reset-process-view" type="button">${escapeHtml(t("empty.resetView"))}</button>`
+        : `<button class="btn-primary btn-create-first-process" type="button">
           <span class="inline-icon-text">${icon("plus", 14)} ${escapeHtml(t(hasProcesses ? "newProcess.submit" : "empty.createFirst"))}</span>
-        </button>`}
+        </button>`
+    }
   `;
   empty.querySelector(".btn-create-first-process")?.addEventListener("click", () => {
     document.getElementById("btn-new-process")?.click();
@@ -396,7 +440,15 @@ function resolveEmptyStateCopy(hasProcesses, hasCustomView, statusTabIsEmpty, st
  * @param {string} [sortMode='manual'] - Recent ordering or the user's saved manual order.
  * @param {{filter?: string, totalCount?: number, statusCount?: number, hasCustomView?: boolean, groupByStatus?: boolean, onResetView?: () => void}} [emptyStateContext] - Counts, grouping, and active tab for an empty grid.
  */
-export function renderCardGrid(containerEl, jobs = [], modalEl = null, backdropEl = null, onGlobalRefresh = null, sortMode = "manual", emptyStateContext = {}) {
+export function renderCardGrid(
+  containerEl,
+  jobs = [],
+  modalEl = null,
+  backdropEl = null,
+  onGlobalRefresh = null,
+  sortMode = "manual",
+  emptyStateContext = {},
+) {
   containerEl.innerHTML = "";
 
   if (jobs.length === 0) {
@@ -406,9 +458,9 @@ export function renderCardGrid(containerEl, jobs = [], modalEl = null, backdropE
 
   const groupedJobs = emptyStateContext.groupByStatus
     ? ["accepted", "ongoing", "waiting", "rejected"].flatMap((status) => {
-      const statusJobs = jobs.filter((job) => job.status === status);
-      return statusJobs.length ? [{ status, jobs: statusJobs }] : [];
-    })
+        const statusJobs = jobs.filter((job) => job.status === status);
+        return statusJobs.length ? [{ status, jobs: statusJobs }] : [];
+      })
     : [{ status: "", jobs }];
 
   // 1. Render selection cards, optionally grouped by status.
@@ -430,18 +482,19 @@ export function renderCardGrid(containerEl, jobs = [], modalEl = null, backdropE
       const card = createCardElement(job, sortMode);
       bindCardInlineEditors(card, job, onGlobalRefresh);
       bindCardDeletion(card, job, onGlobalRefresh);
-      const isDragActive = sortMode === "manual"
-        ? enableHoldToDrag(card, containerEl, (newOrder, { scrollY: restoreScrollY = window.scrollY } = {}) => {
-          // The refresh rebuilds the grid; browsers without scroll anchoring
-          // (WebKit, so every iOS browser) would otherwise jump to the top.
-          return Promise.resolve(api.reorderJobs(newOrder))
-            .then(async () => {
-              await onGlobalRefresh?.({ restoreScrollY });
-              announceCardReorder(job, newOrder);
+      const isDragActive =
+        sortMode === "manual"
+          ? enableHoldToDrag(card, containerEl, (newOrder, { scrollY: restoreScrollY = window.scrollY } = {}) => {
+              // The refresh rebuilds the grid; browsers without scroll anchoring
+              // (WebKit, so every iOS browser) would otherwise jump to the top.
+              return Promise.resolve(api.reorderJobs(newOrder))
+                .then(async () => {
+                  await onGlobalRefresh?.({ restoreScrollY });
+                  announceCardReorder(job, newOrder);
+                })
+                .catch(() => showToast(t("card.reorderFailed"), "error"));
             })
-            .catch(() => showToast(t("card.reorderFailed"), "error"));
-        })
-        : () => false;
+          : () => false;
       bindCardNavigation(card, job, modalEl, backdropEl, onGlobalRefresh, isDragActive);
       containerEl.appendChild(card);
     });
@@ -456,7 +509,11 @@ function announceCardReorder(job, newOrder) {
   const announcer = document.querySelector("#card-reorder-announcer");
   const position = newOrder.indexOf(String(job.id));
   if (!announcer || position < 0) return;
-  announcer.textContent = t("card.moved", { process: describeProcess(job), position: position + 1, total: newOrder.length });
+  announcer.textContent = t("card.moved", {
+    process: describeProcess(job),
+    position: position + 1,
+    total: newOrder.length,
+  });
 }
 
 /** Names a process for assistive technology, e.g. "Engineer at Acme". */
@@ -674,7 +731,8 @@ function enableHoldToDrag(card, containerEl, onReorderFinished) {
     if (!targetCard || targetCard === card || targetCard.parentNode !== containerEl) return;
     const targetRect = targetCard.getBoundingClientRect();
     const targetMidpoint = targetRect.top + targetRect.height / 2;
-    const isAfter = e.clientY > targetMidpoint ||
+    const isAfter =
+      e.clientY > targetMidpoint ||
       (Math.abs(e.clientY - targetMidpoint) < 30 && e.clientX > targetRect.left + targetRect.width / 2);
     const insertionPoint = isAfter ? targetCard.nextSibling : targetCard;
     containerEl.insertBefore(placeholder, insertionPoint);
@@ -782,9 +840,7 @@ function enableHoldToDrag(card, containerEl, onReorderFinished) {
     const currentCards = Array.from(containerEl.querySelectorAll(".process-card"));
     const newOrder = currentCards.map((c) => c.getAttribute("data-id")).filter(Boolean);
 
-    const hasChanged =
-      newOrder.length !== initialOrder.length ||
-      newOrder.some((id, idx) => id !== initialOrder[idx]);
+    const hasChanged = newOrder.length !== initialOrder.length || newOrder.some((id, idx) => id !== initialOrder[idx]);
 
     if (hasChanged && typeof onReorderFinished === "function") {
       onReorderFinished(newOrder, { scrollY: dropScrollY });
@@ -807,9 +863,11 @@ function enableHoldToDrag(card, containerEl, onReorderFinished) {
       .map((item) => item.getAttribute("data-id"))
       .filter(Boolean);
     Promise.resolve(onReorderFinished?.(newOrder)).finally(() => {
-      const refreshedHandle = /** @type {HTMLElement | null | undefined} */ (Array.from(containerEl.querySelectorAll(".process-card"))
-        .find((item) => item.getAttribute("data-id") === card.getAttribute("data-id"))
-        ?.querySelector(".btn-card-drag"));
+      const refreshedHandle = /** @type {HTMLElement | null | undefined} */ (
+        Array.from(containerEl.querySelectorAll(".process-card"))
+          .find((item) => item.getAttribute("data-id") === card.getAttribute("data-id"))
+          ?.querySelector(".btn-card-drag")
+      );
       refreshedHandle?.focus();
     });
   });

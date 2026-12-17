@@ -29,7 +29,9 @@ const DAY_MS = 86400000;
  * @returns {string} The cleaned text.
  */
 export function cleanText(value) {
-  return String(value ?? "").replace(/\r\n?/g, "\n").replace(INVALID_XML, "");
+  return String(value ?? "")
+    .replace(/\r\n?/g, "\n")
+    .replace(INVALID_XML, "");
 }
 
 /** Cuts text to Excel's cell limit without splitting a surrogate pair. */
@@ -92,7 +94,10 @@ export function dateSerial(year, month, day) {
  * @returns {string} A name Excel accepts.
  */
 export function sheetName(name) {
-  const cleaned = cleanText(name).replace(/[[\]:*?/\\\n\t]/g, " ").replace(/^'+|'+$/g, "").trim();
+  const cleaned = cleanText(name)
+    .replace(/[[\]:*?/\\\n\t]/g, " ")
+    .replace(/^'+|'+$/g, "")
+    .trim();
   return Array.from(cleaned).slice(0, MAX_SHEET_NAME_LENGTH).join("").trim() || "Sheet";
 }
 
@@ -152,14 +157,16 @@ function mergeCellsXml(merges = []) {
  */
 export function worksheetXml(sheet) {
   const range = filterRange(sheet);
-  return `${XML_HEADER}<worksheet xmlns="${MAIN_NS}" xmlns:r="${REL_NS}">`
-    + sheetViewXml(sheet.frozenRows)
-    + '<sheetFormatPr defaultRowHeight="15"/>'
-    + columnsXml(sheet.columns)
-    + `<sheetData>${sheet.rows.map(rowXml).join("")}</sheetData>`
-    + (range ? `<autoFilter ref="${range}"/>` : "")
-    + mergeCellsXml(sheet.merges)
-    + "</worksheet>";
+  return (
+    `${XML_HEADER}<worksheet xmlns="${MAIN_NS}" xmlns:r="${REL_NS}">` +
+    sheetViewXml(sheet.frozenRows) +
+    '<sheetFormatPr defaultRowHeight="15"/>' +
+    columnsXml(sheet.columns) +
+    `<sheetData>${sheet.rows.map(rowXml).join("")}</sheetData>` +
+    (range ? `<autoFilter ref="${range}"/>` : "") +
+    mergeCellsXml(sheet.merges) +
+    "</worksheet>"
+  );
 }
 
 /** Returns a sheet-qualified absolute range for a defined name, quoting the sheet name. */
@@ -169,51 +176,67 @@ function absoluteRange(name, range) {
 }
 
 function workbookXml(sheets) {
-  const entries = sheets.map((sheet, index) => `<sheet name="${escapeXml(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`);
-  const filters = sheets.map((sheet, index) => [sheet, index, filterRange(sheet)]).filter(([, , range]) => range)
-    .map(([sheet, index, range]) => `<definedName name="_xlnm._FilterDatabase" localSheetId="${index}" hidden="1">${escapeXml(absoluteRange(sheet.name, range))}</definedName>`);
+  const entries = sheets.map(
+    (sheet, index) => `<sheet name="${escapeXml(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`,
+  );
+  const filters = sheets
+    .map((sheet, index) => [sheet, index, filterRange(sheet)])
+    .filter(([, , range]) => range)
+    .map(
+      ([sheet, index, range]) =>
+        `<definedName name="_xlnm._FilterDatabase" localSheetId="${index}" hidden="1">${escapeXml(absoluteRange(sheet.name, range))}</definedName>`,
+    );
   const definedNames = filters.length ? `<definedNames>${filters.join("")}</definedNames>` : "";
   return `${XML_HEADER}<workbook xmlns="${MAIN_NS}" xmlns:r="${REL_NS}"><bookViews><workbookView/></bookViews><sheets>${entries.join("")}</sheets>${definedNames}</workbook>`;
 }
 
 function workbookRelsXml(sheets) {
-  const sheetRels = sheets.map((_, index) => `<Relationship Id="rId${index + 1}" Type="${REL_NS}/worksheet" Target="worksheets/sheet${index + 1}.xml"/>`);
+  const sheetRels = sheets.map(
+    (_, index) =>
+      `<Relationship Id="rId${index + 1}" Type="${REL_NS}/worksheet" Target="worksheets/sheet${index + 1}.xml"/>`,
+  );
   const styles = `<Relationship Id="rId${sheets.length + 1}" Type="${REL_NS}/styles" Target="styles.xml"/>`;
   return `${XML_HEADER}<Relationships xmlns="${PACKAGE_REL_NS}">${sheetRels.join("")}${styles}</Relationships>`;
 }
 
 function contentTypesXml(sheets) {
-  const worksheets = sheets.map((_, index) => `<Override PartName="/xl/worksheets/sheet${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`);
-  return `${XML_HEADER}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">`
-    + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
-    + '<Default Extension="xml" ContentType="application/xml"/>'
-    + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
-    + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
-    + `${worksheets.join("")}</Types>`;
+  const worksheets = sheets.map(
+    (_, index) =>
+      `<Override PartName="/xl/worksheets/sheet${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
+  );
+  return (
+    `${XML_HEADER}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    `${worksheets.join("")}</Types>`
+  );
 }
 
 const ROOT_RELS = `${XML_HEADER}<Relationships xmlns="${PACKAGE_REL_NS}"><Relationship Id="rId1" Type="${REL_NS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
 
 // Order of cellXfs entries must match STYLES. fills[0] and fills[1] are the two fills Excel reserves.
-const STYLES_XML = `${XML_HEADER}<styleSheet xmlns="${MAIN_NS}">`
-  + '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts>'
-  + '<fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts>'
-  + '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
-  + '<fill><patternFill patternType="solid"><fgColor rgb="FFE7EDF5"/><bgColor indexed="64"/></patternFill></fill>'
-  + '<fill><patternFill patternType="solid"><fgColor rgb="FFCBD6E6"/><bgColor indexed="64"/></patternFill></fill></fills>'
-  + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
-  + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-  + '<cellXfs count="7">'
-  + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
-  + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top"/></xf>'
-  + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
-  + '<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>'
-  + '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf>'
-  + '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
-  + '<xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
-  + "</cellXfs>"
-  + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
-  + "</styleSheet>";
+const STYLES_XML =
+  `${XML_HEADER}<styleSheet xmlns="${MAIN_NS}">` +
+  '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts>' +
+  '<fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts>' +
+  '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+  '<fill><patternFill patternType="solid"><fgColor rgb="FFE7EDF5"/><bgColor indexed="64"/></patternFill></fill>' +
+  '<fill><patternFill patternType="solid"><fgColor rgb="FFCBD6E6"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+  '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+  '<cellXfs count="7">' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top"/></xf>' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
+  '<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>' +
+  '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf>' +
+  '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+  '<xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+  "</cellXfs>" +
+  '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+  "</styleSheet>";
 
 /**
  * @typedef {object} CellSpec

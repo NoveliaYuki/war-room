@@ -44,7 +44,11 @@ export function renderDataExport({ demo = false } = {}) {
 export function bindDataExport(root, downloads) {
   const section = root.querySelector("#data-export-section");
   const label = section.querySelector("#btn-export-data-label");
-  const selected = () => /** @type {HTMLInputElement | null} */ (section.querySelector("input[name=data-export-format]:checked"))?.value || "spreadsheet";
-  section.addEventListener("change", () => { label.textContent = t(BUTTON_KEYS[selected()]); });
+  const selected = () =>
+    /** @type {HTMLInputElement | null} */ (section.querySelector("input[name=data-export-format]:checked"))?.value ||
+    "spreadsheet";
+  section.addEventListener("change", () => {
+    label.textContent = t(BUTTON_KEYS[selected()]);
+  });
   section.querySelector("#btn-export-data").addEventListener("click", (event) => downloads[selected()](event));
 }

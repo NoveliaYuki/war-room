@@ -15,16 +15,16 @@ never commit or push directly to `main`.
 
 Choose the type by intent, not by files changed.
 
-| Type | Use for |
-| --- | --- |
-| `fix` | Repairing broken or unsafe behavior; this takes priority over file scope |
-| `feat` | Adding user-facing behavior |
-| `perf` | Improving speed or resource use |
-| `refactor` | Internal changes with no behavior change |
-| `test` / `docs` | Tests-only / documentation-only changes |
-| `build` / `ci` | Docker, dependencies, packaging / CI-only changes |
-| `style` | Formatting-only changes |
-| `chore` | Other maintenance or version-only changes |
+| Type            | Use for                                                                  |
+| --------------- | ------------------------------------------------------------------------ |
+| `fix`           | Repairing broken or unsafe behavior; this takes priority over file scope |
+| `feat`          | Adding user-facing behavior                                              |
+| `perf`          | Improving speed or resource use                                          |
+| `refactor`      | Internal changes with no behavior change                                 |
+| `test` / `docs` | Tests-only / documentation-only changes                                  |
+| `build` / `ci`  | Docker, dependencies, packaging / CI-only changes                        |
+| `style`         | Formatting-only changes                                                  |
+| `chore`         | Other maintenance or version-only changes                                |
 
 Commit subject: `<type>: [vX.Y.Z] - <imperative summary>`.
 Pull request title: use the same format and exact wording as the PR's primary
@@ -64,12 +64,12 @@ Run `git status --short`, `git diff --check`, and inspect staged, modified, and 
 Check local data and build artifacts before selecting files.
 Never stage `data/`, `backend/data/`, databases, company logos, attachments, or secrets.
 
-| Operation | Authorization required |
-| --- | --- |
-| Stage or commit | User explicitly asks for a commit |
-| Amend or rewrite history | User explicitly asks for that operation |
-| Push | User explicitly requests a push |
-| Create a branch, issue, or PR | User explicitly asks |
+| Operation                     | Authorization required                  |
+| ----------------------------- | --------------------------------------- |
+| Stage or commit               | User explicitly asks for a commit       |
+| Amend or rewrite history      | User explicitly asks for that operation |
+| Push                          | User explicitly requests a push         |
+| Create a branch, issue, or PR | User explicitly asks                    |
 
 For each change, start a topic branch from the latest `main`.
 Before opening a pull request, verify its base is `main`, its branch is not
@@ -90,13 +90,13 @@ matching issue exists. Do not close an issue that is only related to the change.
 
 Use this order when intent is mixed:
 
-| Question | Type or action |
-| --- | --- |
-| Does it repair a defect/security issue? | `fix` |
-| Does it add user behavior? | `feat` |
-| Is the main outcome performance? | `perf` |
-| Is behavior unchanged? | Choose `refactor`, `test`, `docs`, `build`, `ci`, or `style` by scope |
-| No category fits? | `chore` |
+| Question                                | Type or action                                                        |
+| --------------------------------------- | --------------------------------------------------------------------- |
+| Does it repair a defect/security issue? | `fix`                                                                 |
+| Does it add user behavior?              | `feat`                                                                |
+| Is the main outcome performance?        | `perf`                                                                |
+| Is behavior unchanged?                  | Choose `refactor`, `test`, `docs`, `build`, `ci`, or `style` by scope |
+| No category fits?                       | `chore`                                                               |
 
 For each PR with functional app changes, compare the changes with the current
 root `VERSION` and bump it once before creating the PR. Choose the bump by the
@@ -107,28 +107,28 @@ creating the PR. Use the resulting version in every commit subject and in the
 PR title. Documentation and workflow-only PRs do not bump `VERSION`. Do not
 duplicate the app version in package metadata or image labels.
 
-| Change | `VERSION` update | Publish a release? |
-| --- | --- | --- |
-| Breaking change | Major; `1.2.3` → `2.0.0` | Yes, after merge and passing CI |
-| Backward-compatible feature | Minor; `1.1.3` → `1.2.0` | Yes, after merge and passing CI |
-| Compatible fix or maintenance | Patch; `1.1.0` → `1.1.1` | No; include it in the next minor or major release |
-| Documentation or workflow only | No bump | No |
+| Change                         | `VERSION` update         | Publish a release?                                |
+| ------------------------------ | ------------------------ | ------------------------------------------------- |
+| Breaking change                | Major; `1.2.3` → `2.0.0` | Yes, after merge and passing CI                   |
+| Backward-compatible feature    | Minor; `1.1.3` → `1.2.0` | Yes, after merge and passing CI                   |
+| Compatible fix or maintenance  | Patch; `1.1.0` → `1.1.1` | No; include it in the next minor or major release |
+| Documentation or workflow only | No bump                  | No                                                |
 
 Include all fixes since the last published release in the next minor or major
 release. Never publish a patch release.
 
 ## 7. Step 3 — Write the Commit Subject
 
-Use lowercase type, `[vX.Y.Z]`, ` - `, and an imperative, concrete summary.
+Use lowercase type, `[vX.Y.Z]`, `-`, and an imperative, concrete summary.
 Keep the subject specific and at most 72 characters where practical.
 Do not use vague summaries such as “fix issues”, “update UI”, or “apply feedback”.
 Use this subject as the pull request title too, with matching type, version,
 imperative summary, and wording.
 
-| Avoid | Prefer |
-| --- | --- |
+| Avoid                        | Prefer                                          |
+| ---------------------------- | ----------------------------------------------- |
 | `fix: [v0.0.1] - fix issues` | `fix: [v0.0.1] - ignore local application data` |
-| `feat: [v0.0.1] - update UI` | `feat: [v0.0.1] - add meeting filters` |
+| `feat: [v0.0.1] - update UI` | `feat: [v0.0.1] - add meeting filters`          |
 
 ## 8. Step 4 — Verify, Merge, and Release
 
@@ -145,15 +145,17 @@ sentences:
 
 ```markdown
 ## Highlights
+
 - List new features and major improvements.
 
 ## What changed
+
 - List other updates and fixes since the previous release.
 
 ## References
+
 - [#<pr>](<pr link>) / [#<issue>](<issue link>)
 - [#<pr>](<pr link>) / noissue
-
 ```
 
 List every pull request included since the previous release under **References**.

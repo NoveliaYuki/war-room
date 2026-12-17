@@ -47,21 +47,27 @@ export default {
   "backupSchedule.at": "at {time}",
   "backupSchedule.atOne": "at {time}",
   "backupSchedule.day": "Day",
-  "backupSchedule.demoUnavailable": "Automatic backups need a signed-in War Room account, so they are not available in the browser demo.",
+  "backupSchedule.demoUnavailable":
+    "Automatic backups need a signed-in War Room account, so they are not available in the browser demo.",
   "backupSchedule.frequency.daily": "Every day",
   "backupSchedule.frequency.off": "Off",
   "backupSchedule.frequency.weekly": "Every week",
   "backupSchedule.heading": "Automatic backups",
   "backupSchedule.howOften": "How often",
-  "backupSchedule.lastRun.drive_not_configured": "The automatic backup on {date} was skipped because Google Drive backup is not set up on this server.",
-  "backupSchedule.lastRun.drive_not_connected": "The automatic backup on {date} was skipped because Google Drive is not connected.",
-  "backupSchedule.lastRun.failed": "The automatic backup on {date} failed. Try a manual backup above; the server log has the details.",
-  "backupSchedule.lastRun.google_access_expired": "The automatic backup on {date} failed because Google access expired or was revoked. Sign out and sign in again to reconnect Google Drive.",
+  "backupSchedule.lastRun.drive_not_configured":
+    "The automatic backup on {date} was skipped because Google Drive backup is not set up on this server.",
+  "backupSchedule.lastRun.drive_not_connected":
+    "The automatic backup on {date} was skipped because Google Drive is not connected.",
+  "backupSchedule.lastRun.failed":
+    "The automatic backup on {date} failed. Try a manual backup above; the server log has the details.",
+  "backupSchedule.lastRun.google_access_expired":
+    "The automatic backup on {date} failed because Google access expired or was revoked. Sign out and sign in again to reconnect Google Drive.",
   "backupSchedule.lastRunOk": "Last automatic backup: {date}, completed.",
   "backupSchedule.loadFailed": "Could not load your backup schedule. Close and reopen this dialog to try again.",
   "backupSchedule.nextRun": "Next backup: {date}",
   "backupSchedule.noRunYet": "No automatic backup has run yet.",
-  "backupSchedule.notConfigured": "Google Drive backup is not set up on this server, so scheduled backups cannot upload yet.",
+  "backupSchedule.notConfigured":
+    "Google Drive backup is not set up on this server, so scheduled backups cannot upload yet.",
   "backupSchedule.notConnected": "Scheduled backups start once Google Drive is connected.",
   "backupSchedule.save": "Save schedule",
   "backupSchedule.saveFailed": "Could not save the backup schedule",
@@ -160,7 +166,8 @@ export default {
 
   "data.downloaded": "Backup downloaded",
   "data.emptyBackupConfirm": "Replace workspace",
-  "data.emptyBackupMessage": "This ZIP contains no saved processes. Continuing will remove the processes currently in your workspace.",
+  "data.emptyBackupMessage":
+    "This ZIP contains no saved processes. Continuing will remove the processes currently in your workspace.",
   "data.emptyBackupTitle": "Replace this workspace with an empty backup?",
   "data.exportButton": "Download encrypted backup",
   "data.exportDemo": "Encrypted backups are available in the local War Room app, not in the browser demo.",
@@ -178,7 +185,8 @@ export default {
   "data.importFailed": "Failed to import backup",
   "data.importFile": "File",
   "data.importTitle": "Import",
-  "data.importWarning": "This is an encrypted War Room backup. Importing it replaces all processes, the technology catalog, company logos, and uploaded files currently saved in this War Room.",
+  "data.importWarning":
+    "This is an encrypted War Room backup. Importing it replaces all processes, the technology catalog, company logos, and uploaded files currently saved in this War Room.",
   "data.imported": "Backup imported successfully",
   "data.importing": "Validating and importing backup…",
   "data.spreadsheetButton": "Download Excel file",
@@ -190,7 +198,8 @@ export default {
   "date.unavailable": "Date unavailable",
 
   "demo.automaticRejection": "Demo: Automatically rejected after 30 days without saved activity.",
-  "demo.inactivityRule": "Waiting cards with 30 days without saved activity move to Rejected automatically. Open Filters and choose Rejected to see the example.",
+  "demo.inactivityRule":
+    "Waiting cards with 30 days without saved activity move to Rejected automatically. Open Filters and choose Rejected to see the example.",
   "demo.ruleLabel": "Demo rule:",
 
   "detail.addTechnologies": "Add technologies from the catalog",
@@ -260,7 +269,8 @@ export default {
   "detail.personName": "Person's Name",
   "detail.processDates": "Process Dates",
   "detail.reasonsEmpty": "Add your motivations and talking points.",
-  "detail.reasonsPlaceholder": "Why do you want to change company? Write your key talking points and motivations here...",
+  "detail.reasonsPlaceholder":
+    "Why do you want to change company? Write your key talking points and motivations here...",
   "detail.reasonsToChange": "Why I Want to Change Company",
   "detail.recruiterNamePlaceholder": "Recruiter / contact name",
   "detail.referralLabel": "{label}. Click to toggle.",
@@ -316,11 +326,13 @@ export default {
   "empty.accepted.description": "Processes you mark as accepted will appear here.",
   "empty.accepted.title": "No accepted processes yet",
   "empty.createFirst": "Create First Selection Process",
-  "empty.customView.description": "Try different criteria, or reset your search, period, and filters to see all processes.",
+  "empty.customView.description":
+    "Try different criteria, or reset your search, period, and filters to see all processes.",
   "empty.customView.title": "No selection processes match this view",
   "empty.noMatch.description": "Try adjusting or clearing your search and filters.",
   "empty.noMatch.title": "No selection processes match your current search or filters",
-  "empty.none.description": "Track your interviews, recruiters, salary negotiations, and interview questions in one place.",
+  "empty.none.description":
+    "Track your interviews, recruiters, salary negotiations, and interview questions in one place.",
   "empty.none.title": "No selection processes found",
   "empty.ongoing.description": "Processes you mark as ongoing will appear here.",
   "empty.ongoing.title": "No ongoing processes yet",
@@ -403,7 +415,8 @@ export default {
   "form.positionTitle": "Position Title",
   "form.positionTitlePlaceholder": "e.g. Senior AI Systems Engineer",
   "form.positionTitleRequired": "Position Title *",
-  "form.reasonsToChangePlaceholder": "Why do you want to change company? Key motivations, strategic rationale, growth drivers...",
+  "form.reasonsToChangePlaceholder":
+    "Why do you want to change company? Key motivations, strategic rationale, growth drivers...",
   "form.recruiterNameOptional": "Recruiter Name (Optional)",
   "form.recruiterNamePlaceholder": "e.g. Alex Rivera",
   "form.recruiterSource": "Recruiter Source",
@@ -414,7 +427,8 @@ export default {
   "form.salaryType": "Salary Type",
   "form.searchPeriod": "Search Period",
 
-  "google.autoBackupNote": "Backs up automatically when a job card is created or its status changes, and on the schedule you set in Data & backups.",
+  "google.autoBackupNote":
+    "Backs up automatically when a job card is created or its status changes, and on the schedule you set in Data & backups.",
   "google.backUpToDrive": "Back up to Google Drive",
   "google.backingUp": "Backing up to Google Drive…",
   "google.backupFailed": "Google Drive backup failed",
@@ -425,12 +439,14 @@ export default {
   "google.checkingConnection": "Checking Google Drive connection…",
   "google.chooseDriveFolder": "Choose Drive folder",
   "google.chooseFolder": "Choose folder",
-  "google.cleanupPending": "Backup succeeded; Drive could not remove an older copy yet. Use Backup now to retry cleanup.",
+  "google.cleanupPending":
+    "Backup succeeded; Drive could not remove an older copy yet. Use Backup now to retry cleanup.",
   "google.connectAccount": "Connect Google account",
   "google.connectDrive": "Connect Google Drive",
   "google.connected": "Google account connected",
   "google.dataDemoUnavailable": "Google Drive backup is unavailable in the browser demo.",
-  "google.dataNotConfigured": "Google Drive backup is not configured. Add the OAuth client and encryption key to .env, then restart War Room.",
+  "google.dataNotConfigured":
+    "Google Drive backup is not configured. Add the OAuth client and encryption key to .env, then restart War Room.",
   "google.defaultFolderName": "Drive folder",
   "google.demoUnavailable": "Google Drive backup is not available in the browser demo.",
   "google.folder": "Folder: {folder}",
@@ -442,18 +458,22 @@ export default {
   "google.lastBackupFailed": "Last backup failed. Use Backup now to retry.",
   "google.loadingStatus": "Loading Google Drive status…",
   "google.noBackup": "No backup yet",
-  "google.notConfigured": "Not configured. Add the Google OAuth client and GOOGLE_BACKUP_ENCRYPTION_KEY to .env, then restart the app.",
+  "google.notConfigured":
+    "Not configured. Add the Google OAuth client and GOOGLE_BACKUP_ENCRYPTION_KEY to .env, then restart the app.",
   "google.openingPicker": "Opening Google Drive folder picker…",
   "google.pickerKeyRequired": "Google Drive folder selection needs a Google Picker API key.",
   "google.pickerLoadFailed": "Google Drive folder picker failed to load",
-  "google.pickerNotConfigured": "Google Picker is not configured. Add a restricted Google Picker API key to .env and restart War Room.",
+  "google.pickerNotConfigured":
+    "Google Picker is not configured. Add a restricted Google Picker API key to .env and restart War Room.",
   "google.pickerOpenFailed": "Could not open the Drive folder picker.",
-  "google.pickerProjectMissing": "Google Picker cannot identify the Cloud project. Set GOOGLE_CLOUD_PROJECT_NUMBER in .env and restart War Room.",
+  "google.pickerProjectMissing":
+    "Google Picker cannot identify the Cloud project. Set GOOGLE_CLOUD_PROJECT_NUMBER in .env and restart War Room.",
   "google.reauthRequired": "Google access expired or was revoked. Sign out and sign in again to resume Drive backups.",
   "google.revoke": "Revoke Google Drive access",
   "google.revokeConfirm": "Revoke and sign out",
   "google.revokeFailed": "Failed to revoke Google Drive access",
-  "google.revokeMessage": "This disconnects Google Drive backup and signs you out everywhere, since sign-in and Drive now share the same Google consent.",
+  "google.revokeMessage":
+    "This disconnects Google Drive backup and signs you out everywhere, since sign-in and Drive now share the same Google consent.",
   "google.revokeNote": "Revoking disconnects Google Drive backup and signs you out everywhere.",
   "google.revokeTitle": "Revoke Google Drive access?",
   "google.rootFolder": "My Drive (root)",
@@ -502,10 +522,12 @@ export default {
   "jobImport.duplicate": "You already track this posting: {position} at {company}.",
   "jobImport.filled": "Filled from the posting. Review it, then create the process.",
   "jobImport.import": "Import",
-  "jobImport.linkCopy": "Paste a link to the posting. The form fills in for you to review and edit before anything is created.",
+  "jobImport.linkCopy":
+    "Paste a link to the posting. The form fills in for you to review and edit before anything is created.",
   "jobImport.linkLabel": "Job posting link",
   "jobImport.linkTitle": "Import from a job link",
-  "jobImport.manualCopy": "Start with an empty form. Use this for LinkedIn: copy the posting and paste it into the overview.",
+  "jobImport.manualCopy":
+    "Start with an empty form. Use this for LinkedIn: copy the posting and paste it into the overview.",
   "jobImport.manualTitle": "Fill in by hand",
   "jobImport.or": "or",
   "jobImport.pasteInstead": "Copy the posting from the page and paste it into the overview below.",
@@ -541,7 +563,8 @@ export default {
   "newProcess.additionalDetailsHint": "Optional salary, recruiter, company domain and keywords",
   "newProcess.companyHelp": "If the client is not disclosed, leave this blank; the card will use “Unknown.”",
   "newProcess.created": "Selection process created successfully!",
-  "newProcess.defaultsNote": "New cards start in this status. Without a referral, today is recorded as the CV sent date and your latest uploaded CV is linked when available.",
+  "newProcess.defaultsNote":
+    "New cards start in this status. Without a referral, today is recorded as the CV sent date and your latest uploaded CV is linked when available.",
   "newProcess.heading": "Add New Selection Process",
   "newProcess.linksHeading": "Job posting & application links",
   "newProcess.linksHelp": "Both links are optional.",
@@ -552,7 +575,8 @@ export default {
   "newProcess.reasonsToChange": "Why I Want to Change Company (Top FAQ & Motivations)",
   "newProcess.referral": "Direct Candidate Referral (Check if this opportunity is from a referral)",
   "newProcess.short": "New Process",
-  "newProcess.stagesNote": "Interview stages start empty. Add only stages confirmed by the employer, or add them as the process unfolds.",
+  "newProcess.stagesNote":
+    "Interview stages start empty. Add only stages confirmed by the employer, or add them as the process unfolds.",
   "newProcess.submit": "Create Selection Process",
   "newProcess.title": "New Selection Process",
 
@@ -598,7 +622,8 @@ export default {
   "salaryType.noMin": "Up to Max (No Minimum)",
   "salaryType.unknown": "Unknown / Undisclosed",
 
-  "schedule.emptyBody": "Open any selection process card and set an interview date and time to track your meetings here.",
+  "schedule.emptyBody":
+    "Open any selection process card and set an interview date and time to track your meetings here.",
   "schedule.emptyTitle": "No scheduled meetings yet",
   "schedule.form.clear": "Clear Schedule",
   "schedule.form.clearConfirm": "Clear schedule",
@@ -608,7 +633,8 @@ export default {
   "schedule.form.editTitle": "Edit Interview Schedule: {stage}",
   "schedule.form.format": "Interview format",
   "schedule.form.mapsUrl": "Google Maps Link",
-  "schedule.form.mapsUrlHint": "Displays a direct 1-click 'Open in Maps' button in your schedule and active stage banner.",
+  "schedule.form.mapsUrlHint":
+    "Displays a direct 1-click 'Open in Maps' button in your schedule and active stage banner.",
   "schedule.form.newTitle": "Schedule Interview: {stage}",
   "schedule.form.notesPlaceholder": "Record notes from the conversation...",
   "schedule.form.onsite": "On-site",
@@ -618,7 +644,8 @@ export default {
   "schedule.form.timePlaceholder": "e.g. 15:30 - 16:00 or 11:00 AM CEST",
   "schedule.form.video": "Video call",
   "schedule.form.videoUrl": "Meeting Video URL (Teams, Meet, Zoom)",
-  "schedule.form.videoUrlHint": "Displays a direct 1-click 'Join Meeting' button in your schedule and active stage banner.",
+  "schedule.form.videoUrlHint":
+    "Displays a direct 1-click 'Join Meeting' button in your schedule and active stage banner.",
   "schedule.interviewers": "Interviewers: {names}",
   "schedule.loading": "Loading schedule",
   "schedule.meetingCount": { one: "{count} meeting", other: "{count} meetings" },
@@ -633,8 +660,10 @@ export default {
   "schedule.showLess": "Show less",
   "schedule.timeTbd": "Time TBD",
   "schedule.today": "Today ({date})",
-  "schedule.todayEmpty": "No interview calls or meetings scheduled for today. Enjoy your deep focus time or explore new selection processes!",
-  "schedule.todayIntro": "You have upcoming interview sessions to attend today. Review your questions and notes ahead of time:",
+  "schedule.todayEmpty":
+    "No interview calls or meetings scheduled for today. Enjoy your deep focus time or explore new selection processes!",
+  "schedule.todayIntro":
+    "You have upcoming interview sessions to attend today. Review your questions and notes ahead of time:",
   "schedule.tomorrow": "Tomorrow ({date})",
   "schedule.unscheduledDate": "Unscheduled Date",
   "schedule.upcoming": "Upcoming Dates",
@@ -654,11 +683,13 @@ export default {
   },
   "searchPeriods.deleteTitle": "Delete search period?",
   "searchPeriods.deleted": "Search period deleted; its job cards remain saved without a period",
-  "searchPeriods.emptyBody": "Create one above. Jobs without a period that fall within its date range will be grouped automatically.",
+  "searchPeriods.emptyBody":
+    "Create one above. Jobs without a period that fall within its date range will be grouped automatically.",
   "searchPeriods.emptyTitle": "No search periods yet",
   "searchPeriods.endDate": "End date",
   "searchPeriods.endDateHint": "Optional · leave blank while the search is active",
-  "searchPeriods.intro": "Jobs without a period that fall within a period’s date range are grouped automatically. Leave the end date blank while the search is active.",
+  "searchPeriods.intro":
+    "Jobs without a period that fall within a period’s date range are grouped automatically. Leave the end date blank while the search is active.",
   "searchPeriods.jobCount": { one: "{count} job", other: "{count} jobs" },
   "searchPeriods.manage": "Manage search periods",
   "searchPeriods.menuLabel": "Search periods",
@@ -700,9 +731,11 @@ export default {
   "server.driveRevokeFailed": "Could not revoke Google Drive access.",
   "server.driveUnavailable": "Google Drive backup is unavailable.",
   "server.fileRequired": "Choose a file to upload.",
-  "server.googleAccessExpired": "Google access expired or was revoked. Sign out and sign in again to reconnect Google Drive.",
+  "server.googleAccessExpired":
+    "Google access expired or was revoked. Sign out and sign in again to reconnect Google Drive.",
   "server.googleNotConfigured": "Google sign-in is not configured on this server.",
-  "server.googleRevocationFailed": "Google access may still be authorized. Revoke War Room's access in your Google Account settings.",
+  "server.googleRevocationFailed":
+    "Google access may still be authorized. Revoke War Room's access in your Google Account settings.",
   "server.googleSignInFailed": "Could not start Google sign-in.",
   "server.importBusy": "Imports are busy right now. Try again shortly.",
   "server.importCancelled": "The import was cancelled.",
@@ -796,42 +829,64 @@ export default {
   "spreadsheetImport.button": "Import changes",
   "spreadsheetImport.changesHeading": "Changes",
   "spreadsheetImport.error.failed": "The spreadsheet could not be compared with your data. Try again.",
-  "spreadsheetImport.error.noSheets": "This file has no War Room Board or Interview questions sheet. Choose a file exported from War Room, or a CSV saved from its Board sheet.",
+  "spreadsheetImport.error.noSheets":
+    "This file has no War Room Board or Interview questions sheet. Choose a file exported from War Room, or a CSV saved from its Board sheet.",
   "spreadsheetImport.error.saveFailed": "Could not save this change.",
   "spreadsheetImport.error.tooLarge": "This file is too large to import.",
-  "spreadsheetImport.error.unreadable": "War Room cannot read this file. Choose an Excel workbook (.xlsx) or CSV file exported from War Room, or an encrypted backup (.wrbackup).",
+  "spreadsheetImport.error.unreadable":
+    "War Room cannot read this file. Choose an Excel workbook (.xlsx) or CSV file exported from War Room, or an encrypted backup (.wrbackup).",
   "spreadsheetImport.failuresHeading": { one: "{count} change was not saved", other: "{count} changes were not saved" },
   "spreadsheetImport.imported": { one: "{count} change imported", other: "{count} changes imported" },
   "spreadsheetImport.more": "and {count} more",
   "spreadsheetImport.noChanges": "No changes found: this file matches what War Room has saved.",
   "spreadsheetImport.partial": "{failed} of {total} changes could not be imported",
-  "spreadsheetImport.problem.changedSinceExport": "This process changed in War Room after the file was exported. Importing replaces those changes with the file's values, so check its changes above.",
-  "spreadsheetImport.problem.duplicateProcess": "Repeats the Process ID of row {row}, so it was skipped. To add it as a new process, clear its Process ID.",
-  "spreadsheetImport.problem.duplicateQuestion": "Repeats the Question ID of row {row}, so it was skipped. To add it as a new question, clear its Question ID.",
+  "spreadsheetImport.problem.changedSinceExport":
+    "This process changed in War Room after the file was exported. Importing replaces those changes with the file's values, so check its changes above.",
+  "spreadsheetImport.problem.duplicateProcess":
+    "Repeats the Process ID of row {row}, so it was skipped. To add it as a new process, clear its Process ID.",
+  "spreadsheetImport.problem.duplicateQuestion":
+    "Repeats the Question ID of row {row}, so it was skipped. To add it as a new question, clear its Question ID.",
   "spreadsheetImport.problem.invalidDate": "{column} “{value}” is not a date, so it was skipped. Use YYYY-MM-DD.",
   "spreadsheetImport.problem.invalidNumber": "{column} “{value}” is not a number, so it was skipped.",
   "spreadsheetImport.problem.invalidValue": "{column} “{value}” is not a value War Room recognizes, so it was skipped.",
   "spreadsheetImport.problem.noMatchingProcess": "No single process has this company and role, so the row was skipped.",
-  "spreadsheetImport.problem.overviewFormatting": "{column}: the saved text has Markdown formatting, such as headings, bold text, or links, that this plain-text cell does not keep. Importing replaces it with the cell's text.",
+  "spreadsheetImport.problem.overviewFormatting":
+    "{column}: the saved text has Markdown formatting, such as headings, bold text, or links, that this plain-text cell does not keep. Importing replaces it with the cell's text.",
   "spreadsheetImport.problem.questionRequired": "A new question needs its text, so the row was skipped.",
-  "spreadsheetImport.problem.questionsWithoutIds": "The Interview questions sheet has no ID columns, so its rows were not imported.",
+  "spreadsheetImport.problem.questionsWithoutIds":
+    "The Interview questions sheet has no ID columns, so its rows were not imported.",
   "spreadsheetImport.problem.readOnly": "{columns} cannot be changed by importing, so those edits were skipped.",
   "spreadsheetImport.problem.requiredValue": "{column} cannot be empty, so it was skipped.",
   "spreadsheetImport.problem.roleRequired": "A new process needs a role, so the row was skipped.",
   "spreadsheetImport.problem.unknownCvVersion": "{column}: there is no CV version {value}, so it was skipped.",
   "spreadsheetImport.problem.unknownPeriod": "{column}: no single search period is named “{value}”, so it was skipped.",
-  "spreadsheetImport.problem.unknownProcess": "No process has this Process ID; it may have been deleted or come from another account. To add the row as a new process, clear its Process ID.",
+  "spreadsheetImport.problem.unknownProcess":
+    "No process has this Process ID; it may have been deleted or come from another account. To add the row as a new process, clear its Process ID.",
   "spreadsheetImport.problem.unknownQuestion": "No interview question has this Question ID, so the row was skipped.",
-  "spreadsheetImport.problem.unknownStage": "To add a question, keep the Stage ID of the stage it belongs to. The row was skipped.",
-  "spreadsheetImport.problem.unknownTechnologies": "{column}: {names} is not in your technology catalog, so it was skipped. Add it to the catalog first.",
+  "spreadsheetImport.problem.unknownStage":
+    "To add a question, keep the Stage ID of the stage it belongs to. The row was skipped.",
+  "spreadsheetImport.problem.unknownTechnologies":
+    "{column}: {names} is not in your technology catalog, so it was skipped. Add it to the catalog first.",
   "spreadsheetImport.processAdded": "Add {name}",
   "spreadsheetImport.processChanged": "Update {name}: {columns}",
-  "spreadsheetImport.processCreates": { one: "{count} new process will be added", other: "{count} new processes will be added" },
-  "spreadsheetImport.processUpdates": { one: "{count} process will be updated", other: "{count} processes will be updated" },
+  "spreadsheetImport.processCreates": {
+    one: "{count} new process will be added",
+    other: "{count} new processes will be added",
+  },
+  "spreadsheetImport.processUpdates": {
+    one: "{count} process will be updated",
+    other: "{count} processes will be updated",
+  },
   "spreadsheetImport.questionAdded": "Add a question to {name}, {stage}: {question}",
   "spreadsheetImport.questionChanged": "Update a question in {name}, {stage}: {columns}",
-  "spreadsheetImport.questionCreates": { one: "{count} new interview question will be added", other: "{count} new interview questions will be added" },
-  "spreadsheetImport.questionUpdates": { one: "{count} interview question will be updated", other: "{count} interview questions will be updated" },
+  "spreadsheetImport.questionCreates": {
+    one: "{count} new interview question will be added",
+    other: "{count} new interview questions will be added",
+  },
+  "spreadsheetImport.questionUpdates": {
+    one: "{count} interview question will be updated",
+    other: "{count} interview questions will be updated",
+  },
   "spreadsheetImport.reading": "Reading the spreadsheet…",
   "spreadsheetImport.rowMessage": "{sheet}, row {row}: {message}",
   "spreadsheetImport.warningsHeading": { one: "{count} warning", other: "{count} warnings" },
@@ -856,7 +911,8 @@ export default {
   "stage.descriptionInlinePlaceholder": "Stage description",
   "stage.descriptionPlaceholder": "e.g. System design and coding",
   "stage.editSchedule": "Edit Schedule",
-  "stage.emptyGuidance": "Add only steps listed in the job posting or confirmed by the employer. You can add them later.",
+  "stage.emptyGuidance":
+    "Add only steps listed in the job posting or confirmed by the employer. You can add them later.",
   "stage.focusPlaceholder": "Short description of this stage's focus...",
   "stage.moveDownLabel": "Move {stage} stage down",
   "stage.moveDownShort": "Move Down",

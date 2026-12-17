@@ -46,21 +46,28 @@ export default {
   "backupSchedule.at": "a las {time}",
   "backupSchedule.atOne": "a la {time}",
   "backupSchedule.day": "Día",
-  "backupSchedule.demoUnavailable": "Las copias automáticas necesitan una cuenta de War Room con sesión iniciada, así que no están disponibles en la demo del navegador.",
+  "backupSchedule.demoUnavailable":
+    "Las copias automáticas necesitan una cuenta de War Room con sesión iniciada, así que no están disponibles en la demo del navegador.",
   "backupSchedule.frequency.daily": "Cada día",
   "backupSchedule.frequency.off": "Desactivadas",
   "backupSchedule.frequency.weekly": "Cada semana",
   "backupSchedule.heading": "Copias automáticas",
   "backupSchedule.howOften": "Con qué frecuencia",
-  "backupSchedule.lastRun.drive_not_configured": "No se ha hecho la copia automática ({date}) porque las copias en Google Drive no están configuradas en este servidor.",
-  "backupSchedule.lastRun.drive_not_connected": "No se ha hecho la copia automática ({date}) porque Google Drive no está conectado.",
-  "backupSchedule.lastRun.failed": "Ha fallado la copia automática ({date}). Prueba a hacer una copia manual arriba; el registro del servidor tiene los detalles.",
-  "backupSchedule.lastRun.google_access_expired": "Ha fallado la copia automática ({date}) porque el acceso a Google ha caducado o se ha revocado. Cierra sesión y vuelve a iniciarla para reconectar Google Drive.",
+  "backupSchedule.lastRun.drive_not_configured":
+    "No se ha hecho la copia automática ({date}) porque las copias en Google Drive no están configuradas en este servidor.",
+  "backupSchedule.lastRun.drive_not_connected":
+    "No se ha hecho la copia automática ({date}) porque Google Drive no está conectado.",
+  "backupSchedule.lastRun.failed":
+    "Ha fallado la copia automática ({date}). Prueba a hacer una copia manual arriba; el registro del servidor tiene los detalles.",
+  "backupSchedule.lastRun.google_access_expired":
+    "Ha fallado la copia automática ({date}) porque el acceso a Google ha caducado o se ha revocado. Cierra sesión y vuelve a iniciarla para reconectar Google Drive.",
   "backupSchedule.lastRunOk": "Última copia automática: {date}, completada.",
-  "backupSchedule.loadFailed": "No se ha podido cargar la programación de copias. Cierra y vuelve a abrir este cuadro para intentarlo de nuevo.",
+  "backupSchedule.loadFailed":
+    "No se ha podido cargar la programación de copias. Cierra y vuelve a abrir este cuadro para intentarlo de nuevo.",
   "backupSchedule.nextRun": "Próxima copia: {date}",
   "backupSchedule.noRunYet": "Todavía no se ha hecho ninguna copia automática.",
-  "backupSchedule.notConfigured": "Las copias en Google Drive no están configuradas en este servidor, así que las copias programadas aún no se pueden subir.",
+  "backupSchedule.notConfigured":
+    "Las copias en Google Drive no están configuradas en este servidor, así que las copias programadas aún no se pueden subir.",
   "backupSchedule.notConnected": "Las copias programadas empezarán cuando Google Drive esté conectado.",
   "backupSchedule.save": "Guardar programación",
   "backupSchedule.saveFailed": "No se ha podido guardar la programación de copias",
@@ -72,7 +79,8 @@ export default {
   "backupSchedule.time": "Hora",
   "board.board": "Tablero",
   "board.loadingProcesses": "Cargando procesos de selección",
-  "board.refreshErrorBody": "Puede que la vista no esté actualizada. Vuelve a intentarlo para cargar los datos más recientes.",
+  "board.refreshErrorBody":
+    "Puede que la vista no esté actualizada. Vuelve a intentarlo para cargar los datos más recientes.",
   "board.refreshErrorTitle": "No se ha podido actualizar el tablero",
   "board.schedule": "Agenda",
   "board.views": "Vistas del tablero",
@@ -103,9 +111,13 @@ export default {
   "card.stageCount": { one: "{count} fase de entrevista", other: "{count} fases de entrevista" },
   "card.techMore": "+{count} más",
   "card.techMoreTitle": "Abre los detalles para ver el stack completo",
-  "card.techPreviewLabel": "Vista previa del stack tecnológico: se muestran {shown}, {count} más en los detalles del proceso.",
+  "card.techPreviewLabel":
+    "Vista previa del stack tecnológico: se muestran {shown}, {count} más en los detalles del proceso.",
   "card.techStack": "Stack tecnológico",
-  "card.techStackLabel": { one: "Stack tecnológico: {count} elemento.", other: "Stack tecnológico: {count} elementos." },
+  "card.techStackLabel": {
+    one: "Stack tecnológico: {count} elemento.",
+    other: "Stack tecnológico: {count} elementos.",
+  },
 
   "common.add": "Añadir",
   "common.cancel": "Cancelar",
@@ -159,10 +171,12 @@ export default {
 
   "data.downloaded": "Copia de seguridad descargada",
   "data.emptyBackupConfirm": "Reemplazar el espacio de trabajo",
-  "data.emptyBackupMessage": "Este ZIP no contiene procesos guardados. Si continúas, se eliminarán los procesos que tienes ahora en tu espacio de trabajo.",
+  "data.emptyBackupMessage":
+    "Este ZIP no contiene procesos guardados. Si continúas, se eliminarán los procesos que tienes ahora en tu espacio de trabajo.",
   "data.emptyBackupTitle": "¿Reemplazar este espacio de trabajo con una copia de seguridad vacía?",
   "data.exportButton": "Descargar copia de seguridad cifrada",
-  "data.exportDemo": "Las copias de seguridad cifradas están disponibles en la aplicación local de War Room, no en la demo del navegador.",
+  "data.exportDemo":
+    "Las copias de seguridad cifradas están disponibles en la aplicación local de War Room, no en la demo del navegador.",
   "data.exportFailed": "No se ha podido exportar la copia de seguridad",
   "data.exportTitle": "Exportar",
   "data.formatBackup": "Copia de seguridad cifrada (.wrbackup)",
@@ -173,11 +187,13 @@ export default {
   "data.importBody": "Elige una hoja de cálculo (.xlsx, .csv) o una copia de seguridad cifrada (.wrbackup).",
   "data.importButton": "Importar y reemplazar los datos",
   "data.importConfirm": "Entiendo que esto reemplaza los datos actuales",
-  "data.importDemo": "Es una copia de seguridad cifrada de War Room. La restauración de copias de seguridad no está disponible en la demo del navegador.",
+  "data.importDemo":
+    "Es una copia de seguridad cifrada de War Room. La restauración de copias de seguridad no está disponible en la demo del navegador.",
   "data.importFailed": "No se ha podido importar la copia de seguridad",
   "data.importFile": "Archivo",
   "data.importTitle": "Importar",
-  "data.importWarning": "Es una copia de seguridad cifrada de War Room. Al importarla se reemplazan todos los procesos, el catálogo de tecnologías, los logotipos de empresas y los archivos subidos que hay guardados en este War Room.",
+  "data.importWarning":
+    "Es una copia de seguridad cifrada de War Room. Al importarla se reemplazan todos los procesos, el catálogo de tecnologías, los logotipos de empresas y los archivos subidos que hay guardados en este War Room.",
   "data.imported": "Copia de seguridad importada correctamente",
   "data.importing": "Validando e importando la copia de seguridad…",
   "data.spreadsheetButton": "Descargar archivo de Excel",
@@ -189,7 +205,8 @@ export default {
   "date.unavailable": "Fecha no disponible",
 
   "demo.automaticRejection": "Demo: rechazado automáticamente tras 30 días sin actividad guardada.",
-  "demo.inactivityRule": "Las tarjetas en espera que pasan 30 días sin actividad guardada pasan automáticamente a Rechazado. Abre Filtros y elige Rechazado para ver el ejemplo.",
+  "demo.inactivityRule":
+    "Las tarjetas en espera que pasan 30 días sin actividad guardada pasan automáticamente a Rechazado. Abre Filtros y elige Rechazado para ver el ejemplo.",
   "demo.ruleLabel": "Regla de la demo:",
 
   "detail.addTechnologies": "Añadir tecnologías del catálogo",
@@ -241,7 +258,8 @@ export default {
   "detail.noContactName": "Sin nombre de contacto",
   "detail.noCvOption": "Ningún CV seleccionado",
   "detail.noCvSelected": "Ninguna versión del CV seleccionada",
-  "detail.noGeneralFiles": "No hay archivos adicionales adjuntos (p. ej., PDF de la oferta, investigación sobre la empresa, notas).",
+  "detail.noGeneralFiles":
+    "No hay archivos adicionales adjuntos (p. ej., PDF de la oferta, investigación sobre la empresa, notas).",
   "detail.noKeywords": "No se han añadido palabras clave",
   "detail.noLink": "No hay ningún enlace",
   "detail.noLinkedInPost": "No hay ningún enlace a la publicación de LinkedIn",
@@ -259,7 +277,8 @@ export default {
   "detail.personName": "Nombre de la persona",
   "detail.processDates": "Fechas del proceso",
   "detail.reasonsEmpty": "Añade tus motivaciones y argumentos clave.",
-  "detail.reasonsPlaceholder": "¿Por qué quieres cambiar de empresa? Escribe aquí tus argumentos clave y tus motivaciones...",
+  "detail.reasonsPlaceholder":
+    "¿Por qué quieres cambiar de empresa? Escribe aquí tus argumentos clave y tus motivaciones...",
   "detail.reasonsToChange": "Por qué quiero cambiar de empresa",
   "detail.recruiterNamePlaceholder": "Nombre del reclutador / contacto",
   "detail.referralLabel": "{label}. Haz clic para cambiarlo.",
@@ -315,11 +334,13 @@ export default {
   "empty.accepted.description": "Aquí aparecerán los procesos que marques como aceptados.",
   "empty.accepted.title": "Aún no hay procesos aceptados",
   "empty.createFirst": "Crear tu primer proceso de selección",
-  "empty.customView.description": "Prueba con otros criterios o restablece la búsqueda, el periodo y los filtros para ver todos los procesos.",
+  "empty.customView.description":
+    "Prueba con otros criterios o restablece la búsqueda, el periodo y los filtros para ver todos los procesos.",
   "empty.customView.title": "Ningún proceso de selección coincide con esta vista",
   "empty.noMatch.description": "Prueba a ajustar o borrar la búsqueda y los filtros.",
   "empty.noMatch.title": "Ningún proceso de selección coincide con tu búsqueda o tus filtros",
-  "empty.none.description": "Sigue tus entrevistas, reclutadores, negociaciones salariales y preguntas de entrevista en un solo lugar.",
+  "empty.none.description":
+    "Sigue tus entrevistas, reclutadores, negociaciones salariales y preguntas de entrevista en un solo lugar.",
   "empty.none.title": "No se han encontrado procesos de selección",
   "empty.ongoing.description": "Aquí aparecerán los procesos que marques como en curso.",
   "empty.ongoing.title": "Aún no hay procesos en curso",
@@ -333,14 +354,16 @@ export default {
   "errors.cvAssigned": "Esta versión del CV está asignada a una oferta y no se puede eliminar.",
   "errors.cvFileEmpty": "Elige un archivo de CV que no esté vacío.",
   "errors.cvNotFound": "No se ha encontrado la versión del CV",
-  "errors.demoBackupUnavailable": "La transferencia de copias de seguridad cifradas no está disponible en la demo del navegador.",
+  "errors.demoBackupUnavailable":
+    "La transferencia de copias de seguridad cifradas no está disponible en la demo del navegador.",
   "errors.fileStorageFailed": "Ha fallado el almacenamiento de archivos del navegador.",
   "errors.fileStorageUnavailable": "El almacenamiento de archivos del navegador no está disponible.",
   "errors.fileTooLarge": "Elige un archivo de menos de 50 MiB.",
   "errors.importNotAllowed": "Este sitio no permite importaciones automáticas.",
   "errors.processNotFound": "No se ha encontrado el proceso de selección",
   "errors.questionNotFound": "No se ha encontrado la pregunta de la entrevista",
-  "errors.searchPeriodInvalid": "Introduce un nombre, una fecha de inicio válida y, opcionalmente, una fecha de fin válida.",
+  "errors.searchPeriodInvalid":
+    "Introduce un nombre, una fecha de inicio válida y, opcionalmente, una fecha de fin válida.",
   "errors.searchPeriodNotFound": "No se ha encontrado el periodo de búsqueda",
   "errors.searchPeriodOverlap": "Las fechas del periodo de búsqueda se solapan con un periodo existente.",
   "errors.stageNotFound": "No se ha encontrado la fase de entrevista",
@@ -372,7 +395,8 @@ export default {
   "filters.status": "Estado",
   "filters.statusChip": "Estado: {statuses}",
   "filters.targetChip": "Objetivo: {query}",
-  "filters.techHelp": "Selecciona una o más tecnologías; los puestos que coincidan deben incluir todas las tecnologías seleccionadas.",
+  "filters.techHelp":
+    "Selecciona una o más tecnologías; los puestos que coincidan deben incluir todas las tecnologías seleccionadas.",
   "filters.techStack": "Stack tecnológico",
   "filters.title": "Filtros",
   "filters.triggerActive": { one: "Filtros; {count} filtro activo", other: "Filtros; {count} filtros activos" },
@@ -402,7 +426,8 @@ export default {
   "form.positionTitle": "Título del puesto",
   "form.positionTitlePlaceholder": "p. ej., Ingeniero/a sénior de sistemas de IA",
   "form.positionTitleRequired": "Título del puesto *",
-  "form.reasonsToChangePlaceholder": "¿Por qué quieres cambiar de empresa? Motivaciones clave, razones estratégicas, motores de crecimiento...",
+  "form.reasonsToChangePlaceholder":
+    "¿Por qué quieres cambiar de empresa? Motivaciones clave, razones estratégicas, motores de crecimiento...",
   "form.recruiterNameOptional": "Nombre del reclutador (opcional)",
   "form.recruiterNamePlaceholder": "p. ej., Alex Rivera",
   "form.recruiterSource": "Origen del reclutador",
@@ -413,7 +438,8 @@ export default {
   "form.salaryType": "Tipo de salario",
   "form.searchPeriod": "Periodo de búsqueda",
 
-  "google.autoBackupNote": "Se hace una copia de seguridad automática cuando se crea una tarjeta o cambia su estado, y según la programación que elijas en Datos y copias de seguridad.",
+  "google.autoBackupNote":
+    "Se hace una copia de seguridad automática cuando se crea una tarjeta o cambia su estado, y según la programación que elijas en Datos y copias de seguridad.",
   "google.backUpToDrive": "Hacer copia en Google Drive",
   "google.backingUp": "Haciendo copia de seguridad en Google Drive…",
   "google.backupFailed": "Ha fallado la copia de seguridad en Google Drive",
@@ -424,12 +450,15 @@ export default {
   "google.checkingConnection": "Comprobando la conexión con Google Drive…",
   "google.chooseDriveFolder": "Elegir carpeta de Drive",
   "google.chooseFolder": "Elegir carpeta",
-  "google.cleanupPending": "La copia se ha hecho, pero Drive aún no ha podido eliminar una copia anterior. Usa Hacer copia ahora para volver a intentar la limpieza.",
+  "google.cleanupPending":
+    "La copia se ha hecho, pero Drive aún no ha podido eliminar una copia anterior. Usa Hacer copia ahora para volver a intentar la limpieza.",
   "google.connectAccount": "Conectar cuenta de Google",
   "google.connectDrive": "Conectar Google Drive",
   "google.connected": "Cuenta de Google conectada",
-  "google.dataDemoUnavailable": "Las copias de seguridad en Google Drive no están disponibles en la demo del navegador.",
-  "google.dataNotConfigured": "Las copias de seguridad en Google Drive no están configuradas. Añade el cliente OAuth y la clave de cifrado a .env y reinicia War Room.",
+  "google.dataDemoUnavailable":
+    "Las copias de seguridad en Google Drive no están disponibles en la demo del navegador.",
+  "google.dataNotConfigured":
+    "Las copias de seguridad en Google Drive no están configuradas. Añade el cliente OAuth y la clave de cifrado a .env y reinicia War Room.",
   "google.defaultFolderName": "Carpeta de Drive",
   "google.demoUnavailable": "Las copias de seguridad en Google Drive no están disponibles en la demo del navegador.",
   "google.folder": "Carpeta: {folder}",
@@ -441,24 +470,31 @@ export default {
   "google.lastBackupFailed": "Ha fallado la última copia. Usa Hacer copia ahora para volver a intentarlo.",
   "google.loadingStatus": "Cargando el estado de Google Drive…",
   "google.noBackup": "Aún no hay copias",
-  "google.notConfigured": "Sin configurar. Añade el cliente OAuth de Google y GOOGLE_BACKUP_ENCRYPTION_KEY a .env y reinicia la aplicación.",
+  "google.notConfigured":
+    "Sin configurar. Añade el cliente OAuth de Google y GOOGLE_BACKUP_ENCRYPTION_KEY a .env y reinicia la aplicación.",
   "google.openingPicker": "Abriendo el selector de carpetas de Google Drive…",
   "google.pickerKeyRequired": "Para elegir una carpeta de Google Drive se necesita una clave de API de Google Picker.",
   "google.pickerLoadFailed": "No se ha podido cargar el selector de carpetas de Google Drive",
-  "google.pickerNotConfigured": "Google Picker no está configurado. Añade una clave de API de Google Picker restringida a .env y reinicia War Room.",
+  "google.pickerNotConfigured":
+    "Google Picker no está configurado. Añade una clave de API de Google Picker restringida a .env y reinicia War Room.",
   "google.pickerOpenFailed": "No se ha podido abrir el selector de carpetas de Drive.",
-  "google.pickerProjectMissing": "Google Picker no puede identificar el proyecto de Cloud. Define GOOGLE_CLOUD_PROJECT_NUMBER en .env y reinicia War Room.",
-  "google.reauthRequired": "El acceso a Google ha caducado o se ha revocado. Cierra sesión y vuelve a iniciarla para reanudar las copias en Drive.",
+  "google.pickerProjectMissing":
+    "Google Picker no puede identificar el proyecto de Cloud. Define GOOGLE_CLOUD_PROJECT_NUMBER en .env y reinicia War Room.",
+  "google.reauthRequired":
+    "El acceso a Google ha caducado o se ha revocado. Cierra sesión y vuelve a iniciarla para reanudar las copias en Drive.",
   "google.revoke": "Revocar el acceso a Google Drive",
   "google.revokeConfirm": "Revocar y cerrar sesión",
   "google.revokeFailed": "No se ha podido revocar el acceso a Google Drive",
-  "google.revokeMessage": "Esto desconecta las copias de seguridad en Google Drive y cierra tu sesión en todas partes, porque el inicio de sesión y Drive comparten ahora el mismo consentimiento de Google.",
-  "google.revokeNote": "Al revocar el acceso se desconectan las copias de seguridad en Google Drive y se cierra tu sesión en todas partes.",
+  "google.revokeMessage":
+    "Esto desconecta las copias de seguridad en Google Drive y cierra tu sesión en todas partes, porque el inicio de sesión y Drive comparten ahora el mismo consentimiento de Google.",
+  "google.revokeNote":
+    "Al revocar el acceso se desconectan las copias de seguridad en Google Drive y se cierra tu sesión en todas partes.",
   "google.revokeTitle": "¿Revocar el acceso a Google Drive?",
   "google.rootFolder": "Mi unidad (raíz)",
   "google.signInFailed": "No se ha podido iniciar sesión con Google",
   "google.signInToUpload": "Inicia sesión para subir una copia de seguridad cifrada a tu Google Drive.",
-  "google.statusCheckFailed": "No se ha podido comprobar el estado de Google Drive. Cierra y vuelve a abrir este diálogo para intentarlo de nuevo.",
+  "google.statusCheckFailed":
+    "No se ha podido comprobar el estado de Google Drive. Cierra y vuelve a abrir este diálogo para intentarlo de nuevo.",
 
   "header.closeMenu": "Cerrar el menú de navegación",
   "header.openMenu": "Abrir el menú de navegación",
@@ -501,16 +537,19 @@ export default {
   "jobImport.duplicate": "Ya sigues esta oferta: {position} en {company}.",
   "jobImport.filled": "Rellenado a partir de la oferta. Revísalo y crea el proceso.",
   "jobImport.import": "Importar",
-  "jobImport.linkCopy": "Pega el enlace de la oferta. El formulario se rellena para que lo revises y lo edites antes de crear nada.",
+  "jobImport.linkCopy":
+    "Pega el enlace de la oferta. El formulario se rellena para que lo revises y lo edites antes de crear nada.",
   "jobImport.linkLabel": "Enlace de la oferta",
   "jobImport.linkTitle": "Importar desde el enlace de una oferta",
-  "jobImport.manualCopy": "Empieza con un formulario vacío. Úsalo para LinkedIn: copia la oferta y pégala en el resumen.",
+  "jobImport.manualCopy":
+    "Empieza con un formulario vacío. Úsalo para LinkedIn: copia la oferta y pégala en el resumen.",
   "jobImport.manualTitle": "Rellenar a mano",
   "jobImport.or": "o",
   "jobImport.pasteInstead": "Copia la oferta de la página y pégala en el resumen de abajo.",
   "jobImport.reading": "Leyendo la oferta...",
   "jobImport.suggestedStack": "Stack tecnológico sugerido",
-  "jobImport.suggestedStackHelp": "Los requisitos están seleccionados. Conserva solo las tecnologías principales de este puesto.",
+  "jobImport.suggestedStackHelp":
+    "Los requisitos están seleccionados. Conserva solo las tecnologías principales de este puesto.",
   "jobImport.urlPlaceholder": "https://…",
 
   "language.label": "Idioma",
@@ -540,18 +579,21 @@ export default {
   "newProcess.additionalDetailsHint": "Salario, reclutador, dominio de la empresa y palabras clave opcionales",
   "newProcess.companyHelp": "Si no se revela el cliente, déjalo en blanco; la tarjeta mostrará «Empresa desconocida».",
   "newProcess.created": "¡Proceso de selección creado correctamente!",
-  "newProcess.defaultsNote": "Las tarjetas nuevas empiezan con este estado. Sin recomendación, se registra hoy como fecha de envío del CV y se vincula tu último CV subido cuando lo hay.",
+  "newProcess.defaultsNote":
+    "Las tarjetas nuevas empiezan con este estado. Sin recomendación, se registra hoy como fecha de envío del CV y se vincula tu último CV subido cuando lo hay.",
   "newProcess.heading": "Añadir nuevo proceso de selección",
   "newProcess.linksHeading": "Enlaces de la oferta y de la candidatura",
   "newProcess.linksHelp": "Ambos enlaces son opcionales.",
   "newProcess.myNotes": "Mis notas / Otros (opcional)",
-  "newProcess.overviewHelp": "Pega la descripción completa del puesto; se conserva el formato. Usa Vista previa para comprobarlo.",
+  "newProcess.overviewHelp":
+    "Pega la descripción completa del puesto; se conserva el formato. Usa Vista previa para comprobarlo.",
   "newProcess.preparation": "Preparación de la entrevista",
   "newProcess.preparationHint": "Motivaciones, experiencia, salario objetivo y notas opcionales",
   "newProcess.reasonsToChange": "Por qué quiero cambiar de empresa (preguntas frecuentes y motivaciones)",
   "newProcess.referral": "Recomendación directa de candidato (márcalo si esta oportunidad viene de una recomendación)",
   "newProcess.short": "Nuevo proceso",
-  "newProcess.stagesNote": "Las fases de entrevista empiezan vacías. Añade solo las fases que confirme la empresa, o añádelas a medida que avance el proceso.",
+  "newProcess.stagesNote":
+    "Las fases de entrevista empiezan vacías. Añade solo las fases que confirme la empresa, o añádelas a medida que avance el proceso.",
   "newProcess.submit": "Crear proceso de selección",
   "newProcess.title": "Nuevo proceso de selección",
 
@@ -597,7 +639,8 @@ export default {
   "salaryType.noMin": "Hasta el máximo (sin mínimo)",
   "salaryType.unknown": "Desconocido / No revelado",
 
-  "schedule.emptyBody": "Abre cualquier tarjeta de proceso de selección y establece una fecha y hora de entrevista para seguir aquí tus reuniones.",
+  "schedule.emptyBody":
+    "Abre cualquier tarjeta de proceso de selección y establece una fecha y hora de entrevista para seguir aquí tus reuniones.",
   "schedule.emptyTitle": "Aún no hay reuniones programadas",
   "schedule.form.clear": "Borrar programación",
   "schedule.form.clearConfirm": "Borrar programación",
@@ -607,7 +650,8 @@ export default {
   "schedule.form.editTitle": "Editar la programación de la entrevista: {stage}",
   "schedule.form.format": "Formato de la entrevista",
   "schedule.form.mapsUrl": "Enlace de Google Maps",
-  "schedule.form.mapsUrlHint": "Muestra un botón directo «Abrir en Maps» en tu agenda y en el banner de la fase activa.",
+  "schedule.form.mapsUrlHint":
+    "Muestra un botón directo «Abrir en Maps» en tu agenda y en el banner de la fase activa.",
   "schedule.form.newTitle": "Programar entrevista: {stage}",
   "schedule.form.notesPlaceholder": "Anota lo que se ha hablado en la conversación...",
   "schedule.form.onsite": "Presencial",
@@ -617,7 +661,8 @@ export default {
   "schedule.form.timePlaceholder": "p. ej., 15:30 - 16:00 o 11:00 CEST",
   "schedule.form.video": "Videollamada",
   "schedule.form.videoUrl": "URL de la videollamada (Teams, Meet, Zoom)",
-  "schedule.form.videoUrlHint": "Muestra un botón directo «Unirse a la reunión» en tu agenda y en el banner de la fase activa.",
+  "schedule.form.videoUrlHint":
+    "Muestra un botón directo «Unirse a la reunión» en tu agenda y en el banner de la fase activa.",
   "schedule.interviewers": "Entrevistadores: {names}",
   "schedule.loading": "Cargando la agenda",
   "schedule.meetingCount": { one: "{count} reunión", other: "{count} reuniones" },
@@ -632,7 +677,8 @@ export default {
   "schedule.showLess": "Ver menos",
   "schedule.timeTbd": "Hora por determinar",
   "schedule.today": "Hoy ({date})",
-  "schedule.todayEmpty": "No hay llamadas ni reuniones de entrevista programadas para hoy. ¡Aprovecha para concentrarte o explorar nuevos procesos de selección!",
+  "schedule.todayEmpty":
+    "No hay llamadas ni reuniones de entrevista programadas para hoy. ¡Aprovecha para concentrarte o explorar nuevos procesos de selección!",
   "schedule.todayIntro": "Hoy tienes entrevistas pendientes. Repasa tus preguntas y notas con antelación:",
   "schedule.tomorrow": "Mañana ({date})",
   "schedule.unscheduledDate": "Fecha sin programar",
@@ -653,11 +699,13 @@ export default {
   },
   "searchPeriods.deleteTitle": "¿Eliminar el periodo de búsqueda?",
   "searchPeriods.deleted": "Periodo de búsqueda eliminado; sus tarjetas siguen guardadas sin periodo",
-  "searchPeriods.emptyBody": "Crea uno arriba. Las ofertas sin periodo que estén dentro de su rango de fechas se agruparán automáticamente.",
+  "searchPeriods.emptyBody":
+    "Crea uno arriba. Las ofertas sin periodo que estén dentro de su rango de fechas se agruparán automáticamente.",
   "searchPeriods.emptyTitle": "Aún no hay periodos de búsqueda",
   "searchPeriods.endDate": "Fecha de fin",
   "searchPeriods.endDateHint": "Opcional · déjala en blanco mientras la búsqueda siga activa",
-  "searchPeriods.intro": "Las ofertas sin periodo que estén dentro del rango de fechas de un periodo se agrupan automáticamente. Deja la fecha de fin en blanco mientras la búsqueda siga activa.",
+  "searchPeriods.intro":
+    "Las ofertas sin periodo que estén dentro del rango de fechas de un periodo se agrupan automáticamente. Deja la fecha de fin en blanco mientras la búsqueda siga activa.",
   "searchPeriods.jobCount": { one: "{count} oferta", other: "{count} ofertas" },
   "searchPeriods.manage": "Gestionar periodos de búsqueda",
   "searchPeriods.menuLabel": "Periodos de búsqueda",
@@ -682,7 +730,8 @@ export default {
   "server.backupRequired": "Elige una copia de seguridad cifrada de War Room para importar.",
   "server.backupTooLarge": "La copia de seguridad supera el límite de 500 MiB.",
   "server.backupUnavailable": "Las copias de seguridad cifradas no están disponibles en este momento.",
-  "server.backupUnlockFailed": "Esta copia de seguridad cifrada no se ha podido desbloquear con la clave de esta instalación.",
+  "server.backupUnlockFailed":
+    "Esta copia de seguridad cifrada no se ha podido desbloquear con la clave de esta instalación.",
   "server.backupUnreadable": "Elige una copia de seguridad de War Room legible para importar.",
   "server.backupUploadLimit": "Sube una copia de seguridad cifrada de War Room de 500 MiB como máximo.",
   "server.cvAssignFailed": "No se ha podido asignar la versión del CV.",
@@ -699,9 +748,11 @@ export default {
   "server.driveRevokeFailed": "No se ha podido revocar el acceso a Google Drive.",
   "server.driveUnavailable": "La copia de seguridad en Google Drive no está disponible.",
   "server.fileRequired": "Elige un archivo para subir.",
-  "server.googleAccessExpired": "El acceso a Google ha caducado o se ha revocado. Cierra sesión y vuelve a iniciarla para reconectar Google Drive.",
+  "server.googleAccessExpired":
+    "El acceso a Google ha caducado o se ha revocado. Cierra sesión y vuelve a iniciarla para reconectar Google Drive.",
   "server.googleNotConfigured": "El inicio de sesión con Google no está configurado en este servidor.",
-  "server.googleRevocationFailed": "Es posible que el acceso a Google siga autorizado. Revoca el acceso de War Room en la configuración de tu cuenta de Google.",
+  "server.googleRevocationFailed":
+    "Es posible que el acceso a Google siga autorizado. Revoca el acceso de War Room en la configuración de tu cuenta de Google.",
   "server.googleSignInFailed": "No se ha podido iniciar sesión con Google.",
   "server.importBusy": "Las importaciones están ocupadas ahora mismo. Inténtalo de nuevo en breve.",
   "server.importCancelled": "Se ha cancelado la importación.",
@@ -715,7 +766,8 @@ export default {
   "server.importNotJobPage": "Ese enlace no lleva a una página de oferta.",
   "server.importRateLimited": "Demasiadas importaciones. Inténtalo de nuevo en unos minutos.",
   "server.importRedirects": "Ese enlace redirige demasiadas veces.",
-  "server.importSalaryCurrency": "El salario publicado usa una moneda que War Room no admite, así que no se ha incluido.",
+  "server.importSalaryCurrency":
+    "El salario publicado usa una moneda que War Room no admite, así que no se ha incluido.",
   "server.importSalaryNotAnnual": "El salario publicado no es anual, así que no se ha incluido.",
   "server.importStatus": "Ese sitio ha respondido con el estado {status}.",
   "server.importTimeout": "Ese sitio ha tardado demasiado en responder.",
@@ -795,42 +847,72 @@ export default {
   "spreadsheetImport.button": "Importar los cambios",
   "spreadsheetImport.changesHeading": "Cambios",
   "spreadsheetImport.error.failed": "No se ha podido comparar la hoja de cálculo con tus datos. Inténtalo de nuevo.",
-  "spreadsheetImport.error.noSheets": "Este archivo no tiene una hoja Tablero ni Preguntas de entrevista de War Room. Elige un archivo exportado desde War Room o un CSV guardado desde su hoja Tablero.",
+  "spreadsheetImport.error.noSheets":
+    "Este archivo no tiene una hoja Tablero ni Preguntas de entrevista de War Room. Elige un archivo exportado desde War Room o un CSV guardado desde su hoja Tablero.",
   "spreadsheetImport.error.saveFailed": "No se ha podido guardar este cambio.",
   "spreadsheetImport.error.tooLarge": "Este archivo es demasiado grande para importarlo.",
-  "spreadsheetImport.error.unreadable": "War Room no puede leer este archivo. Elige un libro de Excel (.xlsx) o un archivo CSV exportado desde War Room, o una copia de seguridad cifrada (.wrbackup).",
-  "spreadsheetImport.failuresHeading": { one: "No se ha guardado {count} cambio", other: "No se han guardado {count} cambios" },
+  "spreadsheetImport.error.unreadable":
+    "War Room no puede leer este archivo. Elige un libro de Excel (.xlsx) o un archivo CSV exportado desde War Room, o una copia de seguridad cifrada (.wrbackup).",
+  "spreadsheetImport.failuresHeading": {
+    one: "No se ha guardado {count} cambio",
+    other: "No se han guardado {count} cambios",
+  },
   "spreadsheetImport.imported": { one: "{count} cambio importado", other: "{count} cambios importados" },
   "spreadsheetImport.more": "y {count} más",
   "spreadsheetImport.noChanges": "No hay cambios: este archivo coincide con lo que War Room tiene guardado.",
   "spreadsheetImport.partial": "No se han podido importar {failed} de {total} cambios",
-  "spreadsheetImport.problem.changedSinceExport": "Este proceso ha cambiado en War Room después de exportar el archivo. La importación reemplaza esos cambios por los valores del archivo, así que revisa sus cambios más arriba.",
-  "spreadsheetImport.problem.duplicateProcess": "Repite el ID del proceso de la fila {row}, así que se ha omitido. Para añadirla como proceso nuevo, borra su ID del proceso.",
-  "spreadsheetImport.problem.duplicateQuestion": "Repite el ID de la pregunta de la fila {row}, así que se ha omitido. Para añadirla como pregunta nueva, borra su ID de la pregunta.",
+  "spreadsheetImport.problem.changedSinceExport":
+    "Este proceso ha cambiado en War Room después de exportar el archivo. La importación reemplaza esos cambios por los valores del archivo, así que revisa sus cambios más arriba.",
+  "spreadsheetImport.problem.duplicateProcess":
+    "Repite el ID del proceso de la fila {row}, así que se ha omitido. Para añadirla como proceso nuevo, borra su ID del proceso.",
+  "spreadsheetImport.problem.duplicateQuestion":
+    "Repite el ID de la pregunta de la fila {row}, así que se ha omitido. Para añadirla como pregunta nueva, borra su ID de la pregunta.",
   "spreadsheetImport.problem.invalidDate": "{column} «{value}» no es una fecha, así que se ha omitido. Usa AAAA-MM-DD.",
   "spreadsheetImport.problem.invalidNumber": "{column} «{value}» no es un número, así que se ha omitido.",
-  "spreadsheetImport.problem.invalidValue": "{column} «{value}» no es un valor que War Room reconozca, así que se ha omitido.",
-  "spreadsheetImport.problem.noMatchingProcess": "No hay un único proceso con esta empresa y este puesto, así que se ha omitido la fila.",
-  "spreadsheetImport.problem.overviewFormatting": "{column}: el texto guardado tiene formato Markdown, como títulos, negrita o enlaces, que esta celda de texto sin formato no conserva. Al importar se sustituye por el texto de la celda.",
+  "spreadsheetImport.problem.invalidValue":
+    "{column} «{value}» no es un valor que War Room reconozca, así que se ha omitido.",
+  "spreadsheetImport.problem.noMatchingProcess":
+    "No hay un único proceso con esta empresa y este puesto, así que se ha omitido la fila.",
+  "spreadsheetImport.problem.overviewFormatting":
+    "{column}: el texto guardado tiene formato Markdown, como títulos, negrita o enlaces, que esta celda de texto sin formato no conserva. Al importar se sustituye por el texto de la celda.",
   "spreadsheetImport.problem.questionRequired": "Una pregunta nueva necesita su texto, así que se ha omitido la fila.",
-  "spreadsheetImport.problem.questionsWithoutIds": "La hoja Preguntas de entrevista no tiene columnas de ID, así que no se han importado sus filas.",
-  "spreadsheetImport.problem.readOnly": "{columns} no se puede cambiar al importar, así que se han omitido esos cambios.",
+  "spreadsheetImport.problem.questionsWithoutIds":
+    "La hoja Preguntas de entrevista no tiene columnas de ID, así que no se han importado sus filas.",
+  "spreadsheetImport.problem.readOnly":
+    "{columns} no se puede cambiar al importar, así que se han omitido esos cambios.",
   "spreadsheetImport.problem.requiredValue": "{column} no puede estar vacío, así que se ha omitido.",
   "spreadsheetImport.problem.roleRequired": "Un proceso nuevo necesita un puesto, así que se ha omitido la fila.",
   "spreadsheetImport.problem.unknownCvVersion": "{column}: no existe la versión {value} del CV, así que se ha omitido.",
-  "spreadsheetImport.problem.unknownPeriod": "{column}: no hay un único periodo de búsqueda llamado «{value}», así que se ha omitido.",
-  "spreadsheetImport.problem.unknownProcess": "Ningún proceso tiene este ID del proceso; puede que se haya eliminado o que venga de otra cuenta. Para añadir la fila como proceso nuevo, borra su ID del proceso.",
-  "spreadsheetImport.problem.unknownQuestion": "Ninguna pregunta de entrevista tiene este ID de la pregunta, así que se ha omitido la fila.",
-  "spreadsheetImport.problem.unknownStage": "Para añadir una pregunta, mantén el ID de la fase a la que pertenece. Se ha omitido la fila.",
-  "spreadsheetImport.problem.unknownTechnologies": "{column}: {names} no está en tu catálogo de tecnologías, así que se ha omitido. Añádelo antes al catálogo.",
+  "spreadsheetImport.problem.unknownPeriod":
+    "{column}: no hay un único periodo de búsqueda llamado «{value}», así que se ha omitido.",
+  "spreadsheetImport.problem.unknownProcess":
+    "Ningún proceso tiene este ID del proceso; puede que se haya eliminado o que venga de otra cuenta. Para añadir la fila como proceso nuevo, borra su ID del proceso.",
+  "spreadsheetImport.problem.unknownQuestion":
+    "Ninguna pregunta de entrevista tiene este ID de la pregunta, así que se ha omitido la fila.",
+  "spreadsheetImport.problem.unknownStage":
+    "Para añadir una pregunta, mantén el ID de la fase a la que pertenece. Se ha omitido la fila.",
+  "spreadsheetImport.problem.unknownTechnologies":
+    "{column}: {names} no está en tu catálogo de tecnologías, así que se ha omitido. Añádelo antes al catálogo.",
   "spreadsheetImport.processAdded": "Añadir {name}",
   "spreadsheetImport.processChanged": "Actualizar {name}: {columns}",
-  "spreadsheetImport.processCreates": { one: "Se añadirá {count} proceso nuevo", other: "Se añadirán {count} procesos nuevos" },
-  "spreadsheetImport.processUpdates": { one: "Se actualizará {count} proceso", other: "Se actualizarán {count} procesos" },
+  "spreadsheetImport.processCreates": {
+    one: "Se añadirá {count} proceso nuevo",
+    other: "Se añadirán {count} procesos nuevos",
+  },
+  "spreadsheetImport.processUpdates": {
+    one: "Se actualizará {count} proceso",
+    other: "Se actualizarán {count} procesos",
+  },
   "spreadsheetImport.questionAdded": "Añadir una pregunta a {name}, {stage}: {question}",
   "spreadsheetImport.questionChanged": "Actualizar una pregunta de {name}, {stage}: {columns}",
-  "spreadsheetImport.questionCreates": { one: "Se añadirá {count} pregunta de entrevista nueva", other: "Se añadirán {count} preguntas de entrevista nuevas" },
-  "spreadsheetImport.questionUpdates": { one: "Se actualizará {count} pregunta de entrevista", other: "Se actualizarán {count} preguntas de entrevista" },
+  "spreadsheetImport.questionCreates": {
+    one: "Se añadirá {count} pregunta de entrevista nueva",
+    other: "Se añadirán {count} preguntas de entrevista nuevas",
+  },
+  "spreadsheetImport.questionUpdates": {
+    one: "Se actualizará {count} pregunta de entrevista",
+    other: "Se actualizarán {count} preguntas de entrevista",
+  },
   "spreadsheetImport.reading": "Leyendo la hoja de cálculo…",
   "spreadsheetImport.rowMessage": "{sheet}, fila {row}: {message}",
   "spreadsheetImport.warningsHeading": { one: "{count} aviso", other: "{count} avisos" },
@@ -855,7 +937,8 @@ export default {
   "stage.descriptionInlinePlaceholder": "Descripción de la fase",
   "stage.descriptionPlaceholder": "p. ej., Diseño de sistemas y programación",
   "stage.editSchedule": "Editar programación",
-  "stage.emptyGuidance": "Añade solo los pasos que aparezcan en la oferta o que confirme la empresa. Puedes añadirlos más adelante.",
+  "stage.emptyGuidance":
+    "Añade solo los pasos que aparezcan en la oferta o que confirme la empresa. Puedes añadirlos más adelante.",
   "stage.focusPlaceholder": "Breve descripción del enfoque de esta fase...",
   "stage.moveDownLabel": "Bajar la fase {stage}",
   "stage.moveDownShort": "Bajar",
@@ -892,7 +975,8 @@ export default {
   "stageDefault.culturalTitle": "Encaje con el equipo y la dirección",
   "stageDefault.hrDescription": "Encaje cultural inicial, visión general del puesto y alineación de expectativas.",
   "stageDefault.hrTitle": "Primer contacto",
-  "stageDefault.offerDecisionDescription": "Propuesta de compensación, revisión de la participación accionarial y acuerdo final.",
+  "stageDefault.offerDecisionDescription":
+    "Propuesta de compensación, revisión de la participación accionarial y acuerdo final.",
   "stageDefault.technicalDescription": "Arquitectura de sistemas, programación o revisión de una prueba para casa.",
   "stageDefault.technicalTitle": "Evaluación técnica",
   "stageStatus.completed": "Completada",

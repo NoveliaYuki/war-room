@@ -6,8 +6,23 @@
  */
 
 import { LANGUAGES, getLanguage, withLanguage } from "../i18n.js";
-import { BOARD_COLUMNS, QUESTION_COLUMNS, boardColumnTitles, loadJobStages, questionColumnTitles } from "./boardWorkbook.js";
-import { CELL_READERS, buildLabelIndex, foldText, isBlank, isoDateOf, labelReader, normalizeText, sameAsExported } from "./importCells.js";
+import {
+  BOARD_COLUMNS,
+  QUESTION_COLUMNS,
+  boardColumnTitles,
+  loadJobStages,
+  questionColumnTitles,
+} from "./boardWorkbook.js";
+import {
+  CELL_READERS,
+  buildLabelIndex,
+  foldText,
+  isBlank,
+  isoDateOf,
+  labelReader,
+  normalizeText,
+  sameAsExported,
+} from "./importCells.js";
 import { markdownToText } from "./markdownText.js";
 import { readError } from "./unzip.js";
 
@@ -37,12 +52,15 @@ const BOARD_FIELDS = {
   "workbook.currency": field("salary_currency", CELL_READERS.currency),
   "workbook.expectedSalary": field("expected_salary", CELL_READERS.text),
   "workbook.technologies": field("technology_ids", CELL_READERS.technologies, {
-    current: (job) => (job.technologies || []).map((technology) => technology.id), same: sameIds,
+    current: (job) => (job.technologies || []).map((technology) => technology.id),
+    same: sameIds,
   }),
   "workbook.jobPostLink": field("job_post_url", CELL_READERS.text),
   "workbook.status": field("status", labelReader("status")),
   "workbook.searchPeriod": field("search_period_id", CELL_READERS.period),
-  "workbook.cvVersion": field("cv_version_id", CELL_READERS.cvVersion, { current: (job) => job.selected_cv_version?.id ?? null }),
+  "workbook.cvVersion": field("cv_version_id", CELL_READERS.cvVersion, {
+    current: (job) => job.selected_cv_version?.id ?? null,
+  }),
   "workbook.cvSentDate": field("application_sent_date", CELL_READERS.date),
   "workbook.applicationLink": field("application_url", CELL_READERS.text),
   "workbook.referral": field("is_referral", CELL_READERS.yesNo),
@@ -117,10 +135,19 @@ function recognizeSheet(sheet, kinds) {
   sheet.rows.slice(0, HEADER_SCAN_ROWS).forEach((row, headerRow) => {
     for (const kind of kinds) {
       const match = matchHeader(row, kind.forms);
-      if (isKnownSheet(kind, match.columns) && match.columns.size > (best?.columns.size ?? 0)) best = { ...match, kind: kind.kind, headerRow };
+      if (isKnownSheet(kind, match.columns) && match.columns.size > (best?.columns.size ?? 0))
+        best = { ...match, kind: kind.kind, headerRow };
     }
   });
-  return best && { kind: best.kind, headerRow: best.headerRow, columns: best.columns, language: headerLanguage(best.votes), rows: sheet.rows };
+  return (
+    best && {
+      kind: best.kind,
+      headerRow: best.headerRow,
+      columns: best.columns,
+      language: headerLanguage(best.votes),
+      rows: sheet.rows,
+    }
+  );
 }
 
 /**
@@ -142,14 +169,15 @@ export function recognizeSheets(sheets) {
 
 /** Lists a sheet's non-empty rows below its header with their one-based row numbers. */
 function dataRows(sheet) {
-  return sheet.rows.slice(sheet.headerRow + 1)
+  return sheet.rows
+    .slice(sheet.headerRow + 1)
     .map((cells, index) => ({ cells, number: sheet.headerRow + index + 2 }))
     .filter(({ cells }) => cells.some((cell) => !isBlank(cell)));
 }
 
 function cellAt(row, sheet, key) {
   const index = sheet.columns.get(key);
-  return index === undefined ? null : row.cells[index] ?? null;
+  return index === undefined ? null : (row.cells[index] ?? null);
 }
 
 function warning(sheet, row, problem, params = {}) {
@@ -183,14 +211,17 @@ function rowChanges(row, spec, record, unchanged) {
 }
 
 function addCellWarnings(warnings, sheetKind, row, result, includeReadOnly = true) {
-  for (const problem of result.problems) warnings.push({ ...warning(sheetKind, row, problem.problem, problem.params), column: problem.column });
-  if (includeReadOnly && result.readOnly.length) warnings.push({ ...warning(sheetKind, row, "readOnly"), columns: result.readOnly });
+  for (const problem of result.problems)
+    warnings.push({ ...warning(sheetKind, row, problem.problem, problem.params), column: problem.column });
+  if (includeReadOnly && result.readOnly.length)
+    warnings.push({ ...warning(sheetKind, row, "readOnly"), columns: result.readOnly });
 }
 
 function boardSpec(sheet, context) {
   const columns = new Map(BOARD_COLUMNS.map((column) => [column.key, column]));
   const exported = (key, job) => withLanguage(sheet.language, () => columns.get(key).value(job, context.periodNames));
-  const matchesExport = (key, cell, job) => sameAsExported(columns.get(key).kind, cell, exported(key, job), context.dateOffset);
+  const matchesExport = (key, cell, job) =>
+    sameAsExported(columns.get(key).kind, cell, exported(key, job), context.dateOffset);
   return { sheet, context, fields: BOARD_FIELDS, exported, matchesExport };
 }
 
@@ -230,7 +261,10 @@ function findProcess(row, sheet, context, seen) {
 
 /** Returns whether an edited Description would replace an overview that has Markdown formatting the cell does not show. */
 function dropsOverviewFormatting(job, changes) {
-  return changes.company_overview !== undefined && normalizeText(job.company_overview) !== normalizeText(markdownToText(job.company_overview));
+  return (
+    changes.company_overview !== undefined &&
+    normalizeText(job.company_overview) !== normalizeText(markdownToText(job.company_overview))
+  );
 }
 
 function planProcessUpdate(plan, row, job, spec) {
@@ -238,7 +272,8 @@ function planProcessUpdate(plan, row, job, spec) {
   const stale = changedSinceExport(row, spec, job);
   addCellWarnings(plan.warnings, "board", row, result, !stale);
   if (!result.columns.length) return;
-  if (dropsOverviewFormatting(job, result.changes)) plan.warnings.push({ ...warning("board", row, "overviewFormatting"), column: "workbook.description" });
+  if (dropsOverviewFormatting(job, result.changes))
+    plan.warnings.push({ ...warning("board", row, "overviewFormatting"), column: "workbook.description" });
   if (stale) plan.warnings.push(warning("board", row, "changedSinceExport"));
   plan.processUpdates.push({ row: row.number, job, changes: result.changes, columns: result.columns });
 }
@@ -283,8 +318,10 @@ function questionIndex(context) {
 function questionSpec(sheet, context, plannedJobs) {
   const columns = new Map(QUESTION_COLUMNS.map((column) => [column.key, column]));
   const exported = (key, entry) => withLanguage(sheet.language, () => columns.get(key).value(entry));
-  const matchesExport = (key, cell, entry) => [entry, { ...entry, job: plannedJobs.get(entry.job.id) || entry.job }]
-    .some((candidate) => sameAsExported(columns.get(key).kind, cell, exported(key, candidate), context.dateOffset));
+  const matchesExport = (key, cell, entry) =>
+    [entry, { ...entry, job: plannedJobs.get(entry.job.id) || entry.job }].some((candidate) =>
+      sameAsExported(columns.get(key).kind, cell, exported(key, candidate), context.dateOffset),
+    );
   return { sheet, context, fields: QUESTION_FIELDS, matchesExport };
 }
 
@@ -314,7 +351,8 @@ function findQuestion(id, row, index, seen) {
 function planQuestionUpdate(plan, row, spec, entry) {
   const result = rowChanges(row, spec, entry, (key, cell) => spec.matchesExport(key, cell, entry));
   addCellWarnings(plan.warnings, "questions", row, result);
-  if (result.columns.length) plan.questionUpdates.push({ row: row.number, entry, changes: result.changes, columns: result.columns });
+  if (result.columns.length)
+    plan.questionUpdates.push({ row: row.number, entry, changes: result.changes, columns: result.columns });
 }
 
 function planQuestionRow(plan, row, spec, index, seen) {
@@ -360,11 +398,17 @@ function technologyIndex(technologies) {
 async function loadContext(source, sheets, dateOffset) {
   const language = (sheets.board || sheets.questions).language;
   const [jobs, periods, technologies, cvVersions] = await Promise.all([
-    source.getJobs("all", "", { language }), source.getSearchPeriods({ language }), source.getTechnologies(), source.getCvVersions(),
+    source.getJobs("all", "", { language }),
+    source.getSearchPeriods({ language }),
+    source.getTechnologies(),
+    source.getCvVersions(),
   ]);
   const stagesByJob = sheets.questions ? await loadJobStages(jobs, (id) => source.getJob(id, { language })) : new Map();
   return {
-    dateOffset, jobs, periods, stagesByJob,
+    dateOffset,
+    jobs,
+    periods,
+    stagesByJob,
     jobsById: new Map(jobs.map((job) => [job.id, job])),
     periodNames: new Map(periods.map((period) => [period.id, period.name])),
     technologies: technologyIndex(technologies),
@@ -394,8 +438,12 @@ export async function buildImportPlan(spreadsheet, source) {
   const sheets = recognizeSheets(spreadsheet.sheets);
   if (!sheets.board && !sheets.questions) throw readError("noSheets");
   const context = await loadContext(source, sheets, spreadsheet.dateOffset);
-  const board = sheets.board ? planBoard(sheets.board, context) : { processUpdates: [], processCreates: [], warnings: [] };
-  const questions = sheets.questions ? planQuestions(sheets.questions, context, board.processUpdates) : { questionUpdates: [], questionCreates: [], warnings: [] };
+  const board = sheets.board
+    ? planBoard(sheets.board, context)
+    : { processUpdates: [], processCreates: [], warnings: [] };
+  const questions = sheets.questions
+    ? planQuestions(sheets.questions, context, board.processUpdates)
+    : { questionUpdates: [], questionCreates: [], warnings: [] };
   return { ...board, ...questions, warnings: [...board.warnings, ...questions.warnings] };
 }
 
@@ -406,7 +454,9 @@ export async function buildImportPlan(spreadsheet, source) {
  * @returns {number} Processes and questions to update or add.
  */
 export function planSize(plan) {
-  return plan.processUpdates.length + plan.processCreates.length + plan.questionUpdates.length + plan.questionCreates.length;
+  return (
+    plan.processUpdates.length + plan.processCreates.length + plan.questionUpdates.length + plan.questionCreates.length
+  );
 }
 
 /** Returns the salary fields for a pair of bounds; a salary type is required to clear a bound. */
@@ -420,7 +470,10 @@ function salaryFields(min, max) {
 function jobPayload(changes, record) {
   const { salary_min: min, salary_max: max, cv_version_id: _cvVersion, ...payload } = changes;
   if (min === undefined && max === undefined) return payload;
-  return { ...payload, ...salaryFields(min === undefined ? record.salary_min : min, max === undefined ? record.salary_max : max) };
+  return {
+    ...payload,
+    ...salaryFields(min === undefined ? record.salary_min : min, max === undefined ? record.salary_max : max),
+  };
 }
 
 async function updateProcess(target, job, changes) {
@@ -431,13 +484,21 @@ async function updateProcess(target, job, changes) {
 
 /** Adds a process like the New process form, then sets whatever the new process does not already hold. */
 async function createProcess(target, values) {
-  const created = await target.createJob({ ...jobPayload(values, {}), company_name: values.company_name ?? "", create_default_stages: false });
+  const created = await target.createJob({
+    ...jobPayload(values, {}),
+    company_name: values.company_name ?? "",
+    create_default_stages: false,
+  });
   const pending = Object.entries(values).filter(([name, value]) => !sameValue(JOB_FIELDS.get(name), created, value));
   await updateProcess(target, created, Object.fromEntries(pending));
 }
 
 async function createQuestion(target, stageId, values) {
-  const question = await target.createQuestion({ stage_id: stageId, question: values.question, answer_notes: values.answer_notes || "" });
+  const question = await target.createQuestion({
+    stage_id: stageId,
+    question: values.question,
+    answer_notes: values.answer_notes || "",
+  });
   if (values.is_asked) await target.updateQuestion(question.id, { is_asked: true });
 }
 
@@ -452,10 +513,26 @@ async function createQuestion(target, stageId, values) {
  */
 export async function applyImportPlan(plan, target, onProgress = () => {}) {
   const steps = [
-    ...plan.processUpdates.map((entry) => ({ sheet: "board", row: entry.row, run: () => updateProcess(target, entry.job, entry.changes) })),
-    ...plan.processCreates.map((entry) => ({ sheet: "board", row: entry.row, run: () => createProcess(target, entry.values) })),
-    ...plan.questionUpdates.map((entry) => ({ sheet: "questions", row: entry.row, run: () => target.updateQuestion(entry.entry.question.id, entry.changes) })),
-    ...plan.questionCreates.map((entry) => ({ sheet: "questions", row: entry.row, run: () => createQuestion(target, entry.target.stage.id, entry.values) })),
+    ...plan.processUpdates.map((entry) => ({
+      sheet: "board",
+      row: entry.row,
+      run: () => updateProcess(target, entry.job, entry.changes),
+    })),
+    ...plan.processCreates.map((entry) => ({
+      sheet: "board",
+      row: entry.row,
+      run: () => createProcess(target, entry.values),
+    })),
+    ...plan.questionUpdates.map((entry) => ({
+      sheet: "questions",
+      row: entry.row,
+      run: () => target.updateQuestion(entry.entry.question.id, entry.changes),
+    })),
+    ...plan.questionCreates.map((entry) => ({
+      sheet: "questions",
+      row: entry.row,
+      run: () => createQuestion(target, entry.target.stage.id, entry.values),
+    })),
   ];
   const failures = [];
   for (const [index, step] of steps.entries()) {

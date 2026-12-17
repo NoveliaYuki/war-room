@@ -1,9 +1,9 @@
-import { readFile } from 'node:fs/promises';
-import { EPSS_THRESHOLD, evaluateVulnerabilities, resolveCVE } from './epss-policy.mjs';
-import { runIfEntryPoint } from './main-module.mjs';
+import { readFile } from "node:fs/promises";
+import { EPSS_THRESHOLD, evaluateVulnerabilities, resolveCVE } from "./epss-policy.mjs";
+import { runIfEntryPoint } from "./main-module.mjs";
 
-const EPSS_URL = 'https://api.first.org/data/v1/epss';
-const KEV_URL = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';
+const EPSS_URL = "https://api.first.org/data/v1/epss";
+const KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
 const EPSS_BATCH_SIZE = 60;
 const FETCH_ATTEMPTS = 3;
 
@@ -42,9 +42,9 @@ function recordVulnerability(vulnerabilities, result, vulnerability, path) {
   const occurrences = vulnerabilities.get(cve) ?? [];
   occurrences.push({
     target: result.Target ?? path,
-    package: vulnerability.PkgName ?? 'unknown package',
-    version: vulnerability.InstalledVersion ?? 'unknown version',
-    severity: vulnerability.Severity ?? 'UNKNOWN',
+    package: vulnerability.PkgName ?? "unknown package",
+    version: vulnerability.InstalledVersion ?? "unknown version",
+    severity: vulnerability.Severity ?? "UNKNOWN",
   });
   vulnerabilities.set(cve, occurrences);
 }
@@ -55,7 +55,7 @@ function recordVulnerability(vulnerabilities, result, vulnerability, path) {
  * @param {Map<string, Occurrence[]>} vulnerabilities - The occurrences by CVE, updated in place.
  */
 async function readReport(path, vulnerabilities) {
-  const report = JSON.parse(await readFile(path, 'utf8'));
+  const report = JSON.parse(await readFile(path, "utf8"));
   for (const result of report.Results ?? []) {
     for (const vulnerability of result.Vulnerabilities ?? []) {
       recordVulnerability(vulnerabilities, result, vulnerability, path);
@@ -105,7 +105,7 @@ async function fetchJSON(url, network) {
 async function readEPSS(cves, network) {
   const scores = new Map();
   for (let start = 0; start < cves.length; start += EPSS_BATCH_SIZE) {
-    const params = new URLSearchParams({ cve: cves.slice(start, start + EPSS_BATCH_SIZE).join(','), limit: '1000' });
+    const params = new URLSearchParams({ cve: cves.slice(start, start + EPSS_BATCH_SIZE).join(","), limit: "1000" });
     const payload = await fetchJSON(`${EPSS_URL}?${params}`, network);
     for (const item of payload.data ?? []) {
       const score = Number(item.epss);
@@ -138,7 +138,7 @@ async function enforcePolicy(vulnerabilities, reportCount, network, output) {
   const scores = await readEPSS(cves, network);
   const missingScores = evaluateVulnerabilities(cves, scores, new Set()).missing;
   if (missingScores.length > 0) {
-    throw new Error(`EPSS returned no score for ${missingScores.length} CVE(s): ${missingScores.join(', ')}`);
+    throw new Error(`EPSS returned no score for ${missingScores.length} CVE(s): ${missingScores.join(", ")}`);
   }
 
   const knownExploited = await readKnownExploitedVulnerabilities(network);
@@ -155,7 +155,7 @@ async function enforcePolicy(vulnerabilities, reportCount, network, output) {
   }
 
   if (policy.aboveThreshold.length > 0 || policy.knownExploited.length > 0) return 1;
-  output.log('No scanned vulnerability exceeds the EPSS threshold or appears in CISA KEV.');
+  output.log("No scanned vulnerability exceeds the EPSS threshold or appears in CISA KEV.");
   return 0;
 }
 
@@ -168,7 +168,7 @@ async function enforcePolicy(vulnerabilities, reportCount, network, output) {
 export async function checkEpssThreshold(reportPaths = process.argv.slice(2), deps = {}) {
   const { fetch = globalThis.fetch, sleep = delay, log = console.log, error = console.error } = deps;
   if (reportPaths.length === 0) {
-    error('Usage: node scripts/check-epss-threshold.mjs <trivy-report.json>...');
+    error("Usage: node scripts/check-epss-threshold.mjs <trivy-report.json>...");
     return 2;
   }
 

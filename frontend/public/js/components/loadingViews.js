@@ -4,7 +4,11 @@ import { markLoadingStarted } from "../utils/loadingTransition.js";
 
 /** Shows the detail layout while job information loads. */
 export function renderDetailLoadingSkeleton() {
-  const lines = (count = 3) => Array.from({ length: count }, (_, index) => `<span class="detail-skeleton-line${index === count - 1 ? " is-short" : ""}"></span>`).join("");
+  const lines = (count = 3) =>
+    Array.from(
+      { length: count },
+      (_, index) => `<span class="detail-skeleton-line${index === count - 1 ? " is-short" : ""}"></span>`,
+    ).join("");
   return `<div class="detail-loading-skeleton" role="status" aria-label="${escapeAttr(t("detail.loading"))}" aria-live="polite">
     <div class="detail-skeleton-header"><span class="detail-skeleton-avatar" aria-hidden="true"></span><div class="detail-skeleton-heading" aria-hidden="true">${lines(2)}</div><div class="detail-skeleton-pills" aria-hidden="true">${lines(3)}</div><button type="button" class="modal-close-btn detail-skeleton-close" aria-label="${escapeAttr(t("common.closeDialog"))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button></div>
     <div class="mobile-detail-view-switch detail-skeleton-mobile-switch" aria-hidden="true"><span></span><span></span></div>

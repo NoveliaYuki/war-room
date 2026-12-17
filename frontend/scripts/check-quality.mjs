@@ -7,8 +7,20 @@ import { resolveLocalImport } from "./moduleResolution.js";
 
 const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const defaultScanDirectories = ["public/js", "tests", "scripts", "../scripts"];
-const defaultStandaloneModules = ["demo/inactiveWaiting.js", "demo/data/localize.js", "demo/data/text.js", "vitest.config.js"];
-const defaultResolutionOnlyModules = ["demo/demoStore.js", "demo/data/jobs.js", "demo/data/meetingDates.js", "demo/data/technologies.js", "demo/fileStore.js", "demo/logoStore.js"];
+const defaultStandaloneModules = [
+  "demo/inactiveWaiting.js",
+  "demo/data/localize.js",
+  "demo/data/text.js",
+  "vitest.config.js",
+];
+const defaultResolutionOnlyModules = [
+  "demo/demoStore.js",
+  "demo/data/jobs.js",
+  "demo/data/meetingDates.js",
+  "demo/data/technologies.js",
+  "demo/fileStore.js",
+  "demo/logoStore.js",
+];
 const MAX_COMPLEXITY = 10;
 const FUNCTION_TYPES = new Set([
   "FunctionDeclaration",
@@ -47,11 +59,13 @@ const DECISION_TYPES = new Set([
  */
 export async function collectJavaScriptFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
-  const nested = await Promise.all(entries.map(async (entry) => {
-    const entryPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) return collectJavaScriptFiles(entryPath);
-    return entry.isFile() && /\.(?:m?js)$/.test(entry.name) ? [entryPath] : [];
-  }));
+  const nested = await Promise.all(
+    entries.map(async (entry) => {
+      const entryPath = path.join(directory, entry.name);
+      if (entry.isDirectory()) return collectJavaScriptFiles(entryPath);
+      return entry.isFile() && /\.(?:m?js)$/.test(entry.name) ? [entryPath] : [];
+    }),
+  );
   return nested.flat().sort();
 }
 
@@ -99,10 +113,14 @@ function visitNodeValue(value, visitor, skipNestedFunctions) {
  */
 export function calculateComplexity(fn) {
   let complexity = 1;
-  visitNode(fn.body, (node) => {
-    if (DECISION_TYPES.has(node.type)) complexity += 1;
-    if (node.type === "SwitchCase" && node.test !== null) complexity += 1;
-  }, true);
+  visitNode(
+    fn.body,
+    (node) => {
+      if (DECISION_TYPES.has(node.type)) complexity += 1;
+      if (node.type === "SwitchCase" && node.test !== null) complexity += 1;
+    },
+    true,
+  );
   return complexity;
 }
 
@@ -112,7 +130,9 @@ export function calculateComplexity(fn) {
  * @returns {boolean} True when a JSDoc block is attached.
  */
 function hasJsDoc(node) {
-  return (node.leadingComments || []).some((comment) => comment.type === "CommentBlock" && comment.value.startsWith("*"));
+  return (node.leadingComments || []).some(
+    (comment) => comment.type === "CommentBlock" && comment.value.startsWith("*"),
+  );
 }
 
 /**
@@ -200,8 +220,10 @@ export function collectLocalImports(ast) {
     if (statement.type === "ImportDeclaration" && statement.source.value.startsWith(".")) {
       imports.push(statement.source.value);
     }
-    if ((statement.type === "ExportNamedDeclaration" || statement.type === "ExportAllDeclaration")
-      && statement.source?.value.startsWith(".")) {
+    if (
+      (statement.type === "ExportNamedDeclaration" || statement.type === "ExportAllDeclaration") &&
+      statement.source?.value.startsWith(".")
+    ) {
       imports.push(statement.source.value);
     }
   }
@@ -281,8 +303,9 @@ async function checkFile(file, root, sourceFiles) {
   const relativePath = path.relative(root, file);
   const parsed = parseSource(await readFile(file, "utf8"), relativePath);
   if (!parsed.ast) return { failures: [parsed.failure], dependencies: null };
-  const undocumented = findUndocumentedExports(parsed.ast)
-    .map((name) => `${relativePath}: exported API "${name}" is missing JSDoc`);
+  const undocumented = findUndocumentedExports(parsed.ast).map(
+    (name) => `${relativePath}: exported API "${name}" is missing JSDoc`,
+  );
   const resolved = resolveDependencies(parsed.ast, file, relativePath, sourceFiles);
   return {
     failures: [...undocumented, ...resolved.failures, ...findComplexityFailures(parsed.ast, relativePath)],
@@ -302,7 +325,9 @@ export async function runQualityChecks(options = {}) {
     standaloneModules = defaultStandaloneModules,
     resolutionOnlyModules = defaultResolutionOnlyModules,
   } = options;
-  const scanned = await Promise.all(scanDirectories.map((directory) => collectJavaScriptFiles(path.join(root, directory))));
+  const scanned = await Promise.all(
+    scanDirectories.map((directory) => collectJavaScriptFiles(path.join(root, directory))),
+  );
   const files = [...scanned.flat(), ...standaloneModules.map((modulePath) => path.join(root, modulePath))].sort();
   const sourceFiles = new Set([...files, ...resolutionOnlyModules.map((modulePath) => path.join(root, modulePath))]);
   const failures = [];
@@ -328,7 +353,9 @@ export async function main(options = {}) {
     process.exitCode = 1;
     return;
   }
-  process.stdout.write(`Frontend quality checks passed for ${fileCount} JavaScript files; complexity limit ${MAX_COMPLEXITY}.\n`);
+  process.stdout.write(
+    `Frontend quality checks passed for ${fileCount} JavaScript files; complexity limit ${MAX_COMPLEXITY}.\n`,
+  );
 }
 
 await runIfEntryPoint(import.meta.url, main);

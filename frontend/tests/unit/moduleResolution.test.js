@@ -8,14 +8,14 @@ describe("local module resolution", () => {
   it("resolves dynamic imports with query suffixes", () => {
     const appModule = path.resolve("public/js/app.js");
 
-    expect(resolveLocalImport(testFile, "../../public/js/app.js?restore-filters", new Set([appModule])))
-      .toBe(appModule);
+    expect(resolveLocalImport(testFile, "../../public/js/app.js?restore-filters", new Set([appModule]))).toBe(
+      appModule,
+    );
   });
 
   it("resolves demo modules excluded from quality scanning", () => {
     const demoStore = path.resolve("demo/demoStore.js");
 
-    expect(resolveLocalImport(testFile, "../../demo/demoStore.js", new Set([demoStore])))
-      .toBe(demoStore);
+    expect(resolveLocalImport(testFile, "../../demo/demoStore.js", new Set([demoStore]))).toBe(demoStore);
   });
 });

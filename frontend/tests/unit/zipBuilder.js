@@ -4,8 +4,8 @@
  * damaged archives.
  */
 
-import { deflateRawSync } from 'node:zlib';
-import { crc32 } from '../../public/js/utils/zip.js';
+import { deflateRawSync } from "node:zlib";
+import { crc32 } from "../../public/js/utils/zip.js";
 
 const encoder = new TextEncoder();
 const DATA_DESCRIPTOR = 0x0008;
@@ -26,13 +26,16 @@ function record(size) {
 }
 
 function prepare(file, options) {
-  const data = typeof file.data === 'string' ? encoder.encode(file.data) : file.data;
+  const data = typeof file.data === "string" ? encoder.encode(file.data) : file.data;
   const method = file.method ?? options.method ?? 8;
   const body = file.body ?? (method === 8 ? new Uint8Array(deflateRawSync(data)) : data);
   return {
-    name: encoder.encode(file.name), body, method,
+    name: encoder.encode(file.name),
+    body,
+    method,
     flags: (file.flags ?? 0) | (options.descriptor ? DATA_DESCRIPTOR : 0),
-    crc: file.crc ?? crc32(data), size: file.size ?? data.length,
+    crc: file.crc ?? crc32(data),
+    size: file.size ?? data.length,
   };
 }
 
@@ -98,7 +101,7 @@ export function buildZip(files, options = {}) {
     offset += header.length + entry.body.length + trailer.length;
   }
   const directory = concat(central);
-  const comment = encoder.encode(options.comment ?? '');
+  const comment = encoder.encode(options.comment ?? "");
   const { bytes: end, view } = record(22 + comment.length);
   view.setUint32(0, 0x06054b50, true);
   view.setUint16(8, files.length, true);

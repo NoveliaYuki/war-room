@@ -47,8 +47,9 @@ export function weekdayName(day) {
 export function formatTimeOfDay(time) {
   const match = /^(\d{2}):(\d{2})$/.exec(time || "");
   if (!match) return time || "";
-  return new Intl.DateTimeFormat(getLocale(), { hour: "numeric", minute: "2-digit", timeZone: "UTC" })
-    .format(Date.UTC(2023, 0, 2, Number(match[1]), Number(match[2])));
+  return new Intl.DateTimeFormat(getLocale(), { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(
+    Date.UTC(2023, 0, 2, Number(match[1]), Number(match[2])),
+  );
 }
 
 /** Words "at {time}"; Spanish and Catalan use a singular article for one o'clock. */
@@ -66,9 +67,10 @@ function atTime(time) {
 export function scheduleSummary(schedule, currentZone = browserTimeZone()) {
   if (schedule.frequency === "daily" || schedule.frequency === "weekly") {
     const at = atTime(schedule.time);
-    const sentence = schedule.frequency === "daily"
-      ? t("backupSchedule.summaryDaily", { at })
-      : t("backupSchedule.summaryWeekly", { weekday: weekdayName(Number(schedule.weekday)), at });
+    const sentence =
+      schedule.frequency === "daily"
+        ? t("backupSchedule.summaryDaily", { at })
+        : t("backupSchedule.summaryWeekly", { weekday: weekdayName(Number(schedule.weekday)), at });
     if (!schedule.time_zone || schedule.time_zone === currentZone) return sentence;
     return t("backupSchedule.summaryInZone", { summary: sentence, zone: schedule.time_zone });
   }
@@ -124,11 +126,17 @@ export function readinessNote(driveStatus) {
 }
 
 function frequencyOptions(selected) {
-  return FREQUENCIES.map((frequency) => `<label><input type="radio" name="backup-frequency" value="${frequency}" ${frequency === selected ? "checked" : ""} /><span>${escapeHtml(t(`backupSchedule.frequency.${frequency}`))}</span></label>`).join("");
+  return FREQUENCIES.map(
+    (frequency) =>
+      `<label><input type="radio" name="backup-frequency" value="${frequency}" ${frequency === selected ? "checked" : ""} /><span>${escapeHtml(t(`backupSchedule.frequency.${frequency}`))}</span></label>`,
+  ).join("");
 }
 
 function weekdayOptions(selected) {
-  return WEEKDAY_ORDER.map((day) => `<option value="${day}" ${day === Number(selected) ? "selected" : ""}>${escapeHtml(weekdayName(day))}</option>`).join("");
+  return WEEKDAY_ORDER.map(
+    (day) =>
+      `<option value="${day}" ${day === Number(selected) ? "selected" : ""}>${escapeHtml(weekdayName(day))}</option>`,
+  ).join("");
 }
 
 /** Reads the schedule the form currently shows. */
@@ -157,16 +165,20 @@ function syncForm(form, state) {
 
 function statusHtml(state) {
   if (state.demo) return `<p class="backup-schedule-note">${escapeHtml(t("backupSchedule.demoUnavailable"))}</p>`;
-  if (state.loadFailed) return `<p class="backup-schedule-note account-error">${escapeHtml(t("backupSchedule.loadFailed"))}</p>`;
+  if (state.loadFailed)
+    return `<p class="backup-schedule-note account-error">${escapeHtml(t("backupSchedule.loadFailed"))}</p>`;
   const saved = state.saved;
   const next = nextRunText(saved);
   const last = lastRunText(saved);
   const ready = saved.frequency === "off" ? "" : readinessNote(state.driveStatus);
   return [
     next && `<p id="backup-schedule-next" class="backup-schedule-note">${icon("clock", 13)} ${escapeHtml(next)}</p>`,
-    last.text && `<p id="backup-schedule-last" class="backup-schedule-note${last.problem ? " account-error" : ""}">${escapeHtml(last.text)}</p>`,
+    last.text &&
+      `<p id="backup-schedule-last" class="backup-schedule-note${last.problem ? " account-error" : ""}">${escapeHtml(last.text)}</p>`,
     ready && `<p id="backup-schedule-ready" class="backup-schedule-note">${escapeHtml(ready)}</p>`,
-  ].filter(Boolean).join("");
+  ]
+    .filter(Boolean)
+    .join("");
 }
 
 function render(container, state) {
@@ -228,7 +240,16 @@ async function save(container, state, form) {
  * @returns {Promise<void>} Resolves once the saved schedule is shown.
  */
 export async function mountBackupSchedule(container, { demo = false, driveStatus = null } = {}) {
-  const state = { demo, ready: demo, driveStatus, saved: { ...DEFAULT_SCHEDULE }, draft: null, message: "", loadFailed: false, saving: false };
+  const state = {
+    demo,
+    ready: demo,
+    driveStatus,
+    saved: { ...DEFAULT_SCHEDULE },
+    draft: null,
+    message: "",
+    loadFailed: false,
+    saving: false,
+  };
   const rerender = () => {
     if (!container.isConnected) {
       window.removeEventListener(LANGUAGE_CHANGE_EVENT, rerender);

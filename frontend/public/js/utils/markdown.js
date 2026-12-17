@@ -2,7 +2,9 @@ import { escapeHtml, safeUrl } from "./sanitize.js";
 
 /** Renders a safe Markdown subset for job overviews. */
 export function renderMarkdown(value) {
-  const lines = String(value || "").replace(/\r\n?/g, "\n").split("\n");
+  const lines = String(value || "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n");
   const output = [];
   let paragraph = [];
   let listType = "";
@@ -72,7 +74,8 @@ function renderInlineMarkdown(value) {
         ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(match[1])}</a>`
         : escapeHtml(match[1]);
     } else if (match[3] !== undefined) result += `<code>${escapeHtml(match[3])}</code>`;
-    else if (match[4] !== undefined || match[5] !== undefined) result += `<strong>${escapeHtml(match[4] ?? match[5])}</strong>`;
+    else if (match[4] !== undefined || match[5] !== undefined)
+      result += `<strong>${escapeHtml(match[4] ?? match[5])}</strong>`;
     else result += `<em>${escapeHtml(match[6] ?? match[7])}</em>`;
     previousEnd = match.index + match[0].length;
   }

@@ -65,7 +65,11 @@ function perimeterPixels(grid) {
 
 function averageColor(pixels) {
   const totals = [0, 0, 0];
-  pixels.forEach((pixel) => totals.forEach((_, channel) => { totals[channel] += pixel[channel]; }));
+  pixels.forEach((pixel) =>
+    totals.forEach((_, channel) => {
+      totals[channel] += pixel[channel];
+    }),
+  );
   const [red, green, blue] = totals.map((total) => Math.round(total / (pixels.length || 1)));
   return `rgb(${red}, ${green}, ${blue})`;
 }
@@ -131,8 +135,10 @@ const solidShare = (samples) => samples.filter(isSolidArtwork).length / samples.
 function isSolidTile(grid, bounds) {
   const { width, height } = boundsSize(bounds);
   const bodyInset = Math.max(1, Math.round(Math.min(width, height) * BODY_INSET_SHARE));
-  return solidShare(edgeSamples(grid, bounds, 1)) >= SOLID_EDGE_SHARE
-    && solidShare(edgeSamples(grid, bounds, bodyInset)) >= SOLID_BODY_SHARE;
+  return (
+    solidShare(edgeSamples(grid, bounds, 1)) >= SOLID_EDGE_SHARE &&
+    solidShare(edgeSamples(grid, bounds, bodyInset)) >= SOLID_BODY_SHARE
+  );
 }
 
 /**
@@ -174,12 +180,11 @@ function ownBackgroundFit(grid, backdrop) {
 
 /** Classifies artwork on a removable backdrop as a solid tile or a free-standing mark. */
 function backdropFit(grid, backdrop) {
-  const isFaintContent = backdrop.type === "white"
-    ? (pixel) => pixel[3] >= FAINT_ALPHA && !isNearWhite(pixel)
-    : (pixel) => pixel[3] >= FAINT_ALPHA;
-  const isSolidContent = backdrop.type === "white"
-    ? isFaintContent
-    : (pixel) => pixel[3] >= VISIBLE_ALPHA;
+  const isFaintContent =
+    backdrop.type === "white"
+      ? (pixel) => pixel[3] >= FAINT_ALPHA && !isNearWhite(pixel)
+      : (pixel) => pixel[3] >= FAINT_ALPHA;
+  const isSolidContent = backdrop.type === "white" ? isFaintContent : (pixel) => pixel[3] >= VISIBLE_ALPHA;
   const solidBounds = findBounds(grid, isSolidContent);
   if (!solidBounds) return { kind: "mark", fills: false, backing: "", bounds: null };
   if (isSolidTile(grid, solidBounds) && isFilledShape(grid, solidBounds)) {

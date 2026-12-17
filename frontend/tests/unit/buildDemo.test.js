@@ -35,7 +35,10 @@ function frontendSources() {
  * @returns {Promise<boolean>} Whether the path exists.
  */
 async function exists(filePath) {
-  return access(filePath).then(() => true, () => false);
+  return access(filePath).then(
+    () => true,
+    () => false,
+  );
 }
 
 describe("static demo build", () => {

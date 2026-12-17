@@ -105,7 +105,13 @@ export function generateAvatarSvg(seed = "default", size = 100) {
  * @param {string} jobId - Optional job process ID.
  * @returns {string} Clean HTML markup string.
  */
-export function renderCompanyAvatar(companyName = "Unknown", seed = "default", size = 64, companyDomain = "", jobId = "") {
+export function renderCompanyAvatar(
+  companyName = "Unknown",
+  seed = "default",
+  size = 64,
+  companyDomain = "",
+  jobId = "",
+) {
   const isUnknown = !companyName || companyName.toLowerCase().trim() === "unknown";
   const fallbackSvg = generateAvatarSvg(seed || companyName || "Unknown", size);
 

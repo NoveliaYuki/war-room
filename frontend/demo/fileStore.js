@@ -12,24 +12,42 @@ function openDatabase() {
 }
 
 function transact(mode, operation) {
-  return openDatabase().then((database) => new Promise((resolve, reject) => {
-    const transaction = database.transaction("attachments", mode);
-    const store = transaction.objectStore("attachments");
-    const result = operation(store);
-    transaction.oncomplete = () => { database.close(); resolve(result?.result); };
-    transaction.onerror = () => { database.close(); reject(new Error(t("errors.fileStorageFailed"))); };
-    transaction.onabort = () => { database.close(); reject(new Error(t("errors.fileStorageFailed"))); };
-  }));
+  return openDatabase().then(
+    (database) =>
+      new Promise((resolve, reject) => {
+        const transaction = database.transaction("attachments", mode);
+        const store = transaction.objectStore("attachments");
+        const result = operation(store);
+        transaction.oncomplete = () => {
+          database.close();
+          resolve(result?.result);
+        };
+        transaction.onerror = () => {
+          database.close();
+          reject(new Error(t("errors.fileStorageFailed")));
+        };
+        transaction.onabort = () => {
+          database.close();
+          reject(new Error(t("errors.fileStorageFailed")));
+        };
+      }),
+  );
 }
 
 /** Saves one attachment blob under its record ID. */
-export function saveFile(id, blob) { return transact("readwrite", (store) => store.put(blob, id)); }
+export function saveFile(id, blob) {
+  return transact("readwrite", (store) => store.put(blob, id));
+}
 
 /** Reads one stored attachment blob. */
-export function readFile(id) { return transact("readonly", (store) => store.get(id)); }
+export function readFile(id) {
+  return transact("readonly", (store) => store.get(id));
+}
 
 /** Deletes one attachment blob. */
-export function deleteFile(id) { return transact("readwrite", (store) => store.delete(id)); }
+export function deleteFile(id) {
+  return transact("readwrite", (store) => store.delete(id));
+}
 
 /** Replaces all stored attachments after a validated import. */
 export function replaceFiles(files) {

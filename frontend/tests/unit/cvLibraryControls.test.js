@@ -24,9 +24,9 @@ async function openLibrary() {
 describe("CV library controls", () => {
   beforeEach(() => {
     document.body.innerHTML = '<main class="app-container"></main><div id="detail-modal"></div>';
-    api.getCvVersions.mockReset().mockResolvedValue([
-      { id: "v1", version_number: 1, original_name: "CV.pdf", uploaded_at: 1_798_080_000 },
-    ]);
+    api.getCvVersions
+      .mockReset()
+      .mockResolvedValue([{ id: "v1", version_number: 1, original_name: "CV.pdf", uploaded_at: 1_798_080_000 }]);
     api.downloadCvVersion.mockReset().mockResolvedValue(new Blob(["pdf"]));
   });
 

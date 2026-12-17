@@ -29,7 +29,9 @@ export function textOf(value) {
  * @returns {string} The normalized text.
  */
 export function normalizeText(value) {
-  return cellText(textOf(value)).replace(/[ \t]+$/gm, "").trim();
+  return cellText(textOf(value))
+    .replace(/[ \t]+$/gm, "")
+    .trim();
 }
 
 /**
@@ -137,7 +139,8 @@ export function sameAsExported(kind, cell, exported, dateOffset = 0) {
 
 function addLanguageLabels(index) {
   for (const [kind, keys] of Object.entries(LABEL_KEYS)) {
-    for (const [stored, key] of Object.entries(keys)) index[kind].set(foldText(t(key)), stored).set(foldText(stored), stored);
+    for (const [stored, key] of Object.entries(keys))
+      index[kind].set(foldText(t(key)), stored).set(foldText(stored), stored);
   }
   // Job details call an accepted process approved.
   index.status.set(foldText(t("detail.statusApproved")), "accepted");
@@ -152,8 +155,14 @@ function addLanguageLabels(index) {
  */
 export function buildLabelIndex() {
   const index = {
-    status: new Map(), workArrangement: new Map(), employmentType: new Map(),
-    yesNo: new Map([["true", true], ["false", false]]), unknownCompany: new Set(["unknown"]),
+    status: new Map(),
+    workArrangement: new Map(),
+    employmentType: new Map(),
+    yesNo: new Map([
+      ["true", true],
+      ["false", false],
+    ]),
+    unknownCompany: new Set(["unknown"]),
   };
   for (const { code } of LANGUAGES) withLanguage(code, () => addLanguageLabels(index));
   return index;
@@ -185,7 +194,9 @@ function readCompany(cell, context) {
 function readAmount(cell) {
   const amount = amountOf(cell);
   if (amount === null) return accept(null);
-  return Number.isFinite(amount) && amount >= 0 ? accept(Math.round(amount)) : reject("invalidNumber", { value: normalizeText(cell) });
+  return Number.isFinite(amount) && amount >= 0
+    ? accept(Math.round(amount))
+    : reject("invalidNumber", { value: normalizeText(cell) });
 }
 
 function readDate(cell, context) {
@@ -203,7 +214,10 @@ function readYesNo(cell, context) {
 
 /** Reads a "; "-separated tech stack. Any name missing from the catalog leaves the whole cell unread, so a typo never drops a technology. */
 function readTechnologies(cell, context) {
-  const names = normalizeText(cell).split(/[;\n]/).map((name) => name.trim()).filter(Boolean);
+  const names = normalizeText(cell)
+    .split(/[;\n]/)
+    .map((name) => name.trim())
+    .filter(Boolean);
   const unknown = names.filter((name) => !context.technologies.has(foldText(name)));
   if (unknown.length) return reject("unknownTechnologies", { names: unknown.join(", ") });
   return accept([...new Set(names.map((name) => context.technologies.get(foldText(name)).id))]);
