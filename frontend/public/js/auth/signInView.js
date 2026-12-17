@@ -13,7 +13,7 @@ export async function checkSession() {
 
 /** Hides the app shell and shows the full-page sign-in screen. */
 export function renderSignInView() {
-  const appContainer = document.querySelector(".app-container");
+  const appContainer = /** @type {HTMLElement | null} */ (document.querySelector(".app-container"));
   if (appContainer) appContainer.hidden = true;
   // The modal backdrop and detail skeleton live outside .app-container and may
   // already be active from showInitialLoadingView(); clear them so no dimmed
@@ -21,12 +21,12 @@ export function renderSignInView() {
   document.querySelector("#modal-backdrop")?.classList.remove("active");
   const detailModal = document.querySelector("#detail-modal");
   if (detailModal) detailModal.innerHTML = "";
-  const screen = document.querySelector("#sign-in-screen");
+  const screen = /** @type {HTMLElement | null} */ (document.querySelector("#sign-in-screen"));
   if (!screen) return;
   screen.hidden = false;
   const params = new URLSearchParams(window.location.search);
   if (params.get("google") === "error") {
-    const message = document.querySelector("#sign-in-message");
+    const message = /** @type {HTMLElement | null} */ (document.querySelector("#sign-in-message"));
     if (message) setTranslatedText(message, "signIn.failed");
   }
 }

@@ -5,7 +5,10 @@
 import { t } from "./i18n.js";
 import { serverMessage } from "./utils/serverMessages.js";
 
-/** Fetches a resource, reporting a failed connection in the selected language. */
+/**
+ * Fetches a resource, reporting a failed connection in the selected language.
+ * @param {Parameters<typeof fetch>} request - The fetch arguments.
+ */
 async function send(...request) {
   try {
     return await fetch(...request);
@@ -83,7 +86,9 @@ const backendApi = {
     const res = await send("/api/backup/import", { method: "POST", body: form });
     if (!res.ok) {
       const error = await res.json().catch(() => ({ error: t("api.importBackupFailed") }));
-      const exception = new Error(serverMessage(error.error, t("api.importBackupFailed")));
+      const exception = /** @type {Error & { requiresEmptyConfirmation?: boolean }} */ (
+        new Error(serverMessage(error.error, t("api.importBackupFailed")))
+      );
       exception.requiresEmptyConfirmation = error.requires_confirmation === true;
       throw exception;
     }
@@ -542,9 +547,11 @@ export function useApiAdapter(adapter) {
   activeApi = adapter;
 }
 
+/** @typedef {typeof backendApi} Api The browser API client: one method per backend or demo operation. */
+
 /** Dispatches API calls to the currently selected backend or demo adapter. */
-export const api = new Proxy({}, {
+export const api = /** @type {Api} */ (new Proxy({}, {
   get(_target, property) {
     return activeApi[property];
   },
-});
+}));

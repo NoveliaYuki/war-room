@@ -7,3 +7,6 @@ interface Window {
   /** Google API client, loaded from an external script. */
   gapi?: any;
 }
+
+/** A JSON record exchanged with the API, such as a job, stage, question, or technology. */
+type ApiRecord = Record<string, any>;

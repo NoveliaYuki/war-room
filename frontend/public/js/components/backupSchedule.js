@@ -77,6 +77,7 @@ export function scheduleSummary(schedule, currentZone = browserTimeZone()) {
 
 /** Formats an instant as a weekday, date, and time in the schedule's zone. */
 function formatRunDate(value, timeZone) {
+  /** @type {Intl.DateTimeFormatOptions} */
   const options = { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" };
   try {
     return new Intl.DateTimeFormat(getLocale(), { ...options, timeZone }).format(new Date(value));

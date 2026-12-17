@@ -15,7 +15,7 @@ const BODY_SCROLL_PROPERTIES = ["position", "top", "left", "right", "width", "ov
 
 /** Gives an active dialog an accessible name and moves focus inside it. */
 export function activateModal(modal, focusSelector) {
-  const background = document.querySelector(".app-container");
+  const background = /** @type {HTMLElement | null} */ (document.querySelector(".app-container"));
   if (!backgroundState) {
     returnFocusTarget = document.activeElement;
     backgroundState = {

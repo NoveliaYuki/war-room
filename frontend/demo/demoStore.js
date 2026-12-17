@@ -152,9 +152,9 @@ function migrateDemoTimestamps(records, seededJobs) {
 }
 
 let jobs = loadJobs();
-const inactivityTimer = setInterval(() => {
+const inactivityTimer = /** @type {ReturnType<typeof setInterval> & { unref?: () => void }} */ (setInterval(() => {
   if (applyInactiveWaitingPolicy(jobs)) save();
-}, 24 * 60 * 60 * 1000);
+}, 24 * 60 * 60 * 1000));
 inactivityTimer?.unref?.();
 let searchPeriods = loadSearchPeriods();
 seedDemoSearchPeriods();
@@ -494,9 +494,11 @@ export const demoApi = {
   async exportBackup() { throw new Error(t("errors.demoBackupUnavailable")); },
   async importBackup() { throw new Error(t("errors.demoBackupUnavailable")); },
   // A spreadsheet import passes the file's language so unedited sample text matches what was exported.
+  /** @param {string} [status] @param {string} [search] @param {{language?: string}} [options] */
   async getJobs(status = "all", search = "", { language } = {}) {
     return jobs.filter((job) => status === "all" || job.status === status).map((job) => presentJob(job, language)).filter((job) => meetsSearch(job, search)).sort((a, b) => a.order_index - b.order_index);
   },
+  /** @param {{language?: string}} [options] */
   async getSearchPeriods({ language } = {}) {
     return searchPeriods.map((period) => ({ ...presentPeriod(period, language), job_count: jobs.filter((job) => job.search_period_id === period.id).length }))
       .sort((left, right) => right.start_date.localeCompare(left.start_date));
@@ -528,6 +530,7 @@ export const demoApi = {
   async getJobCounts() {
     return { all: jobs.length, waiting: jobs.filter((job) => job.status === "waiting").length, ongoing: jobs.filter((job) => job.status === "ongoing").length, accepted: jobs.filter((job) => job.status === "accepted").length, rejected: jobs.filter((job) => job.status === "rejected").length };
   },
+  /** @param {string} id @param {{language?: string}} [options] */
   async getJob(id, { language } = {}) {
     const job = presentJob(getJob(id), language);
     for (const attachment of job.attachments || []) {
@@ -537,6 +540,7 @@ export const demoApi = {
     return job;
   },
   async getCvVersions() { return clone(readDemoCvVersions()); },
+  /** @param {Blob & {name?: string}} file */
   async uploadCvVersion(file) {
     if (!(file instanceof Blob) || !file.size) throw new Error(t("errors.cvFileEmpty"));
     const versions = readDemoCvVersions();
@@ -653,7 +657,7 @@ export const demoApi = {
   async deleteQuestion(id) { for (const job of jobs) for (const stage of job.stages) { const question = stage.questions.find((item) => item.id === String(id)); if (question) { stage.questions = stage.questions.filter((item) => item.id !== question.id); touchDemoJob(job); save(); return { success: true }; } } throw new Error(t("errors.questionNotFound")); },
   async uploadAttachment(formData) {
     const job = getJob(formData.get("job_id"));
-    const file = formData.get("file");
+    const file = /** @type {Blob & {name?: string}} */ (formData.get("file"));
     const stageId = formData.get("stage_id") || null;
     if (!(file instanceof Blob) || file.size > 50 * 1024 * 1024 || !file.size) throw new Error(t("errors.fileTooLarge"));
     if (stageId && !job.stages.some((stage) => stage.id === stageId)) throw new Error(t("errors.stageNotFound"));

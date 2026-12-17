@@ -35,6 +35,11 @@ async function readReports(paths) {
   return vulnerabilities;
 }
 
+/**
+ * Fetches a JSON document, retrying a failed request.
+ * @param {string} url - The address to fetch.
+ * @returns {Promise<any>} The parsed JSON.
+ */
 async function fetchJSON(url) {
   let lastError;
   for (let attempt = 0; attempt < 3; attempt += 1) {

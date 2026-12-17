@@ -156,7 +156,7 @@ export function renderQuestionList(stageId, questions = [], onUpdated) {
   form.addEventListener("submit", async (e) => {
     try {
       e.preventDefault();
-      const input = form.querySelector(".add-question-input");
+      const input = /** @type {HTMLInputElement} */ (form.querySelector(".add-question-input"));
       const val = input.value.trim();
       if (!val) return;
 
@@ -186,7 +186,7 @@ export function renderQuestionList(stageId, questions = [], onUpdated) {
  */
 export function enableQuestionReordering(listEl, stageId, onReordered) {
   if (!listEl) return;
-  const handles = listEl.querySelectorAll(".question-drag-handle");
+  const handles = /** @type {NodeListOf<HTMLElement>} */ (listEl.querySelectorAll(".question-drag-handle"));
 
   handles.forEach((handle) => {
     let dragActive = false;
@@ -196,7 +196,7 @@ export function enableQuestionReordering(listEl, stageId, onReordered) {
       sourceEvent.stopPropagation();
       if (dragActive) return;
 
-      const item = handle.closest(".question-item");
+      const item = /** @type {HTMLElement | null} */ (handle.closest(".question-item"));
       if (!item) return;
       dragActive = true;
 

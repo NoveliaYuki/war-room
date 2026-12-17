@@ -103,7 +103,7 @@ function matchHeader(row, forms) {
 /** Picks the language most headers are written in, preferring the interface language on a tie. */
 function headerLanguage(votes) {
   const top = Math.max(...votes.values());
-  const leaders = LANGUAGES.map(({ code }) => code).filter((code) => votes.get(code) === top);
+  const leaders = /** @type {string[]} */ (LANGUAGES.map(({ code }) => code)).filter((code) => votes.get(code) === top);
   return leaders.includes(getLanguage()) ? getLanguage() : leaders[0];
 }
 
@@ -349,11 +349,11 @@ function technologyIndex(technologies) {
 
 /**
  * @typedef {object} ImportSource
- * @property {(status: string, search: string, options: {language: string}) => Promise<object[]>} getJobs - Lists every process.
- * @property {(id: string, options: {language: string}) => Promise<object>} getJob - Returns a process with its stages and questions.
- * @property {(options: {language: string}) => Promise<object[]>} getSearchPeriods - Lists search periods.
- * @property {() => Promise<object[]>} getTechnologies - Lists the technology catalog.
- * @property {() => Promise<object[]|{versions: object[]}>} getCvVersions - Lists CV versions.
+ * @property {(status: string, search: string, options: {language: string}) => Promise<ApiRecord[]>} getJobs - Lists every process.
+ * @property {(id: string, options: {language: string}) => Promise<ApiRecord>} getJob - Returns a process with its stages and questions.
+ * @property {(options: {language: string}) => Promise<ApiRecord[]>} getSearchPeriods - Lists search periods.
+ * @property {() => Promise<ApiRecord[]>} getTechnologies - Lists the technology catalog.
+ * @property {() => Promise<ApiRecord[]|{versions: ApiRecord[]}>} getCvVersions - Lists CV versions.
  */
 
 /** Loads the saved records, with the browser demo's sample text in the file's language. */
@@ -375,10 +375,10 @@ async function loadContext(source, sheets, dateOffset) {
 
 /**
  * @typedef {object} ImportPlan
- * @property {{row: number, job: object, changes: object, columns: string[]}[]} processUpdates - Saved processes with changed cells.
- * @property {{row: number, values: object, columns: string[]}[]} processCreates - Rows without a Process ID, added as new processes.
- * @property {{row: number, entry: object, changes: object, columns: string[]}[]} questionUpdates - Saved questions with changed cells.
- * @property {{row: number, target: object, values: object}[]} questionCreates - Rows without a Question ID, added to their stage.
+ * @property {{row: number, job: ApiRecord, changes: ApiRecord, columns: string[]}[]} processUpdates - Saved processes with changed cells.
+ * @property {{row: number, values: ApiRecord, columns: string[]}[]} processCreates - Rows without a Process ID, added as new processes.
+ * @property {{row: number, entry: ApiRecord, changes: ApiRecord, columns: string[]}[]} questionUpdates - Saved questions with changed cells.
+ * @property {{row: number, target: ApiRecord, values: ApiRecord}[]} questionCreates - Rows without a Question ID, added to their stage.
  * @property {{sheet: "board"|"questions", row: number|null, problem: string, params: object, column?: string, columns?: string[]}[]} warnings
  *   Rows and cells that are not imported, and why.
  */
@@ -446,7 +446,7 @@ async function createQuestion(target, stageId, values) {
  * importing the same file again completes only what is left.
  *
  * @param {ImportPlan} plan - The plan from {@link buildImportPlan}.
- * @param {object} target - The API: updateJob, createJob, setJobCvVersion, updateQuestion, and createQuestion.
+ * @param {Pick<import("../api.js").Api, "updateJob" | "createJob" | "setJobCvVersion" | "updateQuestion" | "createQuestion">} target - The API: updateJob, createJob, setJobCvVersion, updateQuestion, and createQuestion.
  * @param {(done: number, total: number) => void} [onProgress] - Called after each record.
  * @returns {Promise<{total: number, failures: {sheet: string, row: number, message: string}[]}>} What failed.
  */

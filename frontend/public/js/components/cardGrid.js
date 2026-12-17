@@ -205,7 +205,7 @@ function createQuickAddCard() {
     <div class="quick-add-subtitle">${escapeHtml(t("card.quickAddSubtitle"))}</div>
   `;
   addCard.addEventListener("click", () => {
-    document.querySelector("#btn-new-process")?.click();
+    /** @type {HTMLElement | null} */ (document.querySelector("#btn-new-process"))?.click();
   });
   return addCard;
 }
@@ -269,9 +269,9 @@ function bindCardReferralToggle(element, job, onGlobalRefresh) {
         window.showToast(t(nextValue ? "referral.marked" : "referral.unmarked"), "success", 1200);
       }
       await onGlobalRefresh?.();
-      const updatedButton = [...document.querySelectorAll(".editable-card-referral")]
+      const updatedButton = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".editable-card-referral"))]
         .find((button) => button.dataset.id === String(job.id));
-      (updatedButton || document.querySelector("#process-filter-trigger"))?.focus();
+      (updatedButton || /** @type {HTMLElement | null} */ (document.querySelector("#process-filter-trigger")))?.focus();
     } catch (error) {
       showToast(error.message, "error");
     } finally {
@@ -298,10 +298,10 @@ function bindCardDeletion(card, job, onGlobalRefresh) {
         || cardsBeforeDelete[currentIndex - 1]?.dataset.id;
       await api.deleteJob(job.id);
       await onGlobalRefresh?.();
-      const adjacentCard = [...document.querySelectorAll(".process-card")]
+      const adjacentCard = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".process-card"))]
         .find((item) => item.dataset.id === adjacentCardId);
-      const focusTarget = adjacentCard?.querySelector(".btn-card-open-details")
-        || document.querySelector("#cards-grid .btn-create-first-process, #cards-grid .btn-reset-process-view");
+      const focusTarget = /** @type {HTMLElement | null | undefined} */ (adjacentCard?.querySelector(".btn-card-open-details")
+        || document.querySelector("#cards-grid .btn-create-first-process, #cards-grid .btn-reset-process-view"));
       focusTarget?.focus();
     } catch (error) {
       showToast(error.message, "error");
@@ -474,7 +474,7 @@ function describeProcess(job) {
  * @returns {Function} Function returning true if drag or suppression is currently active.
  */
 function enableHoldToDrag(card, containerEl, onReorderFinished) {
-  const dragHandle = card.querySelector(".btn-card-drag");
+  const dragHandle = /** @type {HTMLElement | null} */ (card.querySelector(".btn-card-drag"));
   if (dragHandle) dragHandle.style.touchAction = "none";
   const MOUSE_HOLD_DELAY_MS = 180;
   const TOUCH_HOLD_DELAY_MS = 500;
@@ -807,9 +807,9 @@ function enableHoldToDrag(card, containerEl, onReorderFinished) {
       .map((item) => item.getAttribute("data-id"))
       .filter(Boolean);
     Promise.resolve(onReorderFinished?.(newOrder)).finally(() => {
-      const refreshedHandle = Array.from(containerEl.querySelectorAll(".process-card"))
+      const refreshedHandle = /** @type {HTMLElement | null | undefined} */ (Array.from(containerEl.querySelectorAll(".process-card"))
         .find((item) => item.getAttribute("data-id") === card.getAttribute("data-id"))
-        ?.querySelector(".btn-card-drag");
+        ?.querySelector(".btn-card-drag"));
       refreshedHandle?.focus();
     });
   });

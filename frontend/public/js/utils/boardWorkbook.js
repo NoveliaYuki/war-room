@@ -43,9 +43,25 @@ function currentStage(job) {
   return job.current_stage_title_is_type ? stageTypeLabel(job.current_stage_title) : stageTitleLabel(job.current_stage_title);
 }
 
+/**
+ * @typedef {object} SheetColumn
+ * @property {string} key - The i18n key of the column header.
+ * @property {import("./xlsx.js").CellSpec["kind"]} kind - How the column's cells are written and styled.
+ * @property {number} width - Column width in characters.
+ * @property {(...args: any[]) => unknown} value - Returns the cell value for a row.
+ */
+
+/**
+ * @param {string} key - The i18n key of the column header.
+ * @param {SheetColumn["kind"]} kind - How the column's cells are written and styled.
+ * @param {number} width - Column width in characters.
+ * @param {SheetColumn["value"]} value - Returns the cell value for a row.
+ * @returns {SheetColumn} The column.
+ */
 const column = (key, kind, width, value) => ({ key, kind, width, value });
 
 // Each group spans its columns in order; together they cover columns A to Z.
+/** @type {[string, SheetColumn[]][]} */
 const BOARD_GROUPS = [
   ["workbook.group.job", [
     column("workbook.company", "text", 24, (job) => companyText(job.company_name)),
@@ -148,8 +164,8 @@ export function questionColumnTitles() {
  * Lays out the board sheet: numbered, merged group headers, numbered column headers, one row per job,
  * and a hidden Process ID column after the groups.
  *
- * @param {object[]} jobs - Job processes, in the order to export.
- * @param {object[]} [searchPeriods=[]] - Search periods, used to name each job's period.
+ * @param {ApiRecord[]} jobs - Job processes, in the order to export.
+ * @param {ApiRecord[]} [searchPeriods=[]] - Search periods, used to name each job's period.
  * @returns {import("./xlsx.js").WorksheetSpec} The sheet.
  */
 export function boardSheet(jobs, searchPeriods = []) {
@@ -179,8 +195,8 @@ function questionEntries(jobs, stagesByJob) {
 /**
  * Lays out the interview questions sheet: one row per question, with hidden job, stage, and question IDs.
  *
- * @param {object[]} jobs - Job processes, in the order to export.
- * @param {Map<string, object[]>} stagesByJob - Each job's stages, with their questions, by job ID.
+ * @param {ApiRecord[]} jobs - Job processes, in the order to export.
+ * @param {Map<string, ApiRecord[]>} stagesByJob - Each job's stages, with their questions, by job ID.
  * @returns {import("./xlsx.js").WorksheetSpec} The sheet.
  */
 export function questionsSheet(jobs, stagesByJob) {
@@ -204,10 +220,10 @@ function releaseAttachmentUrls(job) {
 /**
  * Loads each job's stages and questions, a few jobs at a time.
  *
- * @param {object[]} jobs - Jobs to load.
- * @param {(id: string) => Promise<object>} loadJob - Returns a job with its stages.
+ * @param {ApiRecord[]} jobs - Jobs to load.
+ * @param {(id: string) => Promise<ApiRecord>} loadJob - Returns a job with its stages.
  * @param {number} [concurrency=4] - Most requests in flight at once.
- * @returns {Promise<Map<string, object[]>>} Each job's stages by job ID.
+ * @returns {Promise<Map<string, ApiRecord[]>>} Each job's stages by job ID.
  */
 export async function loadJobStages(jobs, loadJob, concurrency = 4) {
   const stages = new Map();
@@ -228,9 +244,9 @@ export async function loadJobStages(jobs, loadJob, concurrency = 4) {
 /**
  * Builds the board workbook: a board sheet and an interview questions sheet.
  *
- * @param {object[]} jobs - Job processes, in the order to export.
- * @param {object[]} searchPeriods - Search periods, used to name each job's period.
- * @param {Map<string, object[]>} stagesByJob - Each job's stages, with their questions, by job ID.
+ * @param {ApiRecord[]} jobs - Job processes, in the order to export.
+ * @param {ApiRecord[]} searchPeriods - Search periods, used to name each job's period.
+ * @param {Map<string, ApiRecord[]>} stagesByJob - Each job's stages, with their questions, by job ID.
  * @param {Date} [date=new Date()] - Export time.
  * @returns {Uint8Array} The .xlsx file.
  */

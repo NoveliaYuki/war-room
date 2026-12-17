@@ -24,7 +24,7 @@ function showInitialLoadingView() {
     const grid = document.querySelector("#cards-grid");
     grid.classList.add("schedule-mode");
     renderScheduleLoadingState(grid);
-    document.querySelector("#process-toolbar").hidden = true;
+    /** @type {HTMLElement} */ (document.querySelector("#process-toolbar")).hidden = true;
     document.querySelector("#tab-board").classList.remove("active");
     document.querySelector("#tab-board").setAttribute("aria-pressed", "false");
     document.querySelector("#tab-schedule").classList.add("active");
