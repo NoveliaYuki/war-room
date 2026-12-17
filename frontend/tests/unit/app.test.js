@@ -34,6 +34,21 @@ vi.mock("../../public/js/utils/toast.js", () => ({ showToast: mocks.showToast })
 vi.mock("../../public/js/utils/confirmDialog.js", () => ({ confirmAction: mocks.confirmAction }));
 
 const flush = () => vi.advanceTimersByTimeAsync(0);
+
+/**
+ * Builds a stand-in for `window.matchMedia` from a mock implementation.
+ * @param {(query: string) => { matches: boolean; addEventListener: ReturnType<typeof vi.fn> }} implementation - Result for each query.
+ * @returns {typeof window.matchMedia} The mock, typed as the browser function it replaces.
+ */
+const mockMatchMedia = (implementation) =>
+  /** @type {typeof window.matchMedia} */ (/** @type {unknown} */ (vi.fn(implementation)));
+
+/**
+ * Loads a fresh copy of the app module, named by a query so each test gets its own instance.
+ * @param {string} tag - Query that makes the module specifier unique.
+ * @returns {Promise<unknown>} The module namespace.
+ */
+const importFreshApp = (tag) => import(/* @vite-ignore */ `../../public/js/app.js?${tag}`);
 const originalRequestAnimationFrame = window.requestAnimationFrame;
 
 describe("application entry point", () => {
@@ -98,7 +113,7 @@ describe("application entry point", () => {
     mocks.api.createJob.mockResolvedValue({ id: "new" });
     mocks.api.getCvVersions.mockResolvedValue([]);
     mocks.renderScheduleView.mockResolvedValue(undefined);
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = mockMatchMedia(() => ({ matches: false, addEventListener: vi.fn() }));
     const getSearchPeriods = mocks.api.getSearchPeriods;
     delete mocks.api.getSearchPeriods;
     const appImport = import("../../public/js/app.js");
@@ -109,7 +124,7 @@ describe("application entry point", () => {
     expect(document.querySelector(".board-loading-state")).not.toBeNull();
     resolveInitialJobs([]);
     const { SEARCH_DEBOUNCE_MS, THEME_FRAME_FALLBACK_MS } = await appImport;
-    expect(document.querySelector("#app-load-error").hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#app-load-error")).hidden).toBe(true);
     expect(document.querySelector("#count-meetings").textContent).toBe("3");
     expect(document.querySelector("#cards-grid").getAttribute("aria-busy")).toBe("false");
     expect(document.querySelector(".board-loading-state")).toBeNull();
@@ -147,32 +162,47 @@ describe("application entry point", () => {
     };
     mocks.api.getJobs.mockResolvedValue([matchingJob, otherJob]);
     mocks.api.getJobCounts.mockResolvedValueOnce({ all: 2, ongoing: 1, accepted: 0, rejected: 0 });
-    document.querySelector("#process-filter-trigger").click();
-    document.querySelector('input[name="process-status-filter"][value="waiting"]').click();
+    /** @type {HTMLElement} */ (document.querySelector("#process-filter-trigger")).click();
+    /** @type {HTMLElement} */ (document.querySelector('input[name="process-status-filter"][value="waiting"]')).click();
     await flush();
-    expect(document.querySelector("#process-filter-panel").hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-filter-panel")).hidden).toBe(false);
     expect(mocks.renderCardGrid.mock.calls.at(-1)[6].statusCount).toBe(2);
     expect(
-      [...document.querySelectorAll('input[name="process-status-filter"]:checked')].map((control) => control.value),
+      [...document.querySelectorAll('input[name="process-status-filter"]:checked')].map(
+        (control) => /** @type {HTMLInputElement} */ (control).value,
+      ),
     ).toEqual(["waiting", "ongoing"]);
-    document.querySelector('input[name="process-status-filter"][value="ongoing"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('input[name="process-status-filter"][value="ongoing"]')).click();
     await flush();
-    expect(document.querySelector("#process-filter-panel").hidden).toBe(false);
-    expect(document.querySelector('input[name="process-status-filter"][value="ongoing"]').checked).toBe(false);
-    expect(document.querySelector('input[name="process-status-filter"][value="waiting"]').checked).toBe(true);
-    document.querySelector('input[name="process-status-filter"][value="invalid"]').click();
-    expect(document.querySelector('input[name="process-status-filter"][value="waiting"]').checked).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-filter-panel")).hidden).toBe(false);
+    expect(
+      /** @type {HTMLInputElement} */ (document.querySelector('input[name="process-status-filter"][value="ongoing"]'))
+        .checked,
+    ).toBe(false);
+    expect(
+      /** @type {HTMLInputElement} */ (document.querySelector('input[name="process-status-filter"][value="waiting"]'))
+        .checked,
+    ).toBe(true);
+    /** @type {HTMLElement} */ (document.querySelector('input[name="process-status-filter"][value="invalid"]')).click();
+    expect(
+      /** @type {HTMLInputElement} */ (document.querySelector('input[name="process-status-filter"][value="waiting"]'))
+        .checked,
+    ).toBe(true);
     localStorageGet.mockRestore();
     const originalGetComputedStyle = window.getComputedStyle.bind(window);
     await flush();
-    const searchInput = document.querySelector("#search-input");
+    const searchInput = /** @type {HTMLInputElement} */ (document.querySelector("#search-input"));
     searchInput.value = "platform";
     searchInput.dispatchEvent(new Event("input"));
     await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS);
     expect(mocks.api.getJobs).toHaveBeenLastCalledWith("all", "platform");
     expect(document.body.dataset.appReady).toBe("true");
     expect(mocks.renderCardGrid).toHaveBeenCalled();
-    expect(document.querySelector("#process-toolbar").style.getPropertyValue("--toolbar-search-filter-width")).toBe("");
+    expect(
+      /** @type {HTMLElement} */ (document.querySelector("#process-toolbar")).style.getPropertyValue(
+        "--toolbar-search-filter-width",
+      ),
+    ).toBe("");
     const avatar = document.createElement("img");
     avatar.dataset.avatarFallback = "true";
     const fallback = document.createElement("span");
@@ -185,49 +215,52 @@ describe("application entry point", () => {
     expect(avatar.classList.contains("company-logo-tile")).toBe(false);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "/", bubbles: true, cancelable: true }));
     expect(document.activeElement).toBe(document.querySelector("#search-input"));
-    document.querySelector("#search-input").blur();
+    /** @type {HTMLElement} */ (document.querySelector("#search-input")).blur();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "n", bubbles: true, cancelable: true }));
     expect(document.querySelector("#new-process-form")).not.toBeNull();
     expect(document.activeElement).toBe(document.querySelector("#job-import-url"));
-    expect(document.querySelector("#new-process-form").hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#new-process-form")).hidden).toBe(true);
     expect(document.querySelector("#detail-modal .modal-close-btn").getAttribute("aria-label")).toBe("Close dialog");
-    const unassociatedLabels = [...document.querySelectorAll("#new-process-form label.meta-label")].filter(
-      (label) => !label.htmlFor || !document.getElementById(label.htmlFor),
-    );
+    const unassociatedLabels = [
+      .../** @type {NodeListOf<HTMLLabelElement>} */ (document.querySelectorAll("#new-process-form label.meta-label")),
+    ].filter((label) => !label.htmlFor || !document.getElementById(label.htmlFor));
     expect(unassociatedLabels).toHaveLength(0);
     expect(document.querySelector(".process-stage-creation-note").textContent).toContain("stages start empty");
-    const overview = document.querySelector("#create-company-overview");
+    const overview = /** @type {HTMLInputElement} */ (document.querySelector("#create-company-overview"));
     const sourceTab = document.querySelector("#create-overview-tab-source");
     const previewTab = document.querySelector("#create-overview-tab-preview");
     overview.value = "## Role overview\n\n**Security-first** engineering.";
     sourceTab.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
     expect(document.activeElement).toBe(previewTab);
     expect(document.querySelector("#create-overview-preview").innerHTML).toContain("<strong>Security-first</strong>");
-    expect(document.querySelector("#create-overview-source-panel").hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#create-overview-source-panel")).hidden).toBe(true);
     previewTab.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
     expect(document.activeElement).toBe(sourceTab);
-    expect(document.querySelector("#create-overview-preview").hidden).toBe(true);
-    document.querySelector("#create-keyword-note").value = "AI infrastructure";
+    expect(/** @type {HTMLElement} */ (document.querySelector("#create-overview-preview")).hidden).toBe(true);
+    /** @type {HTMLInputElement} */ (document.querySelector("#create-keyword-note")).value = "AI infrastructure";
     document.querySelector("#create-keyword-note").dispatchEvent(new Event("input"));
     expect(document.querySelector("#keyword-char-count").textContent).toBe("17");
     overview.dispatchEvent(new Event("input", { bubbles: true }));
     expect(overview.style.height).not.toBe("");
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     expect(document.querySelector("#new-process-form")).toBeNull();
-    window.matchMedia = vi.fn(() => ({ matches: true, addEventListener: vi.fn() }));
-    document.querySelector("#btn-new-process").click();
+    window.matchMedia = mockMatchMedia(() => ({ matches: true, addEventListener: vi.fn() }));
+    /** @type {HTMLElement} */ (document.querySelector("#btn-new-process")).click();
     expect(document.activeElement).toBe(document.querySelector("#detail-modal .modal-close-btn"));
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
+    window.matchMedia = mockMatchMedia(() => ({ matches: false, addEventListener: vi.fn() }));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-    document.querySelector("#search-input").focus();
+    /** @type {HTMLElement} */ (document.querySelector("#search-input")).focus();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "n", bubbles: true, cancelable: true }));
     expect(document.querySelector("#new-process-form")).toBeNull();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true }));
     expect(document.activeElement).toBe(document.querySelector("#search-input"));
-    document.querySelector("#search-input").blur();
+    /** @type {HTMLElement} */ (document.querySelector("#search-input")).blur();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     await flush();
-    expect(document.querySelector('input[name="process-status-filter"][value="waiting"]').checked).toBe(true);
+    expect(
+      /** @type {HTMLInputElement} */ (document.querySelector('input[name="process-status-filter"][value="waiting"]'))
+        .checked,
+    ).toBe(true);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true }));
     await flush();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "3", bubbles: true, cancelable: true }));
@@ -236,20 +269,28 @@ describe("application entry point", () => {
     await flush();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "5", bubbles: true, cancelable: true }));
     await flush();
-    window.matchMedia = vi.fn(() => ({ matches: true, addEventListener: vi.fn() }));
-    document.querySelector('input[name="process-status-filter"][value="accepted"]').click();
-    expect(document.querySelector('input[name="process-status-filter"][value="accepted"]').checked).toBe(true);
-    document.querySelector("#tab-schedule").click();
+    window.matchMedia = mockMatchMedia(() => ({ matches: true, addEventListener: vi.fn() }));
+    /** @type {HTMLElement} */ (
+      document.querySelector('input[name="process-status-filter"][value="accepted"]')
+    ).click();
+    expect(
+      /** @type {HTMLInputElement} */ (document.querySelector('input[name="process-status-filter"][value="accepted"]'))
+        .checked,
+    ).toBe(true);
+    /** @type {HTMLElement} */ (document.querySelector("#tab-schedule")).click();
     await flush();
     expect(mocks.renderScheduleView).toHaveBeenCalled();
     expect(mocks.renderScheduleView.mock.calls.at(-1)[4]).toMatchObject({ showLoading: false });
     expect(document.querySelector("#tab-schedule").getAttribute("aria-pressed")).toBe("true");
-    document.querySelector("#tab-board").click();
+    /** @type {HTMLElement} */ (document.querySelector("#tab-board")).click();
     await flush();
     expect(document.querySelector("#tab-board").getAttribute("aria-pressed")).toBe("true");
-    expect(document.querySelector('input[name="process-status-filter"][value="accepted"]').checked).toBe(true);
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
-    document.querySelector('input[name="process-status-filter"][value="ongoing"]').click();
+    expect(
+      /** @type {HTMLInputElement} */ (document.querySelector('input[name="process-status-filter"][value="accepted"]'))
+        .checked,
+    ).toBe(true);
+    window.matchMedia = mockMatchMedia(() => ({ matches: false, addEventListener: vi.fn() }));
+    /** @type {HTMLElement} */ (document.querySelector('input[name="process-status-filter"][value="ongoing"]')).click();
     await flush();
     let currentSearchPeriods = [];
     mocks.api.getSearchPeriods.mockImplementation(async () => currentSearchPeriods);
@@ -262,12 +303,12 @@ describe("application entry point", () => {
       currentSearchPeriods = [];
       return { success: true };
     });
-    window.matchMedia = vi.fn(() => ({ matches: true, addEventListener: vi.fn() }));
-    document.querySelector("[data-manage-search-periods]").click();
+    window.matchMedia = mockMatchMedia(() => ({ matches: true, addEventListener: vi.fn() }));
+    /** @type {HTMLElement} */ (document.querySelector("[data-manage-search-periods]")).click();
     await flush();
     expect(document.activeElement).toBe(document.querySelector("#btn-close-search-periods"));
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
-    let periodForm = document.querySelector("#search-period-form");
+    window.matchMedia = mockMatchMedia(() => ({ matches: false, addEventListener: vi.fn() }));
+    let periodForm = /** @type {SearchPeriodForm} */ (document.querySelector("#search-period-form"));
     const now = new Date();
     const month = String(now.getMonth() + 1).padStart(2, "0");
     const startDate = `${now.getFullYear()}-${month}-01`;
@@ -292,7 +333,7 @@ describe("application entry point", () => {
     periodForm.elements.name.value = periodName;
     periodForm.elements.end_date.value = endDate;
     periodForm.elements.end_date.dispatchEvent(new Event("change"));
-    expect(document.querySelector("#btn-cancel-search-period-edit").hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#btn-cancel-search-period-edit")).hidden).toBe(true);
     periodForm.elements.name.value = periodName;
     periodForm.elements.start_date.value = startDate;
     periodForm.elements.end_date.value = "";
@@ -304,42 +345,46 @@ describe("application entry point", () => {
         end_date: "",
       }),
     );
-    expect(document.querySelector("#btn-cancel-search-period-edit").hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#btn-cancel-search-period-edit")).hidden).toBe(true);
     await flush();
-    const periodFilter = document.querySelector("#search-period-filter");
-    const periodTrigger = document.querySelector("#search-period-trigger");
-    const periodMenu = document.querySelector("#search-period-menu");
+    const periodFilter = /** @type {HTMLInputElement} */ (document.querySelector("#search-period-filter"));
+    const periodTrigger = /** @type {HTMLElement} */ (document.querySelector("#search-period-trigger"));
+    const periodMenu = /** @type {HTMLElement} */ (document.querySelector("#search-period-menu"));
     expect(document.querySelector("#process-filter-panel").contains(periodTrigger)).toBe(true);
     periodTrigger.click();
     expect(periodMenu.hidden).toBe(false);
     expect(document.querySelector('[data-search-period="period-1"]').textContent).toContain("Present");
     periodMenu.click();
-    document.querySelector('[data-search-period="period-1"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-search-period="period-1"]')).click();
     await flush();
     expect(periodFilter.value).toBe("period-1");
-    expect(document.querySelector("#search-period-menu").hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#search-period-menu")).hidden).toBe(true);
     expect(
       [...document.querySelectorAll("#process-filter-chips .process-filter-chip")].map((chip) =>
         chip.textContent.trim(),
       ),
     ).toEqual(["Status: Ongoing, Accepted"]);
     expect(document.querySelector("#process-filter-count").textContent).toBe("2");
-    expect(document.querySelector("#process-filter-panel-footer").hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-filter-panel-footer")).hidden).toBe(false);
     expect(document.querySelector("#search-period-current").textContent).toBe(periodName);
     expect(document.querySelector("#process-filter-trigger").getAttribute("aria-label")).toContain("2 active filters");
     expect(document.querySelector("#search-period-trigger").getAttribute("aria-label")).toContain(periodName);
-    document.querySelector("#process-filter-clear").click();
+    /** @type {HTMLElement} */ (document.querySelector("#process-filter-clear")).click();
     await flush();
     expect(periodFilter.value).toBe("all");
-    expect(document.querySelector("#process-filter-count").hidden).toBe(true);
-    expect(document.querySelector("#process-filter-panel-footer").hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-filter-count")).hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-filter-panel-footer")).hidden).toBe(true);
     expect(document.querySelector("#process-filter-trigger").getAttribute("aria-label")).toContain("no active filters");
-    const remoteFilter = document.querySelector('[name="process-filter-arrangement"][value="remote"]');
+    const remoteFilter = /** @type {HTMLInputElement} */ (
+      document.querySelector('[name="process-filter-arrangement"][value="remote"]')
+    );
     remoteFilter.checked = true;
     remoteFilter.dispatchEvent(new Event("change"));
     await flush();
     expect(document.querySelector("#process-filter-count").textContent).toBe("1");
-    const remoteChip = document.querySelector('#process-filter-chips [data-remove-filter="arrangement"]');
+    const remoteChip = /** @type {HTMLElement} */ (
+      document.querySelector('#process-filter-chips [data-remove-filter="arrangement"]')
+    );
     remoteChip.click();
     await flush();
     expect(remoteFilter.checked).toBe(false);
@@ -347,10 +392,10 @@ describe("application entry point", () => {
     remoteFilter.checked = true;
     remoteFilter.dispatchEvent(new Event("change"));
     await flush();
-    document.querySelector("#process-filter-clear").click();
+    /** @type {HTMLElement} */ (document.querySelector("#process-filter-clear")).click();
     await flush();
     expect(periodFilter.value).toBe("all");
-    expect(document.querySelector("#process-filter-count").hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-filter-count")).hidden).toBe(true);
     periodTrigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
     expect(periodMenu.hidden).toBe(true);
     periodTrigger.click();
@@ -393,11 +438,11 @@ describe("application entry point", () => {
     document
       .querySelector("#search-period-control")
       .dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
-    document.querySelector('[data-search-period="unassigned"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-search-period="unassigned"]')).click();
     await flush();
     expect(periodFilter.value).toBe("unassigned");
     expect(periodMenu.hidden).toBe(true);
-    document.querySelector('[data-search-period="all"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-search-period="all"]')).click();
     await flush();
     expect(periodFilter.value).toBe("all");
     periodFilter.value = "unassigned";
@@ -405,18 +450,18 @@ describe("application entry point", () => {
     await flush();
     expect(document.querySelectorAll(".process-filter-chip")).toHaveLength(0);
     expect(document.querySelector("#process-filter-count").textContent).toBe("1");
-    expect(document.querySelector("#process-filter-panel-footer").hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-filter-panel-footer")).hidden).toBe(false);
     expect(document.querySelector("#search-period-current").textContent).toBe("No period");
-    document.querySelector('[data-search-period="all"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-search-period="all"]')).click();
     await flush();
-    document.querySelector("#btn-close-search-periods").click();
+    /** @type {HTMLElement} */ (document.querySelector("#btn-close-search-periods")).click();
     expect(document.querySelector("#detail-modal").classList.contains("search-period-manager-modal")).toBe(false);
     expect(document.querySelector("#modal-backdrop").classList.contains("search-period-manager-backdrop")).toBe(false);
-    document.querySelector("[data-manage-search-periods]").click();
+    /** @type {HTMLElement} */ (document.querySelector("[data-manage-search-periods]")).click();
     await flush();
     expect(document.querySelector("#detail-modal").classList.contains("search-period-manager-modal")).toBe(true);
     expect(document.querySelector("#modal-backdrop").classList.contains("search-period-manager-backdrop")).toBe(true);
-    const emptyPeriodListForm = document.querySelector("#search-period-form");
+    const emptyPeriodListForm = /** @type {SearchPeriodForm} */ (document.querySelector("#search-period-form"));
     emptyPeriodListForm.elements.name.value = "Manual period";
     emptyPeriodListForm.elements.start_date.value = startDate;
     emptyPeriodListForm.elements.end_date.value = endDate;
@@ -433,16 +478,18 @@ describe("application entry point", () => {
     document.querySelector("#search-period-list").append(unmatchedDelete);
     unmatchedDelete.click();
     expect(mocks.api.deleteSearchPeriod).not.toHaveBeenCalled();
-    document.querySelector("#btn-close-search-periods").click();
-    document.querySelector("#btn-new-process").click();
-    expect(document.querySelector("#create-search-period").value).toBe("period-1");
-    expect(document.querySelector("#create-search-period").selectedOptions[0].textContent).toContain("Present");
-    document.querySelector(".btn-cancel").click();
-    document.querySelector("[data-manage-search-periods]").click();
+    /** @type {HTMLElement} */ (document.querySelector("#btn-close-search-periods")).click();
+    /** @type {HTMLElement} */ (document.querySelector("#btn-new-process")).click();
+    expect(/** @type {HTMLInputElement} */ (document.querySelector("#create-search-period")).value).toBe("period-1");
+    expect(
+      /** @type {HTMLSelectElement} */ (document.querySelector("#create-search-period")).selectedOptions[0].textContent,
+    ).toContain("Present");
+    /** @type {HTMLElement} */ (document.querySelector(".btn-cancel")).click();
+    /** @type {HTMLElement} */ (document.querySelector("[data-manage-search-periods]")).click();
     await flush();
-    periodForm = document.querySelector("#search-period-form");
-    document.querySelector('[data-edit-period="period-1"]').click();
-    expect(document.querySelector("#btn-cancel-search-period-edit").hidden).toBe(false);
+    periodForm = /** @type {SearchPeriodForm} */ (document.querySelector("#search-period-form"));
+    /** @type {HTMLElement} */ (document.querySelector('[data-edit-period="period-1"]')).click();
+    expect(/** @type {HTMLElement} */ (document.querySelector("#btn-cancel-search-period-edit")).hidden).toBe(false);
     expect(periodForm.querySelector('[type="submit"]').textContent).toBe("Save changes");
     expect(periodForm.elements.end_date.value).toBe("");
     periodForm.elements.name.value = "Spring search";
@@ -458,50 +505,60 @@ describe("application entry point", () => {
     );
     await flush();
     currentSearchPeriods[0].job_count = 2;
-    document.querySelector("#btn-close-search-periods").click();
-    document.querySelector("[data-manage-search-periods]").click();
+    /** @type {HTMLElement} */ (document.querySelector("#btn-close-search-periods")).click();
+    /** @type {HTMLElement} */ (document.querySelector("[data-manage-search-periods]")).click();
     await flush();
     expect(document.querySelector("#search-period-list").textContent).toContain("2 jobs");
     mocks.confirmAction.mockReset().mockResolvedValue(true);
     mocks.confirmAction.mockResolvedValueOnce(false);
-    document.querySelector('[data-delete-period="period-1"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-delete-period="period-1"]')).click();
     expect(mocks.api.deleteSearchPeriod).not.toHaveBeenCalled();
     periodFilter.value = "period-1";
     periodFilter.dispatchEvent(new Event("change"));
     await flush();
-    document.querySelector("#btn-close-search-periods").click();
-    document.querySelector("[data-manage-search-periods]").click();
+    /** @type {HTMLElement} */ (document.querySelector("#btn-close-search-periods")).click();
+    /** @type {HTMLElement} */ (document.querySelector("[data-manage-search-periods]")).click();
     await flush();
     expect(periodFilter.value).toBe("period-1");
     mocks.api.deleteSearchPeriod.mockRejectedValueOnce(new Error("Delete failed"));
-    document.querySelector('[data-delete-period="period-1"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-delete-period="period-1"]')).click();
     await vi.waitFor(() => expect(mocks.api.deleteSearchPeriod).toHaveBeenCalledWith("period-1"));
     await vi.waitFor(() => expect(mocks.showToast).toHaveBeenCalledWith("Delete failed", "error"));
     document.querySelector("#process-filter-chips").innerHTML = '<button data-remove-filter="searchPeriod"></button>';
-    document.querySelector('[data-remove-filter="searchPeriod"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-remove-filter="searchPeriod"]')).click();
     await flush();
     expect(periodFilter.value).toBe("all");
-    document.querySelector('[data-delete-period="period-1"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-delete-period="period-1"]')).click();
     await vi.waitFor(() => expect(mocks.api.deleteSearchPeriod).toHaveBeenCalledWith("period-1"));
     await flush();
     expect(periodFilter.value).toBe("all");
-    document.querySelector("#btn-close-search-periods").click();
+    /** @type {HTMLElement} */ (document.querySelector("#btn-close-search-periods")).click();
     periodTrigger.click();
     document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(periodMenu.hidden).toBe(true);
-    document.querySelector("#btn-new-process").click();
+    /** @type {HTMLElement} */ (document.querySelector("#btn-new-process")).click();
     expect(document.querySelector("#create-search-period")).toBeNull();
-    document.querySelector(".btn-cancel").click();
+    /** @type {HTMLElement} */ (document.querySelector(".btn-cancel")).click();
     const getPeriods = mocks.api.getSearchPeriods;
     getPeriods.mockRejectedValueOnce(new Error("Periods unavailable"));
-    document.querySelector("[data-manage-search-periods]").click();
+    /** @type {HTMLElement} */ (document.querySelector("[data-manage-search-periods]")).click();
     await flush();
     expect(mocks.showToast).toHaveBeenCalledWith("Periods unavailable", "error");
-    document.querySelector("#btn-close-search-periods").click();
-    expect(document.querySelector('input[name="process-status-filter"][value="all"]').checked).toBe(true);
-    expect(document.querySelector('input[name="process-status-filter"][value="accepted"]').checked).toBe(false);
-    const arrangementFilter = document.querySelector('[name="process-filter-arrangement"][value="remote"]');
-    const hybridFilter = document.querySelector('[name="process-filter-arrangement"][value="hybrid"]');
+    /** @type {HTMLElement} */ (document.querySelector("#btn-close-search-periods")).click();
+    expect(
+      /** @type {HTMLInputElement} */ (document.querySelector('input[name="process-status-filter"][value="all"]'))
+        .checked,
+    ).toBe(true);
+    expect(
+      /** @type {HTMLInputElement} */ (document.querySelector('input[name="process-status-filter"][value="accepted"]'))
+        .checked,
+    ).toBe(false);
+    const arrangementFilter = /** @type {HTMLInputElement} */ (
+      document.querySelector('[name="process-filter-arrangement"][value="remote"]')
+    );
+    const hybridFilter = /** @type {HTMLInputElement} */ (
+      document.querySelector('[name="process-filter-arrangement"][value="hybrid"]')
+    );
     arrangementFilter.checked = true;
     hybridFilter.checked = true;
     arrangementFilter.dispatchEvent(new Event("change"));
@@ -514,21 +571,21 @@ describe("application entry point", () => {
     ).toEqual(["Remote", "Hybrid"]);
     expect(document.querySelector("#process-filter-technology-options").innerHTML).toContain("React");
     const technologyOptions = document.querySelector("#process-filter-technology-options");
-    const reactTechnology = technologyOptions.querySelector('[value="tech-react"]');
+    const reactTechnology = /** @type {HTMLInputElement} */ (technologyOptions.querySelector('[value="tech-react"]'));
     reactTechnology.checked = true;
     reactTechnology.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
-    document.querySelector("#process-filter-referral").checked = true;
+    /** @type {HTMLInputElement} */ (document.querySelector("#process-filter-referral")).checked = true;
     document.querySelector("#process-filter-referral").dispatchEvent(new Event("change"));
     await flush();
-    document.querySelector("#process-filter-expected-salary").value = "95k";
+    /** @type {HTMLInputElement} */ (document.querySelector("#process-filter-expected-salary")).value = "95k";
     document.querySelector("#process-filter-expected-salary").dispatchEvent(new Event("change"));
     await flush();
-    document.querySelector("#process-filter-posted-salary-min").value = "100000";
+    /** @type {HTMLInputElement} */ (document.querySelector("#process-filter-posted-salary-min")).value = "100000";
     document.querySelector("#process-filter-posted-salary-min").dispatchEvent(new Event("change"));
-    document.querySelector("#process-filter-posted-salary-max").value = "120000";
+    /** @type {HTMLInputElement} */ (document.querySelector("#process-filter-posted-salary-max")).value = "120000";
     document.querySelector("#process-filter-posted-salary-max").dispatchEvent(new Event("change"));
-    document.querySelector("#process-filter-currency").value = "EUR";
+    /** @type {HTMLInputElement} */ (document.querySelector("#process-filter-currency")).value = "EUR";
     document.querySelector("#process-filter-currency").dispatchEvent(new Event("change"));
     expect(JSON.parse(window.localStorage.getItem("war-room.process.filters.v1"))).toMatchObject({
       referral: "yes",
@@ -543,130 +600,146 @@ describe("application entry point", () => {
       technologies: ["tech-react"],
     });
     expect(JSON.parse(window.localStorage.getItem("war-room.process.filters.v1")).technologies).toEqual(["tech-react"]);
-    document.querySelector("#process-filter-no-referral").checked = true;
+    /** @type {HTMLInputElement} */ (document.querySelector("#process-filter-no-referral")).checked = true;
     document.querySelector("#process-filter-no-referral").dispatchEvent(new Event("change"));
     await flush();
     const noReferralChip = [...document.querySelectorAll("#process-filter-chips .process-filter-chip")].find((chip) =>
       chip.textContent.includes("No referral"),
     );
     expect(noReferralChip).toBeTruthy();
-    noReferralChip.click();
+    /** @type {HTMLElement} */ (noReferralChip).click();
     await flush();
     expect(JSON.parse(window.localStorage.getItem("war-room.process.filters.v1")).referral).toBe("");
     expect(JSON.parse(window.localStorage.getItem("war-room.process.filters.v1")).arrangements).toEqual([
       "remote",
       "hybrid",
     ]);
-    document.querySelector('#process-filter-chips [data-remove-filter="expectedSalary"]').click();
+    /** @type {HTMLElement} */ (
+      document.querySelector('#process-filter-chips [data-remove-filter="expectedSalary"]')
+    ).click();
     await flush();
     expect(JSON.parse(window.localStorage.getItem("war-room.process.filters.v1")).expectedSalaryQuery).toBe("");
-    document.querySelector('#process-filter-chips [data-remove-filter="postingSalary"]').click();
+    /** @type {HTMLElement} */ (
+      document.querySelector('#process-filter-chips [data-remove-filter="postingSalary"]')
+    ).click();
     await flush();
     expect(JSON.parse(window.localStorage.getItem("war-room.process.filters.v1"))).toMatchObject({
       postedSalaryMin: null,
       postedSalaryMax: null,
       currency: "",
     });
-    document.querySelector('[data-remove-filter="technology"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-remove-filter="technology"]')).click();
     await flush();
     expect(JSON.parse(window.localStorage.getItem("war-room.process.filters.v1")).technologies).toEqual([]);
-    document.querySelector('[data-remove-filter="arrangement"][data-filter-value="remote"]').click();
+    /** @type {HTMLElement} */ (
+      document.querySelector('[data-remove-filter="arrangement"][data-filter-value="remote"]')
+    ).click();
     await flush();
     expect(JSON.parse(window.localStorage.getItem("war-room.process.filters.v1")).arrangements).toEqual(["hybrid"]);
     document.querySelector("#process-filter-chips").dispatchEvent(new MouseEvent("click", { bubbles: true }));
     document.querySelector("#process-filter-chips").innerHTML = '<button data-remove-filter="unknown"></button>';
-    document.querySelector("#process-filter-chips button").click();
-    expect(document.querySelector("#process-filter-panel-footer").hidden).toBe(false);
-    document.querySelector("#process-filter-clear").click();
+    /** @type {HTMLElement} */ (document.querySelector("#process-filter-chips button")).click();
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-filter-panel-footer")).hidden).toBe(false);
+    /** @type {HTMLElement} */ (document.querySelector("#process-filter-clear")).click();
     await flush();
-    expect(document.querySelector("#process-filter-count").hidden).toBe(true);
-    expect(document.querySelector("#process-filter-panel-footer").hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-filter-count")).hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-filter-panel-footer")).hidden).toBe(true);
 
     otherJob.status = "ongoing";
-    document.querySelector('input[name="process-status-filter"][value="all"]').click();
-    document.querySelector('input[name="process-status-filter"][value="ongoing"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('input[name="process-status-filter"][value="all"]')).click();
+    /** @type {HTMLElement} */ (document.querySelector('input[name="process-status-filter"][value="ongoing"]')).click();
     await flush();
-    document.querySelector("#process-sort-trigger").click();
-    document.querySelector('[data-sort-mode="added-oldest"]').click();
+    /** @type {HTMLElement} */ (document.querySelector("#process-sort-trigger")).click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-sort-mode="added-oldest"]')).click();
     await flush();
     expect(window.localStorage.getItem("war-room.process.sort.ongoing")).toBe("added-oldest");
-    document.querySelector('[data-sort-mode="status-newest"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-sort-mode="status-newest"]')).click();
     await vi.waitFor(() => expect(mocks.renderCardGrid.mock.calls.at(-1)[1]).toEqual([otherJob, matchingJob]));
     expect(window.localStorage.getItem("war-room.process.sort.ongoing")).toBe("status-newest");
-    document.querySelector('[data-sort-mode="status-oldest"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-sort-mode="status-oldest"]')).click();
     await vi.waitFor(() => expect(mocks.renderCardGrid.mock.calls.at(-1)[1]).toEqual([matchingJob, otherJob]));
-    document.querySelector('[data-sort-mode="advanced"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-sort-mode="advanced"]')).click();
     await vi.waitFor(() => expect(mocks.renderCardGrid.mock.calls.at(-1)[1]).toEqual([matchingJob, otherJob]));
-    document.querySelector('[data-sort-mode="early"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-sort-mode="early"]')).click();
     await vi.waitFor(() => expect(mocks.renderCardGrid.mock.calls.at(-1)[1]).toEqual([otherJob, matchingJob]));
-    document.querySelector('[data-sort-mode="manual"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-sort-mode="manual"]')).click();
     await vi.waitFor(() => expect(mocks.renderCardGrid.mock.calls.at(-1)[1]).toEqual([matchingJob, otherJob]));
-    document.querySelector('[data-sort-mode="added-oldest"]').click();
+    /** @type {HTMLElement} */ (document.querySelector('[data-sort-mode="added-oldest"]')).click();
     await vi.waitFor(() => expect(mocks.renderCardGrid.mock.calls.at(-1)[1]).toEqual([otherJob, matchingJob]));
-    document.querySelector("#tab-schedule").click();
+    /** @type {HTMLElement} */ (document.querySelector("#tab-schedule")).click();
     await flush();
     expect(document.querySelector("#tab-schedule").getAttribute("aria-pressed")).toBe("true");
-    expect(document.querySelector("#process-toolbar").hidden).toBe(true);
-    document.querySelector("#tab-board").click();
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-toolbar")).hidden).toBe(true);
+    /** @type {HTMLElement} */ (document.querySelector("#tab-board")).click();
     await flush();
     expect(document.querySelector("#tab-board").getAttribute("aria-pressed")).toBe("true");
-    expect(document.querySelector("#process-toolbar").hidden).toBe(false);
-    expect(document.querySelector('input[name="process-status-filter"][value="ongoing"]').checked).toBe(true);
-    document.querySelector("#process-filter-trigger").click();
-    expect(document.querySelector("#process-filter-panel").hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-toolbar")).hidden).toBe(false);
+    expect(
+      /** @type {HTMLInputElement} */ (document.querySelector('input[name="process-status-filter"][value="ongoing"]'))
+        .checked,
+    ).toBe(true);
+    /** @type {HTMLElement} */ (document.querySelector("#process-filter-trigger")).click();
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-filter-panel")).hidden).toBe(false);
     document
       .querySelector("#process-filter-panel")
       .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-    expect(document.querySelector("#process-filter-panel").hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-filter-panel")).hidden).toBe(true);
     expect(document.activeElement).toBe(document.querySelector("#process-filter-trigger"));
-    document.querySelector("#process-filter-trigger").click();
+    /** @type {HTMLElement} */ (document.querySelector("#process-filter-trigger")).click();
     document
       .querySelector("#process-filter-trigger")
       .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-    expect(document.querySelector("#process-filter-panel").hidden).toBe(true);
-    document.querySelector("#process-filter-trigger").click();
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-filter-panel")).hidden).toBe(true);
+    /** @type {HTMLElement} */ (document.querySelector("#process-filter-trigger")).click();
     document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(document.querySelector("#process-filter-panel").hidden).toBe(true);
-    window.matchMedia = vi.fn((query) => ({ matches: query === "(max-width: 640px)", addEventListener: vi.fn() }));
-    const mobileRemoteFilter = document.querySelector('[name="process-filter-arrangement"][value="remote"]');
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-filter-panel")).hidden).toBe(true);
+    window.matchMedia = mockMatchMedia((query) => ({
+      matches: query === "(max-width: 640px)",
+      addEventListener: vi.fn(),
+    }));
+    const mobileRemoteFilter = /** @type {HTMLInputElement} */ (
+      document.querySelector('[name="process-filter-arrangement"][value="remote"]')
+    );
     mobileRemoteFilter.checked = true;
     mobileRemoteFilter.dispatchEvent(new Event("change"));
     await flush();
-    document.querySelector("#process-filter-trigger").click();
-    const filterPanel = document.querySelector("#process-filter-panel");
+    /** @type {HTMLElement} */ (document.querySelector("#process-filter-trigger")).click();
+    const filterPanel = /** @type {HTMLElement} */ (document.querySelector("#process-filter-panel"));
     expect(filterPanel.getAttribute("role")).toBe("dialog");
     expect(filterPanel.getAttribute("aria-modal")).toBe("true");
     expect(document.body.classList.contains("process-filter-open")).toBe(true);
     expect(document.querySelector('[data-mobile-filter-chips] [data-remove-filter="arrangement"]')).not.toBeNull();
-    document.querySelector('[data-mobile-filter-chips] [data-remove-filter="arrangement"]').click();
+    /** @type {HTMLElement} */ (
+      document.querySelector('[data-mobile-filter-chips] [data-remove-filter="arrangement"]')
+    ).click();
     await flush();
     expect(mobileRemoteFilter.checked).toBe(false);
     expect(filterPanel.hidden).toBe(false);
-    document.querySelector(".process-filter-close").click();
+    /** @type {HTMLElement} */ (document.querySelector(".process-filter-close")).click();
     expect(filterPanel.hidden).toBe(true);
     expect(document.body.classList.contains("process-filter-open")).toBe(false);
     expect(document.activeElement).toBe(document.querySelector("#process-filter-trigger"));
-    document.querySelector("#process-filter-trigger").click();
-    document.querySelector(".process-filter-done").click();
+    /** @type {HTMLElement} */ (document.querySelector("#process-filter-trigger")).click();
+    /** @type {HTMLElement} */ (document.querySelector(".process-filter-done")).click();
     expect(filterPanel.hidden).toBe(true);
-    document.querySelector("#process-filter-trigger").click();
-    document.querySelector("#process-filter-trigger").click();
+    /** @type {HTMLElement} */ (document.querySelector("#process-filter-trigger")).click();
+    /** @type {HTMLElement} */ (document.querySelector("#process-filter-trigger")).click();
     expect(filterPanel.hidden).toBe(true);
-    document.querySelector("#search-period-trigger").click();
-    expect(document.querySelector("#search-period-menu").hidden).toBe(false);
+    /** @type {HTMLElement} */ (document.querySelector("#search-period-trigger")).click();
+    expect(/** @type {HTMLElement} */ (document.querySelector("#search-period-menu")).hidden).toBe(false);
     document.dispatchEvent(new Event("click"));
-    expect(document.querySelector("#search-period-menu").hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#search-period-menu")).hidden).toBe(false);
     document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(document.querySelector("#search-period-menu").hidden).toBe(true);
-    document.querySelector("#process-sort-trigger").click();
-    expect(document.querySelector("#process-sort-menu").hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#search-period-menu")).hidden).toBe(true);
+    /** @type {HTMLElement} */ (document.querySelector("#process-sort-trigger")).click();
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-sort-menu")).hidden).toBe(false);
     document
       .querySelector("#process-sort-menu")
       .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     document
       .querySelector("#process-sort-trigger")
       .dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
-    expect(document.querySelector("#process-sort-menu").hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-sort-menu")).hidden).toBe(true);
     document
       .querySelector("#process-sort-trigger")
       .dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
@@ -686,13 +759,15 @@ describe("application entry point", () => {
     document
       .querySelector("#process-sort-menu")
       .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    expect(document.querySelector("#process-sort-menu").hidden).toBe(true);
-    const technologySearch = document.querySelector("#process-filter-technology-search");
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-sort-menu")).hidden).toBe(true);
+    const technologySearch = /** @type {HTMLInputElement} */ (
+      document.querySelector("#process-filter-technology-search")
+    );
     technologySearch.value = "go";
     technologySearch.dispatchEvent(new Event("input"));
     expect(document.querySelector("#process-filter-technology-options").textContent.trim()).toBe("Go");
 
-    const themeToggle = document.querySelector("#btn-theme-toggle");
+    const themeToggle = /** @type {HTMLElement} */ (document.querySelector("#btn-theme-toggle"));
     const animationFrames = [];
     const requestAnimationFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
       animationFrames.push(callback);
@@ -708,7 +783,7 @@ describe("application entry point", () => {
     animationFrames.shift()();
     expect(document.documentElement.classList.contains("theme-switching")).toBe(false);
     delete document.documentElement.dataset.theme;
-    window.matchMedia = vi.fn(() => ({ matches: true, addEventListener: vi.fn() }));
+    window.matchMedia = mockMatchMedia(() => ({ matches: true, addEventListener: vi.fn() }));
     themeToggle.click();
     expect(document.documentElement.dataset.theme).toBe("dark");
     animationFrames.shift()();
@@ -720,18 +795,18 @@ describe("application entry point", () => {
     await vi.advanceTimersByTimeAsync(THEME_FRAME_FALLBACK_MS + 1);
     expect(document.documentElement.classList.contains("theme-switching")).toBe(false);
 
-    const menuToggle = document.querySelector("#btn-menu-toggle");
+    const menuToggle = /** @type {HTMLElement} */ (document.querySelector("#btn-menu-toggle"));
     const headerControls = document.querySelector("#header-controls");
-    const dataButton = document.querySelector("#btn-data-management-menu");
+    const dataButton = /** @type {HTMLElement} */ (document.querySelector("#btn-data-management-menu"));
     menuToggle.click();
 
     expect(menuToggle.getAttribute("aria-expanded")).toBe("true");
     expect(headerControls.classList.contains("is-open")).toBe(true);
-    document.querySelector(".search-focus").click();
+    /** @type {HTMLElement} */ (document.querySelector(".search-focus")).click();
     expect(document.activeElement).toBe(document.querySelector("#search-input"));
     expect(menuToggle.getAttribute("aria-expanded")).toBe("true");
     expect(headerControls.classList.contains("is-open")).toBe(true);
-    document.querySelector("#search-input").blur();
+    /** @type {HTMLElement} */ (document.querySelector("#search-input")).blur();
     menuToggle.click();
     expect(menuToggle.getAttribute("aria-expanded")).toBe("false");
     menuToggle.click();
@@ -741,43 +816,47 @@ describe("application entry point", () => {
     dataButton.click();
     expect(document.querySelector("#btn-open-cv-library")).toBeNull();
     expect(document.querySelector(".modal-title").textContent).toBe("Data & Backups");
-    document.querySelector("#btn-close-data-modal").click();
+    /** @type {HTMLElement} */ (document.querySelector("#btn-close-data-modal")).click();
     window.dispatchEvent(new Event("war-room:open-cv-library"));
     await flush();
     expect(document.querySelector(".modal-title").textContent).toBe("CV Library");
     expect(document.querySelector("#btn-cv-library-back")).toBeNull();
-    document.querySelector("#btn-close-cv-library").click();
+    /** @type {HTMLElement} */ (document.querySelector("#btn-close-cv-library")).click();
     expect(document.querySelector(".modal-title")).toBeNull();
 
     window.dispatchEvent(new Event("war-room:open-technology-library"));
     await flush();
     expect(document.querySelector(".modal-title").textContent).toBe("Technology catalog");
-    document.querySelector("#btn-close-technology-library").click();
+    /** @type {HTMLElement} */ (document.querySelector("#btn-close-technology-library")).click();
     await flush();
     expect(mocks.api.getTechnologies).toHaveBeenCalled();
 
-    const activeStatus = document.querySelector('input[name="process-status-filter"]:checked').value;
-    document.querySelector('input[name="process-status-filter"][value="invalid"]').click();
+    const activeStatus = /** @type {HTMLInputElement} */ (
+      document.querySelector('input[name="process-status-filter"]:checked')
+    ).value;
+    /** @type {HTMLElement} */ (document.querySelector('input[name="process-status-filter"][value="invalid"]')).click();
     await flush();
-    expect(document.querySelector('input[name="process-status-filter"]:checked').value).toBe(activeStatus);
-    document.querySelector("#btn-new-process").click();
+    expect(
+      /** @type {HTMLInputElement} */ (document.querySelector('input[name="process-status-filter"]:checked')).value,
+    ).toBe(activeStatus);
+    /** @type {HTMLElement} */ (document.querySelector("#btn-new-process")).click();
     const maxOnlyForm = document.querySelector("#new-process-form");
-    const minInput = maxOnlyForm.querySelector('[name="salary_min"]');
-    const maxInput = maxOnlyForm.querySelector('[name="salary_max"]');
+    const minInput = /** @type {HTMLInputElement} */ (maxOnlyForm.querySelector('[name="salary_min"]'));
+    const maxInput = /** @type {HTMLInputElement} */ (maxOnlyForm.querySelector('[name="salary_max"]'));
     minInput.value = "50000";
     minInput.dispatchEvent(new Event("input"));
-    expect(maxOnlyForm.querySelector('[name="salary_type"]').value).toBe("no_max");
+    expect(/** @type {HTMLInputElement} */ (maxOnlyForm.querySelector('[name="salary_type"]')).value).toBe("no_max");
     maxInput.value = "100000";
     maxInput.dispatchEvent(new Event("input"));
-    expect(maxOnlyForm.querySelector('[name="salary_type"]').value).toBe("limited");
+    expect(/** @type {HTMLInputElement} */ (maxOnlyForm.querySelector('[name="salary_type"]')).value).toBe("limited");
     minInput.value = "";
     minInput.dispatchEvent(new Event("input"));
-    expect(maxOnlyForm.querySelector('[name="salary_type"]').value).toBe("no_min");
+    expect(/** @type {HTMLInputElement} */ (maxOnlyForm.querySelector('[name="salary_type"]')).value).toBe("no_min");
     maxInput.value = "";
     maxInput.dispatchEvent(new Event("input"));
-    expect(maxOnlyForm.querySelector('[name="salary_type"]').value).toBe("no_min");
+    expect(/** @type {HTMLInputElement} */ (maxOnlyForm.querySelector('[name="salary_type"]')).value).toBe("no_min");
     maxInput.value = "100000";
-    maxOnlyForm.querySelector('[name="position_title"]').value = "Maximum-only role";
+    /** @type {HTMLInputElement} */ (maxOnlyForm.querySelector('[name="position_title"]')).value = "Maximum-only role";
     maxOnlyForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await flush();
     expect(mocks.api.createJob).toHaveBeenLastCalledWith(
@@ -789,9 +868,9 @@ describe("application entry point", () => {
       }),
     );
 
-    document.querySelector("#btn-new-process").click();
+    /** @type {HTMLElement} */ (document.querySelector("#btn-new-process")).click();
     const failedCreateForm = document.querySelector("#new-process-form");
-    failedCreateForm.querySelector('[name="position_title"]').value = "Rejected role";
+    /** @type {HTMLInputElement} */ (failedCreateForm.querySelector('[name="position_title"]')).value = "Rejected role";
     mocks.api.createJob.mockRejectedValueOnce(new Error("Create failed"));
     failedCreateForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await flush();
@@ -806,25 +885,31 @@ describe("application entry point", () => {
       "Import",
       "Google Drive backup",
     ]);
-    expect(document.querySelector("#btn-import-backup").disabled).toBe(true);
+    expect(/** @type {HTMLInputElement} */ (document.querySelector("#btn-import-backup")).disabled).toBe(true);
     const fileInput = document.querySelector("#data-import-file");
     const backupFile = new File(["encrypted"], "backup.wrbackup", { type: "application/octet-stream" });
     Object.defineProperty(fileInput, "files", { configurable: true, value: [backupFile] });
     fileInput.dispatchEvent(new Event("change"));
-    await vi.waitFor(() => expect(document.querySelector("#data-import-backup").hidden).toBe(false));
-    expect(document.querySelector("#btn-import-backup").disabled).toBe(true);
-    document.querySelector("#backup-import-confirm").click();
-    expect(document.querySelector("#btn-import-backup").disabled).toBe(false);
+    await vi.waitFor(() =>
+      expect(/** @type {HTMLElement} */ (document.querySelector("#data-import-backup")).hidden).toBe(false),
+    );
+    expect(/** @type {HTMLInputElement} */ (document.querySelector("#btn-import-backup")).disabled).toBe(true);
+    /** @type {HTMLElement} */ (document.querySelector("#backup-import-confirm")).click();
+    expect(/** @type {HTMLInputElement} */ (document.querySelector("#btn-import-backup")).disabled).toBe(false);
     mocks.api.importBackup.mockResolvedValueOnce({ success: true });
-    document.querySelector("#btn-import-backup").click();
+    /** @type {HTMLElement} */ (document.querySelector("#btn-import-backup")).click();
     await vi.waitFor(() => expect(document.querySelector("#detail-modal").innerHTML).toBe(""));
     expect(mocks.api.importBackup).toHaveBeenCalledWith(backupFile, false);
 
     // The export button downloads the selected format and names it.
     dataButton.click();
-    const exportButton = document.querySelector("#btn-export-data");
-    const backupFormat = document.querySelector("input[name=data-export-format][value=backup]");
-    const sheetFormat = document.querySelector("input[name=data-export-format][value=spreadsheet]");
+    const exportButton = /** @type {HTMLInputElement} */ (document.querySelector("#btn-export-data"));
+    const backupFormat = /** @type {HTMLElement} */ (
+      document.querySelector("input[name=data-export-format][value=backup]")
+    );
+    const sheetFormat = /** @type {HTMLInputElement} */ (
+      document.querySelector("input[name=data-export-format][value=spreadsheet]")
+    );
     expect(sheetFormat.checked).toBe(true);
     expect(exportButton.textContent).toContain("Download Excel file");
     backupFormat.click();
@@ -835,7 +920,9 @@ describe("application entry point", () => {
     exportButton.click();
     await flush();
     expect(anchorClick).toHaveBeenCalled();
-    expect(anchorClick.mock.contexts.at(-1).download).toMatch(/^war-room-backup-\d{4}-\d{2}-\d{2}\.wrbackup$/);
+    expect(/** @type {HTMLAnchorElement} */ (anchorClick.mock.contexts.at(-1)).download).toMatch(
+      /^war-room-backup-\d{4}-\d{2}-\d{2}\.wrbackup$/,
+    );
     expect(mocks.showToast).toHaveBeenCalledWith("Backup downloaded", "success");
     anchorClick.mockRestore();
     mocks.api.exportBackup.mockRejectedValueOnce(new Error("export failed"));
@@ -852,7 +939,7 @@ describe("application entry point", () => {
     expect(exportButton.textContent).toContain("Download Excel file");
     expect(exportButton.disabled).toBe(false);
     const sheetClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    URL.createObjectURL.mockClear();
+    /** @type {import("vitest").Mock} */ (URL.createObjectURL).mockClear();
     mocks.api.exportBackup.mockClear();
     mocks.api.getJobs.mockClear();
     mocks.api.getJobs.mockResolvedValueOnce([
@@ -877,10 +964,12 @@ describe("application entry point", () => {
     expect(mocks.api.exportBackup).not.toHaveBeenCalled();
     expect(mocks.api.getJobs).toHaveBeenCalledWith("all");
     expect(mocks.api.getJob).toHaveBeenCalledWith("job-1");
-    const sheetBlob = URL.createObjectURL.mock.calls.at(-1)[0];
+    const sheetBlob = /** @type {import("vitest").Mock} */ (URL.createObjectURL).mock.calls.at(-1)[0];
     expect(sheetBlob.type).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     expect(new Uint8Array(await sheetBlob.arrayBuffer()).slice(0, 4)).toEqual(new Uint8Array([0x50, 0x4b, 0x03, 0x04]));
-    expect(sheetClick.mock.contexts.at(-1).download).toMatch(/^war-room-board-\d{4}-\d{2}-\d{2}\.xlsx$/);
+    expect(/** @type {HTMLAnchorElement} */ (sheetClick.mock.contexts.at(-1)).download).toMatch(
+      /^war-room-board-\d{4}-\d{2}-\d{2}\.xlsx$/,
+    );
     expect(mocks.showToast).toHaveBeenCalledWith("Excel file downloaded", "success");
     expect(exportButton.disabled).toBe(false);
     sheetClick.mockRestore();
@@ -893,7 +982,7 @@ describe("application entry point", () => {
     await flush();
     expect(mocks.showToast).toHaveBeenCalledWith("Failed to export Excel file", "error");
     expect(exportButton.disabled).toBe(false);
-    document.querySelector("#btn-close-data-modal").click();
+    /** @type {HTMLElement} */ (document.querySelector("#btn-close-data-modal")).click();
     dataButton.click();
 
     // An edited spreadsheet is previewed, then saved; Data & Backups closes and the board reloads.
@@ -910,9 +999,11 @@ describe("application entry point", () => {
       value: [new File(["Process ID,Company,Role,Status\njob-1,Acme,Engineer,Ongoing"], "board.csv")],
     });
     sheetInput.dispatchEvent(new Event("change"));
-    await vi.waitFor(() => expect(document.querySelector("#btn-import-spreadsheet").disabled).toBe(false));
+    await vi.waitFor(() =>
+      expect(/** @type {HTMLInputElement} */ (document.querySelector("#btn-import-spreadsheet")).disabled).toBe(false),
+    );
     const countsBeforeImport = mocks.api.getJobCounts.mock.calls.length;
-    document.querySelector("#btn-import-spreadsheet").click();
+    /** @type {HTMLElement} */ (document.querySelector("#btn-import-spreadsheet")).click();
     await vi.waitFor(() => expect(document.querySelector("#data-import-section")).toBeNull());
     expect(mocks.api.updateJob).toHaveBeenCalledWith("job-1", { status: "ongoing" });
     expect(mocks.showToast).toHaveBeenCalledWith("1 change imported", "success");
@@ -936,25 +1027,37 @@ describe("application entry point", () => {
       }),
     );
     window.localStorage.setItem("war-room.process.sort.ongoing", "newest");
-    await import("../../public/js/app.js?restore-filters");
+    await importFreshApp("restore-filters");
     await flush();
-    expect(document.querySelector('[name="process-filter-arrangement"][value="remote"]').checked).toBe(true);
-    expect(document.querySelector('[name="process-filter-arrangement"][value="hybrid"]').checked).toBe(false);
-    expect(document.querySelector("#process-filter-expected-salary").value).toBe("target");
-    expect(document.querySelector("#process-filter-posted-salary-min").value).toBe("");
-    expect(document.querySelector("#process-filter-posted-salary-max").value).toBe("120000");
-    expect(document.querySelector("#process-filter-currency").value).toBe("EUR");
-    expect(document.querySelector("#process-filter-no-referral").checked).toBe(true);
+    expect(
+      /** @type {HTMLInputElement} */ (document.querySelector('[name="process-filter-arrangement"][value="remote"]'))
+        .checked,
+    ).toBe(true);
+    expect(
+      /** @type {HTMLInputElement} */ (document.querySelector('[name="process-filter-arrangement"][value="hybrid"]'))
+        .checked,
+    ).toBe(false);
+    expect(/** @type {HTMLInputElement} */ (document.querySelector("#process-filter-expected-salary")).value).toBe(
+      "target",
+    );
+    expect(/** @type {HTMLInputElement} */ (document.querySelector("#process-filter-posted-salary-min")).value).toBe(
+      "",
+    );
+    expect(/** @type {HTMLInputElement} */ (document.querySelector("#process-filter-posted-salary-max")).value).toBe(
+      "120000",
+    );
+    expect(/** @type {HTMLInputElement} */ (document.querySelector("#process-filter-currency")).value).toBe("EUR");
+    expect(/** @type {HTMLInputElement} */ (document.querySelector("#process-filter-no-referral")).checked).toBe(true);
     expect(document.querySelector("#process-sort-current").textContent).toBe("Added · Newest");
-    expect(document.querySelector("#search-period-filter").value).toBe("all");
+    expect(/** @type {HTMLInputElement} */ (document.querySelector("#search-period-filter")).value).toBe("all");
     document.querySelector("#process-filter-chips").dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    document.querySelector("#process-filter-clear").click();
+    /** @type {HTMLElement} */ (document.querySelector("#process-filter-clear")).click();
     await flush();
 
     window.localStorage.setItem("war-room.process.filters.v1", JSON.stringify({ searchPeriod: 42 }));
-    await import("../../public/js/app.js?invalid-search-period-type");
+    await importFreshApp("invalid-search-period-type");
     await flush();
-    expect(document.querySelector("#search-period-filter").value).toBe("all");
+    expect(/** @type {HTMLInputElement} */ (document.querySelector("#search-period-filter")).value).toBe("all");
 
     [
       "process-filter-referral",
@@ -966,18 +1069,18 @@ describe("application entry point", () => {
       "process-filter-currency",
     ].forEach((id) => document.getElementById(id)?.remove());
     document.querySelectorAll('[name="process-filter-arrangement"]').forEach((control) => control.remove());
-    await import("../../public/js/app.js?missing-filter-controls");
+    await importFreshApp("missing-filter-controls");
     await flush();
     const chips = document.querySelector("#process-filter-chips");
     for (const category of ["referral", "expectedSalary", "postingSalary"]) {
       chips.innerHTML = `<button data-remove-filter="${category}"></button>`;
       chips.querySelector("button").click();
     }
-    document.querySelector("#process-filter-clear").click();
+    /** @type {HTMLElement} */ (document.querySelector("#process-filter-clear")).click();
     await flush();
 
-    const loadError = document.querySelector("#app-load-error");
-    const retryButton = document.querySelector("#app-load-retry");
+    const loadError = /** @type {HTMLElement} */ (document.querySelector("#app-load-error"));
+    const retryButton = /** @type {HTMLInputElement} */ (document.querySelector("#app-load-retry"));
     mocks.api.getJobCounts.mockRejectedValue(new Error("temporary network failure"));
     retryButton.click();
     expect(retryButton.disabled).toBe(true);
@@ -994,7 +1097,7 @@ describe("application entry point", () => {
     let descriptionContentHeight = 72;
     Object.defineProperty(description, "scrollHeight", { configurable: true, get: () => descriptionContentHeight });
     vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
-      if (element === description) return { maxHeight: "120px" };
+      if (element === description) return /** @type {CSSStyleDeclaration} */ ({ maxHeight: "120px" });
       return originalGetComputedStyle(element);
     });
     document.body.append(description);
@@ -1007,18 +1110,18 @@ describe("application entry point", () => {
     expect(description.style.overflowY).toBe("auto");
 
     const resetView = mocks.renderCardGrid.mock.calls.at(-1)[6].onResetView;
-    document.querySelector("#search-input").value = "stale search";
-    document.querySelector("#search-period-filter").value = "period-1";
+    /** @type {HTMLInputElement} */ (document.querySelector("#search-input")).value = "stale search";
+    /** @type {HTMLInputElement} */ (document.querySelector("#search-period-filter")).value = "period-1";
     resetView();
-    expect(document.querySelector("#search-input").value).toBe("");
-    expect(document.querySelector("#search-period-filter").value).toBe("all");
+    expect(/** @type {HTMLInputElement} */ (document.querySelector("#search-input")).value).toBe("");
+    expect(/** @type {HTMLInputElement} */ (document.querySelector("#search-period-filter")).value).toBe("all");
 
     const { setLanguage } = await import("../../public/js/i18n.js");
     const { default: catalan } = await import("../../public/js/locales/ca.js");
     const rendersBeforeLanguageChange = mocks.renderCardGrid.mock.calls.length;
     setLanguage("ca", { persist: false });
     await vi.waitFor(() => expect(mocks.renderCardGrid.mock.calls.length).toBeGreaterThan(rendersBeforeLanguageChange));
-    const sortLabel = document.querySelector("#process-sort-current");
+    const sortLabel = /** @type {HTMLElement} */ (document.querySelector("#process-sort-current"));
     expect(sortLabel.textContent).toBe(catalan[sortLabel.dataset.i18n]);
     expect(document.querySelector("#search-period-current").textContent).toBe("Tots els períodes");
     expect(document.querySelector("#search-period-menu").textContent).toContain("Gestiona els períodes de cerca");
@@ -1032,7 +1135,7 @@ describe("application entry point", () => {
     expect(document.querySelector("#search-period-current").textContent).toBe("All periods");
 
     document.querySelector("#app-load-retry").remove();
-    await import("../../public/js/app.js?missing-retry-control");
+    await importFreshApp("missing-retry-control");
     await flush();
   });
 });

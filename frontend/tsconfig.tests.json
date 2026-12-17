@@ -3,6 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["tests/**/*.js", "types/**/*.d.ts"],
-  "exclude": ["tests/unit/app.test.js"]
+  "include": ["tests/**/*.js", "types/**/*.d.ts"]
 }
