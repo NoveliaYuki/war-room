@@ -8,6 +8,9 @@ import { parseDelimited, readSpreadsheet, readWorkbook } from '../../public/js/u
 import { dateSerial } from '../../public/js/utils/xlsx.js';
 import { fixture, noon, sourceFor } from './importFixture.js';
 
+/** @typedef {import('../../public/js/utils/importPlan.js').ImportSource} ImportSource */
+/** @typedef {{ id: string }} Identified */
+
 afterEach(() => setLanguage('en', { persist: false }));
 
 const clone = (value) => structuredClone(value);
@@ -48,13 +51,13 @@ describe('buildImportPlan with an unedited export', () => {
   it.each(pairs)('changes nothing when exported in %s and imported in %s', async (exported, shown) => {
     const spreadsheet = await exportIn(exported);
     setLanguage(shown, { persist: false });
-    const plan = await buildImportPlan(spreadsheet, sourceFor(fixture()));
+    const plan = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(fixture())));
     expect(plan.warnings).toEqual([]);
     expect(planSize(plan)).toBe(0);
   });
 
   it('loads saved records in the file language', async () => {
-    const source = sourceFor(fixture());
+    const source = /** @type {ImportSource} */ (sourceFor(fixture()));
     await buildImportPlan(await exportIn('ca'), source);
     expect(source.getJobs).toHaveBeenCalledWith('all', '', { language: 'ca' });
     expect(source.getSearchPeriods).toHaveBeenCalledWith({ language: 'ca' });
@@ -71,17 +74,17 @@ async function readFixture(name) {
 
 describe('buildImportPlan with files saved by other apps', () => {
   it.each(['board-openpyxl-es.xlsx', 'board-libreoffice-es.xlsx', 'board-libreoffice-es.csv', 'questions-libreoffice-es.csv'])('changes nothing after an unedited save as %s', async (name) => {
-    const plan = await buildImportPlan(await readFixture(name), sourceFor(fixture()));
+    const plan = await buildImportPlan(await readFixture(name), /** @type {ImportSource} */ (sourceFor(fixture())));
     expect(plan.warnings).toEqual([]);
     expect(planSize(plan)).toBe(0);
   });
 
   it('reads edits saved by openpyxl', async () => {
-    const plan = await buildImportPlan(await readFixture('board-openpyxl-es-edited.xlsx'), sourceFor(fixture()));
+    const plan = await buildImportPlan(await readFixture('board-openpyxl-es-edited.xlsx'), /** @type {ImportSource} */ (sourceFor(fixture())));
     expect(plan.warnings).toEqual([]);
-    expect(plan.processUpdates.map(({ job, changes }) => [job.id, changes])).toEqual([['job-1', { status: 'rejected' }], ['job-2', { expected_salary: '80k' }]]);
-    expect(plan.questionUpdates.map(({ entry, changes }) => [entry.question.id, changes])).toEqual([['q-1', { answer_notes: 'Hablar de la misión' }]]);
-    expect(plan.questionCreates.map(({ target, values }) => [target.stage.id, values])).toEqual([['stage-b', { question: '¿Cómo escalarías la caché?', is_asked: false }]]);
+    expect(plan.processUpdates.map(({ job, changes }) => [/** @type {Identified} */ (job).id, changes])).toEqual([['job-1', { status: 'rejected' }], ['job-2', { expected_salary: '80k' }]]);
+    expect(plan.questionUpdates.map(({ entry, changes }) => [/** @type {{ question: Identified }} */ (entry).question.id, changes])).toEqual([['q-1', { answer_notes: 'Hablar de la misión' }]]);
+    expect(plan.questionCreates.map(({ target, values }) => [/** @type {{ stage: Identified }} */ (target).stage.id, values])).toEqual([['stage-b', { question: '¿Cómo escalarías la caché?', is_asked: false }]]);
   });
 });
 
@@ -99,7 +102,7 @@ describe('buildImportPlan with edited processes', () => {
     setCell(board, 2, 'Recomendación', 'No');
     setCell(board, 2, 'Agencia', 'Hays');
     setCell(board, 2, 'Moneda', 'eur');
-    const plan = await buildImportPlan(spreadsheet, sourceFor(fixture()));
+    const plan = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(fixture())));
     expect(plan.warnings).toEqual([{ sheet: 'board', row: 3, problem: 'overviewFormatting', params: {}, column: 'workbook.description' }]);
     expect(plan.processUpdates).toHaveLength(1);
     expect(plan.processUpdates[0]).toMatchObject({
@@ -125,8 +128,8 @@ describe('buildImportPlan with edited processes', () => {
     const spreadsheet = await exportIn('en');
     setCell(spreadsheet.sheets[0], 2, 'Description', 'About\nWe build fast services, now in Go.');
     setCell(spreadsheet.sheets[0], 3, 'Description', 'Plain text stays plain');
-    const plan = await buildImportPlan(spreadsheet, sourceFor(fixture()));
-    expect(plan.processUpdates.map(({ job, changes }) => [job.id, changes])).toEqual([
+    const plan = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(fixture())));
+    expect(plan.processUpdates.map(({ job, changes }) => [/** @type {Identified} */ (job).id, changes])).toEqual([
       ['job-1', { company_overview: 'About\nWe build fast services, now in Go.' }],
       ['job-2', { company_overview: 'Plain text stays plain' }],
     ]);
@@ -138,7 +141,7 @@ describe('buildImportPlan with edited processes', () => {
     const [board] = spreadsheet.sheets;
     setCell(board, 2, 'Published salary – maximum', '80.000');
     setCell(board, 3, 'Published salary – minimum', '50000');
-    const plan = await buildImportPlan(spreadsheet, sourceFor(fixture()));
+    const plan = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(fixture())));
     const target = targetMock();
     await applyImportPlan(plan, target);
     expect(target.updateJob).toHaveBeenNthCalledWith(1, 'job-1', { salary_type: 'limited', salary_min: 60000, salary_max: 80000 });
@@ -147,7 +150,7 @@ describe('buildImportPlan with edited processes', () => {
 
     setCell(board, 2, 'Published salary – minimum', null);
     setCell(board, 2, 'Published salary – maximum', '');
-    const cleared = await buildImportPlan(spreadsheet, sourceFor(fixture()));
+    const cleared = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(fixture())));
     await applyImportPlan(cleared, target);
     expect(target.updateJob).toHaveBeenCalledWith('job-1', { salary_type: 'unknown', salary_min: null, salary_max: null });
   });
@@ -156,7 +159,7 @@ describe('buildImportPlan with edited processes', () => {
     const spreadsheet = await exportIn('en');
     setCell(spreadsheet.sheets[0], 2, 'Status', 'En curs');
     setCell(spreadsheet.sheets[0], 3, 'Company', 'Empresa desconocida');
-    expect(planSize(await buildImportPlan(spreadsheet, sourceFor(fixture())))).toBe(0);
+    expect(planSize(await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(fixture()))))).toBe(0);
   });
 
   it('skips cells it cannot read and edits to read-only columns, with reasons', async () => {
@@ -172,7 +175,7 @@ describe('buildImportPlan with edited processes', () => {
     setCell(board, 3, 'Current stage', 'Final');
     setCell(board, 3, 'CV file', 'other.pdf');
     setCell(board, 3, 'Your expected salary', '90k');
-    const plan = await buildImportPlan(spreadsheet, sourceFor(fixture()));
+    const plan = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(fixture())));
     expect(plan.processUpdates).toEqual([expect.objectContaining({ row: 4, changes: { expected_salary: '90k' } })]);
     expect(plan.warnings).toEqual([
       { sheet: 'board', row: 4, problem: 'requiredValue', params: {}, column: 'workbook.role' },
@@ -189,12 +192,12 @@ describe('buildImportPlan with edited processes', () => {
   it('warns that a process changed in War Room after the export instead of listing read-only edits', async () => {
     const spreadsheet = await exportIn('en');
     const data = fixture();
-    data.jobs[0].updated_at = noon(2026, 11, 20);
-    data.jobs[0].status_changed_at = noon(2026, 11, 20);
-    let plan = await buildImportPlan(spreadsheet, sourceFor(data));
+    /** @type {Record<string, unknown>} */ (data.jobs[0]).updated_at = noon(2026, 11, 20);
+    /** @type {Record<string, unknown>} */ (data.jobs[0]).status_changed_at = noon(2026, 11, 20);
+    let plan = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(data)));
     expect(plan.warnings).toEqual([]);
     setCell(spreadsheet.sheets[0], 2, 'Role', 'Staff Engineer');
-    plan = await buildImportPlan(spreadsheet, sourceFor(data));
+    plan = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(data)));
     expect(plan.processUpdates[0].changes).toEqual({ position_title: 'Staff Engineer' });
     expect(plan.warnings).toEqual([{ sheet: 'board', row: 3, problem: 'changedSinceExport', params: {} }]);
   });
@@ -205,7 +208,7 @@ describe('buildImportPlan with edited processes', () => {
     board.rows.push([...board.rows[2]], [...board.rows[3]]);
     setCell(board, 4, 'Role', 'Copied role');
     setCell(board, 5, 'Process ID', 'ghost');
-    const plan = await buildImportPlan(spreadsheet, sourceFor(fixture()));
+    const plan = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(fixture())));
     expect(planSize(plan)).toBe(0);
     expect(plan.warnings).toEqual([
       { sheet: 'board', row: 5, problem: 'duplicateProcess', params: { row: 3 } },
@@ -227,7 +230,7 @@ describe('buildImportPlan with new processes', () => {
     setCell(board, 4, 'CV version', 3);
     setCell(board, 4, 'Date added', dateSerial(2026, 11, 1));
     setCell(board, 6, 'Company', 'No role');
-    const plan = await buildImportPlan(spreadsheet, sourceFor(fixture()));
+    const plan = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(fixture())));
     expect(plan.processCreates).toEqual([{
       row: 5,
       values: { company_name: 'Globex', position_title: 'Data Engineer', salary_max: 90000, technology_ids: ['tech-pg'], status: 'ongoing', cv_version_id: 'cv-3' },
@@ -274,7 +277,7 @@ describe('buildImportPlan with a sheet that has no Process ID column', () => {
       + 'Empresa desconocida;Analyst;En espera;\n'
       + 'Globex;Engineer;En espera;\n';
     setLanguage('ca', { persist: false });
-    const plan = await buildImportPlan({ dateOffset: 0, sheets: [{ name: 'board.csv', rows: parseDelimited(csv) }] }, sourceFor(data));
+    const plan = await buildImportPlan({ dateOffset: 0, sheets: [{ name: 'board.csv', rows: parseDelimited(csv) }] }, /** @type {ImportSource} */ (sourceFor(data)));
     expect(plan.processUpdates).toEqual([expect.objectContaining({ row: 2, changes: { status: 'accepted', employment_type: 'permanent' } })]);
     expect(plan.processCreates).toEqual([]);
     expect(plan.warnings).toEqual([
@@ -304,13 +307,13 @@ describe('buildImportPlan with interview questions', () => {
     setCell(questions, 8, 'ID de la pregunta', '');
     setCell(questions, 8, 'Pregunta', '');
     setCell(questions, 3, 'Fase', 'Final round');
-    const plan = await buildImportPlan(spreadsheet, sourceFor(fixture()));
+    const plan = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(fixture())));
     expect(plan.processUpdates[0].changes).toEqual({ company_name: 'Acme Corp' });
     expect(plan.questionUpdates).toEqual([
       expect.objectContaining({ row: 2, changes: { question: 'Why Acme?', is_asked: true }, columns: ['workbook.question', 'workbook.asked'] }),
     ]);
     expect(plan.questionCreates).toEqual([expect.objectContaining({ row: 5, values: { question: 'Explain sharding', is_asked: true } })]);
-    expect(plan.questionCreates[0].target.stage.id).toBe('stage-b');
+    expect(/** @type {{ stage: Identified }} */ (plan.questionCreates[0].target).stage.id).toBe('stage-b');
     expect(plan.warnings).toEqual([
       { sheet: 'questions', row: 4, problem: 'readOnly', params: {}, columns: ['workbook.stage'] },
       { sheet: 'questions', row: 6, problem: 'duplicateQuestion', params: { row: 4 } },
@@ -339,7 +342,7 @@ describe('buildImportPlan with interview questions', () => {
     const spreadsheet = await exportIn('en');
     const questions = spreadsheet.sheets[1];
     setCell(questions, 3, 'Answer notes', 'Use LRU');
-    const source = sourceFor(fixture());
+    const source = /** @type {ImportSource} */ (sourceFor(fixture()));
     const plan = await buildImportPlan({ dateOffset: 0, sheets: [questions] }, source);
     expect(plan.questionUpdates.map((entry) => entry.changes)).toEqual([{ answer_notes: 'Use LRU' }]);
 
@@ -363,23 +366,24 @@ describe('recognizeSheets', () => {
 
   it('prefers the interface language when headers read the same in several languages', () => {
     const rows = [['Empresa', 'Fase', 'Pregunta', 'ID de la fase', 'ID de la pregunta']];
-    expect(recognizeSheets([{ name: 'q', rows }]).questions.language).toBe('es');
+    expect(/** @type {{ language: string }} */ (recognizeSheets([{ name: 'q', rows }]).questions).language).toBe('es');
     setLanguage('ca', { persist: false });
-    expect(recognizeSheets([{ name: 'q', rows }]).questions.language).toBe('ca');
+    expect(/** @type {{ language: string }} */ (recognizeSheets([{ name: 'q', rows }]).questions).language).toBe('ca');
   });
 
   it('rejects a file with no board or questions sheet', async () => {
-    await expect(buildImportPlan({ dateOffset: 0, sheets: [{ name: 'x', rows: [['Name', 'Notes']] }] }, sourceFor(fixture()))).rejects.toMatchObject({ code: 'noSheets' });
+    await expect(buildImportPlan({ dateOffset: 0, sheets: [{ name: 'x', rows: [['Name', 'Notes']] }] }, /** @type {ImportSource} */ (sourceFor(fixture())))).rejects.toMatchObject({ code: 'noSheets' });
   });
 });
 
 describe('applyImportPlan', () => {
   it('reports each record that fails and saves the rest, with progress', async () => {
-    const plan = {
+    // Deliberately partial: only the fields applyImportPlan reads, so it is not a full ImportPlan.
+    const plan = /** @type {any} */ ({
       processUpdates: [{ row: 3, job: { id: 'job-1' }, changes: { status: 'rejected' } }, { row: 4, job: { id: 'job-2' }, changes: { cv_version_id: null } }],
       processCreates: [], questionCreates: [], warnings: [],
       questionUpdates: [{ row: 2, entry: { question: { id: 'q-1' } }, changes: { question: 'x' } }],
-    };
+    });
     const progress = vi.fn();
     const target = targetMock({
       updateJob: vi.fn(async () => { throw new Error('Status is invalid'); }),
@@ -389,6 +393,6 @@ describe('applyImportPlan', () => {
     expect(result).toEqual({ total: 3, failures: [{ sheet: 'board', row: 3, message: 'Status is invalid' }, { sheet: 'questions', row: 2, message: '' }] });
     expect(target.setJobCvVersion).toHaveBeenCalledWith('job-2', null);
     expect(progress.mock.calls).toEqual([[1, 3], [2, 3], [3, 3]]);
-    expect(await applyImportPlan({ processUpdates: [], processCreates: [], questionUpdates: [], questionCreates: [] }, target)).toEqual({ total: 0, failures: [] });
+    expect(await applyImportPlan(/** @type {any} */ ({ processUpdates: [], processCreates: [], questionUpdates: [], questionCreates: [] }), target)).toEqual({ total: 0, failures: [] });
   });
 });

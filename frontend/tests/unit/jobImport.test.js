@@ -12,8 +12,12 @@ const draft = {
   application_url: "", company_domain: "a.example", keyword_note: "Madrid", work_arrangement: "hybrid", employment_type: "permanent",
   salary_min: 50000, salary_max: 60000, salary_currency: "USD", warnings: ["Check this"],
 };
+/** @typedef {HTMLInputElement & HTMLTextAreaElement & HTMLSelectElement} FormControl One type for the inputs, textareas and selects the form mixes. */
+/** @typedef {HTMLFormElement & { elements: HTMLFormControlsCollection & Record<string, FormControl> }} JobForm */
+
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+/** @returns {JobForm} */
 function mountForm() {
   document.body.innerHTML = `${renderProcessEntry()}<form id="f" hidden>
     <input type="hidden" name="work_arrangement" /><input type="hidden" name="employment_type" />
@@ -24,12 +28,16 @@ function mountForm() {
     <details><input name="company_domain" /><input name="keyword_note" /><input name="salary_min" /><input name="salary_max" />
       <select name="salary_currency"><option>EUR</option><option>USD</option></select></details>
   </form>`;
-  return document.querySelector("#f");
+  return /** @type {JobForm} */ (document.querySelector("#f"));
 }
 
+/**
+ * @param {JobForm} _form
+ * @param {string} [url]
+ */
 async function importLink(_form, url = "https://a.example/job") {
-  document.querySelector("#job-import-url").value = url;
-  document.querySelector("#job-import-submit").click();
+  /** @type {HTMLInputElement} */ (document.querySelector("#job-import-url")).value = url;
+  /** @type {HTMLButtonElement} */ (document.querySelector("#job-import-submit")).click();
   await flush();
 }
 
@@ -47,14 +55,14 @@ describe("job import", () => {
     });
     await importLink(form);
     expect(form.hidden).toBe(false);
-    expect(document.querySelector("#process-entry").hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-entry")).hidden).toBe(true);
     expect(document.activeElement).toBe(form.elements.position_title);
     expect(form.elements.position_title.value).toBe("Engineer");
     expect(form.elements.salary_min.value).toBe("50000");
     expect(form.elements.salary_currency.value).toBe("USD");
     expect(form.elements.work_arrangement.value).toBe("hybrid");
-    expect(form.querySelector("details").open).toBe(true);
-    expect(form.querySelector("#job-import-technologies").hidden).toBe(false);
+    expect(/** @type {HTMLDetailsElement} */ (form.querySelector("details")).open).toBe(true);
+    expect(/** @type {HTMLElement} */ (form.querySelector("#job-import-technologies")).hidden).toBe(false);
     expect(form.querySelector(".job-import-technology-list b")).toBeNull();
     expect(form.querySelector("#job-import-status").textContent).toContain("Check this");
     await expect(controller.technologyIds()).resolves.toEqual(["py"]);
@@ -74,14 +82,14 @@ describe("job import", () => {
     const form = mountForm();
     applyDraft(form, { position_title: "Role", salary_min: null, salary_max: null });
     expect(form.elements.salary_min.value).toBe("");
-    expect(form.querySelector("details").open).toBe(false);
+    expect(/** @type {HTMLDetailsElement} */ (form.querySelector("details")).open).toBe(false);
   });
 
   it("imports with Enter, warns about duplicates, and ignores empty input", async () => {
     const form = mountForm();
     bindJobImport(form);
     api.previewJobImport.mockResolvedValue({ draft: { ...draft, warnings: [] }, technologies: [], duplicate: { position_title: "Engineer", company_name: "Acme" } });
-    const input = document.querySelector("#job-import-url");
+    const input = /** @type {HTMLInputElement} */ (document.querySelector("#job-import-url"));
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     expect(api.previewJobImport).not.toHaveBeenCalled();
     input.value = "https://a.example/job";
@@ -89,7 +97,7 @@ describe("job import", () => {
     expect(api.previewJobImport).not.toHaveBeenCalled();
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     await flush();
-    expect(form.querySelector("#job-import-status").dataset.tone).toBe("warning");
+    expect(/** @type {HTMLElement} */ (form.querySelector("#job-import-status")).dataset.tone).toBe("warning");
     expect(form.querySelector("#job-import-status").textContent).toContain("You already track this posting");
   });
 
@@ -102,7 +110,7 @@ describe("job import", () => {
     expect(form.hidden).toBe(false);
     expect(document.activeElement).toBe(form.elements.company_overview);
     expect(form.querySelector("#job-import-status").textContent).toContain("paste it into the overview");
-    expect(document.querySelector("#job-import-submit").disabled).toBe(false);
+    expect(/** @type {HTMLButtonElement} */ (document.querySelector("#job-import-submit")).disabled).toBe(false);
   });
 
   it("does not offer paste for an invalid link", async () => {
@@ -121,9 +129,9 @@ describe("job import", () => {
     let finishImport;
     api.previewJobImport.mockReturnValueOnce(new Promise((resolve) => { finishImport = resolve; }));
     await importLink(form);
-    document.querySelector("#process-entry-manual").click();
+    /** @type {HTMLButtonElement} */ (document.querySelector("#process-entry-manual")).click();
     expect(form.hidden).toBe(false);
-    expect(document.querySelector("#process-entry").hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector("#process-entry")).hidden).toBe(true);
     finishImport({ draft, technologies: [] });
     await flush();
     expect(form.elements.position_title.value).toBe("");
@@ -136,7 +144,7 @@ describe("job import", () => {
     api.previewJobImport.mockReturnValueOnce(new Promise((resolve, reject) => { finishFirst = reject; }));
     await importLink(form);
     api.previewJobImport.mockResolvedValueOnce({ draft: { ...draft, warnings: [] }, technologies: [] });
-    document.querySelector("#job-import-url").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    /** @type {HTMLInputElement} */ (document.querySelector("#job-import-url")).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     await flush();
     finishFirst(new Error("late failure"));
     await flush();
@@ -149,7 +157,8 @@ describe("job import", () => {
     api.previewJobImport.mockResolvedValue({ technologies: [{ name: "Go", aliases: ["Golang"], recommended: true }] });
     const overview = form.elements.company_overview;
     overview.setRangeText = vi.fn((text) => { overview.value = text; });
-    const event = new Event("paste", { bubbles: true, cancelable: true });
+    // jsdom has no ClipboardEvent constructor, so a plain Event gets a clipboard attached
+    const event = /** @type {Event & { clipboardData?: { getData: () => string } }} */ (new Event("paste", { bubbles: true, cancelable: true }));
     event.clipboardData = { getData: () => "<h2>Role</h2>" };
     overview.dispatchEvent(event);
     await flush();

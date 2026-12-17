@@ -23,17 +23,17 @@ const backupFile = (name = 'war-room-backup.wrbackup', bytes = 'WRBACKUP\x02salt
 
 function mount(onImported = vi.fn(), { demo = false } = {}) {
   document.body.innerHTML = `<div id="root">${renderDataImport()}</div>`;
-  const root = document.querySelector('#root');
+  const root = /** @type {HTMLElement} */ (document.querySelector('#root'));
   bindDataImport(root, { demo, onImported });
   return {
     root, onImported,
-    input: root.querySelector('#data-import-file'),
-    button: root.querySelector('#btn-import-spreadsheet'),
-    preview: root.querySelector('#data-import-preview'),
-    backupPanel: root.querySelector('#data-import-backup'),
-    confirm: root.querySelector('#backup-import-confirm'),
-    backupButton: root.querySelector('#btn-import-backup'),
-    status: root.querySelector('#data-import-status'),
+    input: /** @type {HTMLInputElement} */ (root.querySelector('#data-import-file')),
+    button: /** @type {HTMLButtonElement} */ (root.querySelector('#btn-import-spreadsheet')),
+    preview: /** @type {HTMLElement} */ (root.querySelector('#data-import-preview')),
+    backupPanel: /** @type {HTMLElement} */ (root.querySelector('#data-import-backup')),
+    confirm: /** @type {HTMLInputElement} */ (root.querySelector('#backup-import-confirm')),
+    backupButton: /** @type {HTMLButtonElement} */ (root.querySelector('#btn-import-backup')),
+    status: /** @type {HTMLElement} */ (root.querySelector('#data-import-status')),
   };
 }
 
@@ -65,7 +65,7 @@ describe('import section', () => {
     expect(button.hidden).toBe(true);
     expect(backupPanel.hidden).toBe(true);
     const click = vi.spyOn(input, 'click').mockImplementation(() => {});
-    root.querySelector('#data-import-choose').click();
+    /** @type {HTMLElement} */ (root.querySelector('#data-import-choose')).click();
     expect(click).toHaveBeenCalled();
   });
 
@@ -108,7 +108,7 @@ describe('import section', () => {
     choose(input, [csvFile(['Process ID,Company,Role,Status', 'job-1,Acme,Engineer,Ongoing', 'job-2,,Analyst,Rejected'])]);
     await vi.waitFor(() => expect(button.disabled).toBe(false));
     button.click();
-    expect(root.querySelector('#data-import-choose').disabled).toBe(true);
+    expect(/** @type {HTMLButtonElement} */ (root.querySelector('#data-import-choose')).disabled).toBe(true);
     await vi.waitFor(() => expect(onImported).toHaveBeenCalledWith({ close: false }));
     expect(preview.querySelector('strong').textContent).toBe('2 changes were not saved');
     expect([...preview.querySelectorAll('li')].map((item) => item.textContent)).toEqual(['Board, row 2: Status is invalid', 'Board, row 3: Could not save this change.']);

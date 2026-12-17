@@ -28,6 +28,13 @@ function createList(ids = ['q1', 'q2']) {
   return { list, handles };
 }
 
+/**
+ * @param {number} top
+ * @param {number} [height]
+ * @param {number} [left]
+ * @param {number} [width]
+ * @returns {any} A partial DOMRect fake: only the fields the reordering reads.
+ */
 function rect(top, height = 20, left = 0, width = 100) {
   return { top, bottom: top + height, left, right: left + width, width, height };
 }
@@ -70,9 +77,9 @@ describe('renderQuestionList', () => {
     expect(root.querySelector('.question-checkbox')).toBeNull();
     expect(root.querySelector('.question-text').textContent).toBe('<unsafe>');
     root.querySelector('.question-answer-box').dispatchEvent(new Event('change'));
-    root.querySelector('.question-delete-btn').click();
-    const input = root.querySelector('.add-question-input');
-    const form = root.querySelector('.add-question-form');
+    /** @type {HTMLElement} */ (root.querySelector('.question-delete-btn')).click();
+    const input = /** @type {HTMLInputElement} */ (root.querySelector('.add-question-input'));
+    const form = /** @type {HTMLFormElement} */ (root.querySelector('.add-question-form'));
     input.value = '  ';
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     expect(api.createQuestion).not.toHaveBeenCalled();
@@ -90,10 +97,10 @@ describe('renderQuestionList', () => {
     api.updateQuestion.mockRejectedValue(new Error('update failed'));
     api.deleteQuestion.mockRejectedValue(new Error('delete failed'));
     api.createQuestion.mockRejectedValue(new Error('create failed'));
-    const root = renderQuestionList('s', [{ id: 'q', question: 'Question' }]);
+    const root = renderQuestionList('s', [{ id: 'q', question: 'Question' }], undefined);
     root.querySelector('.question-answer-box').dispatchEvent(new Event('change'));
-    root.querySelector('.question-delete-btn').click();
-    root.querySelector('.add-question-input').value = 'Question two';
+    /** @type {HTMLElement} */ (root.querySelector('.question-delete-btn')).click();
+    /** @type {HTMLInputElement} */ (root.querySelector('.add-question-input')).value = 'Question two';
     root.querySelector('.add-question-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await tick();
     expect(toast).toHaveBeenCalledWith('update failed', 'error');
@@ -102,9 +109,9 @@ describe('renderQuestionList', () => {
   });
 
   it('allows successful question changes without a refresh callback', async () => {
-    const root = renderQuestionList('stage-without-refresh', [{ id: 'q1', question: 'Question' }]);
-    root.querySelector('.question-delete-btn').click();
-    root.querySelector('.add-question-input').value = ' Another question ';
+    const root = renderQuestionList('stage-without-refresh', [{ id: 'q1', question: 'Question' }], undefined);
+    /** @type {HTMLElement} */ (root.querySelector('.question-delete-btn')).click();
+    /** @type {HTMLInputElement} */ (root.querySelector('.add-question-input')).value = ' Another question ';
     root.querySelector('.add-question-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await tick();
     expect(api.deleteQuestion).toHaveBeenCalledWith('q1');
@@ -176,7 +183,7 @@ describe('enableQuestionReordering', () => {
 
   it('moves a question below the last item, restores styles, and calls reorder callback', async () => {
     const { list, handles } = createList();
-    const [first, second] = list.querySelectorAll('.question-item');
+    const [first, second] = /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.question-item'));
     first.getBoundingClientRect = () => rect(0);
     second.getBoundingClientRect = () => rect(30);
     const reordered = vi.fn();
@@ -185,7 +192,7 @@ describe('enableQuestionReordering', () => {
     expect(first.classList.contains('is-dragging')).toBe(true);
     expect(first.style.position).toBe('fixed');
     await finishDrag(70);
-    expect(Array.from(list.querySelectorAll('.question-item')).map((item) => item.dataset.qid)).toEqual(['q2', 'q1']);
+    expect(Array.from(/** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.question-item'))).map((item) => item.dataset.qid)).toEqual(['q2', 'q1']);
     expect(api.reorderQuestions).toHaveBeenCalledWith('stage', ['q2', 'q1']);
     expect(reordered).toHaveBeenCalledWith(['q2', 'q1']);
     expect(first.style.position).toBe('');
@@ -199,7 +206,7 @@ describe('enableQuestionReordering', () => {
     const { list, handles } = createList();
     scroller.appendChild(list);
     document.body.appendChild(scroller);
-    const [first, second] = list.querySelectorAll('.question-item');
+    const [first, second] = /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.question-item'));
     first.getBoundingClientRect = () => rect(0);
     second.getBoundingClientRect = () => rect(30);
     // WebKit can clamp the scroller while the item and its placeholder swap places.
@@ -221,7 +228,7 @@ describe('enableQuestionReordering', () => {
 
   it('reorders questions with native touch events and prevents page scrolling during the drag', async () => {
     const { list, handles } = createList();
-    const [first, second] = list.querySelectorAll('.question-item');
+    const [first, second] = /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.question-item'));
     first.getBoundingClientRect = () => rect(0);
     second.getBoundingClientRect = () => rect(30);
     enableQuestionReordering(list, 'stage', vi.fn());
@@ -237,14 +244,14 @@ describe('enableQuestionReordering', () => {
     window.dispatchEvent(touchEvent('touchend', []));
     await tick();
 
-    expect(Array.from(list.querySelectorAll('.question-item')).map((item) => item.dataset.qid)).toEqual(['q2', 'q1']);
+    expect(Array.from(/** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.question-item'))).map((item) => item.dataset.qid)).toEqual(['q2', 'q1']);
     expect(api.reorderQuestions).toHaveBeenCalledWith('stage', ['q2', 'q1']);
     expect(list.querySelector('.question-drop-placeholder')).toBeNull();
   });
 
   it('handles pointer and touch events for one physical touch without starting duplicate drags', async () => {
     const { list, handles } = createList();
-    const [first, second] = list.querySelectorAll('.question-item');
+    const [first, second] = /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.question-item'));
     first.getBoundingClientRect = () => rect(0);
     second.getBoundingClientRect = () => rect(30);
     enableQuestionReordering(list, 'stage', vi.fn());
@@ -260,53 +267,53 @@ describe('enableQuestionReordering', () => {
     expect(list.querySelectorAll('.question-drop-placeholder')).toHaveLength(1);
 
     await finishDrag(70);
-    expect(Array.from(list.querySelectorAll('.question-item')).map((item) => item.dataset.qid)).toEqual(['q2', 'q1']);
+    expect(Array.from(/** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.question-item'))).map((item) => item.dataset.qid)).toEqual(['q2', 'q1']);
     expect(api.reorderQuestions).toHaveBeenCalledWith('stage', ['q2', 'q1']);
   });
 
   it('supports moving above and between items while retaining unchanged ordering', async () => {
     const { list, handles } = createList(['q1', 'q2', 'q3']);
-    const [first, second, third] = list.querySelectorAll('.question-item');
+    const [first, second, third] = /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.question-item'));
     first.getBoundingClientRect = () => rect(0);
     second.getBoundingClientRect = () => rect(30);
     third.getBoundingClientRect = () => rect(60);
     enableQuestionReordering(list, 'stage', vi.fn());
     startDrag(handles[1], 35);
     await finishDrag(-20);
-    expect(Array.from(list.querySelectorAll('.question-item')).map((item) => item.dataset.qid)).toEqual(['q2', 'q1', 'q3']);
+    expect(Array.from(/** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.question-item'))).map((item) => item.dataset.qid)).toEqual(['q2', 'q1', 'q3']);
     expect(api.reorderQuestions).toHaveBeenCalledWith('stage', ['q2', 'q1', 'q3']);
 
     api.reorderQuestions.mockClear();
     // A separate list lets the next drag begin in its original order.
     const next = createList(['a', 'b', 'c']);
-    const [a, b, c] = next.list.querySelectorAll('.question-item');
+    const [a, b, c] = /** @type {NodeListOf<HTMLElement>} */ (next.list.querySelectorAll('.question-item'));
     a.getBoundingClientRect = () => rect(0);
     b.getBoundingClientRect = () => rect(30);
     c.getBoundingClientRect = () => rect(60);
     enableQuestionReordering(next.list, 'stage', vi.fn());
     startDrag(next.handles[0], 5);
     await finishDrag(55);
-    expect(Array.from(next.list.querySelectorAll('.question-item')).map((item) => item.dataset.qid)).toEqual(['b', 'a', 'c']);
+    expect(Array.from(/** @type {NodeListOf<HTMLElement>} */ (next.list.querySelectorAll('.question-item'))).map((item) => item.dataset.qid)).toEqual(['b', 'a', 'c']);
     expect(api.reorderQuestions).toHaveBeenCalledWith('stage', ['b', 'a', 'c']);
   });
 
   it('places the placeholder after all targets when no midpoint qualifies', async () => {
     const { list, handles } = createList(['q1', 'q2', 'q3']);
-    const [first, middle, last] = list.querySelectorAll('.question-item');
+    const [first, middle, last] = /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.question-item'));
     first.getBoundingClientRect = () => rect(0, 10);
     middle.getBoundingClientRect = () => rect(30, 20);
     last.getBoundingClientRect = () => rect(60, 100);
-    enableQuestionReordering(list, 'stage');
+    enableQuestionReordering(list, 'stage', undefined);
     startDrag(handles[0], 5);
     await finishDrag(110); // The dragged and last target midpoints match, so no insertion target is selected.
-    expect(Array.from(list.querySelectorAll('.question-item')).map((item) => item.dataset.qid)).toEqual(['q2', 'q3', 'q1']);
+    expect(Array.from(/** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.question-item'))).map((item) => item.dataset.qid)).toEqual(['q2', 'q3', 'q1']);
     expect(api.reorderQuestions).toHaveBeenCalledWith('stage', ['q2', 'q3', 'q1']);
   });
 
   it('uses top and bottom auto-scroll zones and cancels animation on pointer release', async () => {
     const runEdgeDrag = async (direction) => {
       const { list, handles } = createList();
-      const [first, second] = list.querySelectorAll('.question-item');
+      const [first, second] = /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.question-item'));
       first.getBoundingClientRect = () => rect(0);
       second.getBoundingClientRect = () => rect(30);
       Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 200 });
@@ -341,7 +348,7 @@ describe('enableQuestionReordering', () => {
 
   it('does not call reorder for unchanged orders and logs reorder failures', async () => {
     const { list, handles } = createList();
-    const [first, second] = list.querySelectorAll('.question-item');
+    const [first, second] = /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.question-item'));
     first.getBoundingClientRect = () => rect(0);
     second.getBoundingClientRect = () => rect(30);
     enableQuestionReordering(list, 'stage', vi.fn());

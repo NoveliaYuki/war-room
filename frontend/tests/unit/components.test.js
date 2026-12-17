@@ -55,7 +55,7 @@ describe('question list', () => {
     expect(root.querySelector('.question-checkbox')).toBeNull();
     expect(root.querySelector('.question-text').textContent).toBe('Question one');
     root.querySelector('.question-answer-box').dispatchEvent(new Event('change'));
-    root.querySelector('.question-delete-btn').click();
+    /** @type {HTMLElement} */ (root.querySelector('.question-delete-btn')).click();
     await flush();
     expect(mocks.api.updateQuestion).toHaveBeenCalledWith('q1', { answer_notes: 'notes' });
     expect(mocks.api.deleteQuestion).toHaveBeenCalledWith('q1');
@@ -64,8 +64,8 @@ describe('question list', () => {
 
   it('creates non-empty questions and ignores whitespace', async () => {
     const root = renderQuestionList('stage-x', [], vi.fn());
-    const input = root.querySelector('.add-question-input');
-    const form = root.querySelector('form');
+    const input = /** @type {HTMLInputElement} */ (root.querySelector('.add-question-input'));
+    const form = /** @type {HTMLFormElement} */ (root.querySelector('form'));
     input.value = '  ';
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     expect(mocks.api.createQuestion).not.toHaveBeenCalled();
@@ -79,10 +79,10 @@ describe('question list', () => {
   it('reorders pointer dragged questions and ignores non-primary pointer presses', async () => {
     const root = renderQuestionList('stage-x', [
       { id: 'a', question: 'A' }, { id: 'b', question: 'B' },
-    ]);
+    ], undefined);
     const [first, second] = root.querySelectorAll('.question-item');
-    first.getBoundingClientRect = () => ({ top: 0, bottom: 20, left: 0, width: 100, height: 20 });
-    second.getBoundingClientRect = () => ({ top: 30, bottom: 50, left: 0, width: 100, height: 20 });
+    first.getBoundingClientRect = () => /** @type {any} */ ({ top: 0, bottom: 20, left: 0, width: 100, height: 20 }); // partial DOMRect fake
+    second.getBoundingClientRect = () => /** @type {any} */ ({ top: 30, bottom: 50, left: 0, width: 100, height: 20 });
     const handle = first.querySelector('.question-drag-handle');
     handle.dispatchEvent(new PointerEvent('pointerdown', { button: 2, clientY: 5 }));
     expect(root.querySelector('.question-drop-placeholder')).toBeNull();
@@ -103,9 +103,9 @@ describe('stage tracker', () => {
     const refreshed = vi.fn();
     const root = renderStageTracker('job-1', [], refreshed);
     expect(root.querySelector('.empty-state')).not.toBeNull();
-    root.querySelector('.btn-new-stage').click();
-    root.querySelector('.stage-title-input').value = 'Design';
-    root.querySelector('.stage-desc-input').value = 'Architecture discussion';
+    /** @type {HTMLElement} */ (root.querySelector('.btn-new-stage')).click();
+    /** @type {HTMLInputElement} */ (root.querySelector('.stage-title-input')).value = 'Design';
+    /** @type {HTMLInputElement} */ (root.querySelector('.stage-desc-input')).value = 'Architecture discussion';
     root.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await flush();
     expect(mocks.api.createStage).toHaveBeenCalledWith({ job_id: 'job-1', stage_type: 'Technical', custom_title: 'Design', description: 'Architecture discussion', status: 'pending' });
@@ -119,11 +119,11 @@ describe('stage tracker', () => {
       { id: 'b', stage_type: 'Offer & Decision', status: 'pending' },
     ], refreshed);
     const cards = root.querySelectorAll('.stage-card');
-    cards[0].querySelector('select').value = 'completed';
+    /** @type {HTMLSelectElement} */ (cards[0].querySelector('select')).value = 'completed';
     cards[0].querySelector('select').dispatchEvent(new Event('change'));
-    cards[0].querySelector('[title="Move Stage Down"]').click();
-    cards[1].querySelector('[title="Move Stage Up"]').click();
-    cards[0].querySelector('[title="Remove Stage"]').click();
+    /** @type {HTMLElement} */ (cards[0].querySelector('[title="Move Stage Down"]')).click();
+    /** @type {HTMLElement} */ (cards[1].querySelector('[title="Move Stage Up"]')).click();
+    /** @type {HTMLElement} */ (cards[0].querySelector('[title="Remove Stage"]')).click();
     await flush();
     expect(mocks.api.updateStage).toHaveBeenCalledWith('a', { status: 'completed' });
     expect(mocks.api.reorderStages).toHaveBeenCalledWith('j', ['b', 'a']);
@@ -139,7 +139,7 @@ describe('stage tracker', () => {
     ], refreshed);
     const cards = root.querySelectorAll('.stage-card');
     expect(cards[0].classList.contains('is-pending')).toBe(true);
-    expect(cards[0].querySelector('.stage-type-badge').classList.contains('HR')).toBe(true);
+    expect(/** @type {HTMLElement} */ (cards[0].querySelector('.stage-type-badge')).classList.contains('HR')).toBe(true);
     expect(cards[0].querySelector('.stage-description')).toBeNull();
     expect(cards[0].querySelector('[title="Move Stage Up"]')).toBeNull();
     expect(cards[0].querySelector('[title="Move Stage Down"]')).not.toBeNull();
@@ -147,27 +147,27 @@ describe('stage tracker', () => {
     expect(cards[1].querySelector('[title="Move Stage Down"]')).toBeNull();
 
     mocks.api.updateStage.mockRejectedValueOnce(new Error('status failed'));
-    cards[0].querySelector('select').value = 'skipped';
+    /** @type {HTMLSelectElement} */ (cards[0].querySelector('select')).value = 'skipped';
     cards[0].querySelector('select').dispatchEvent(new Event('change'));
     mocks.api.reorderStages.mockRejectedValueOnce(new Error('reorder failed'));
-    cards[0].querySelector('[title="Move Stage Down"]').click();
+    /** @type {HTMLElement} */ (cards[0].querySelector('[title="Move Stage Down"]')).click();
     vi.stubGlobal('confirm', vi.fn(() => false));
-    cards[0].querySelector('[title="Remove Stage"]').click();
+    /** @type {HTMLElement} */ (cards[0].querySelector('[title="Remove Stage"]')).click();
     await flush();
     expect(mocks.api.deleteStage).not.toHaveBeenCalled();
 
     vi.stubGlobal('confirm', vi.fn(() => true));
     mocks.api.deleteStage.mockRejectedValueOnce(new Error('delete failed'));
-    cards[0].querySelector('[title="Remove Stage"]').click();
+    /** @type {HTMLElement} */ (cards[0].querySelector('[title="Remove Stage"]')).click();
     await flush();
 
-    root.querySelector('.btn-new-stage').click();
+    /** @type {HTMLElement} */ (root.querySelector('.btn-new-stage')).click();
     const form = root.querySelector('.inline-stage-form');
-    form.querySelector('.stage-title-input').value = '   ';
+    /** @type {HTMLInputElement} */ (form.querySelector('.stage-title-input')).value = '   ';
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     expect(mocks.api.createStage).not.toHaveBeenCalled();
-    form.querySelector('.stage-title-input').value = 'Follow-up';
-    form.querySelector('.stage-desc-input').value = '   ';
+    /** @type {HTMLInputElement} */ (form.querySelector('.stage-title-input')).value = 'Follow-up';
+    /** @type {HTMLInputElement} */ (form.querySelector('.stage-desc-input')).value = '   ';
     mocks.api.createStage.mockRejectedValueOnce(new Error('create failed'));
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await flush();
@@ -178,16 +178,16 @@ describe('stage tracker', () => {
     const root = renderStageTracker('job', [
       { id: 'one', stage_type: 'HR', status: 'pending' },
       { id: 'two', stage_type: 'Technical', status: 'current' },
-    ]);
+    ], undefined);
     const cards = root.querySelectorAll('.stage-card');
-    cards[0].querySelector('select').value = 'completed';
+    /** @type {HTMLSelectElement} */ (cards[0].querySelector('select')).value = 'completed';
     cards[0].querySelector('select').dispatchEvent(new Event('change'));
-    cards[0].querySelector('[title="Move Stage Down"]').click();
+    /** @type {HTMLElement} */ (cards[0].querySelector('[title="Move Stage Down"]')).click();
     vi.stubGlobal('confirm', vi.fn(() => true));
-    cards[0].querySelector('[title="Remove Stage"]').click();
-    root.querySelector('.btn-new-stage').click();
+    /** @type {HTMLElement} */ (cards[0].querySelector('[title="Remove Stage"]')).click();
+    /** @type {HTMLElement} */ (root.querySelector('.btn-new-stage')).click();
     const form = root.querySelector('.inline-stage-form');
-    form.querySelector('.stage-title-input').value = 'Screen';
+    /** @type {HTMLInputElement} */ (form.querySelector('.stage-title-input')).value = 'Screen';
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await flush();
     expect(mocks.api.updateStage).toHaveBeenCalledWith('one', { status: 'completed' });
@@ -195,15 +195,15 @@ describe('stage tracker', () => {
     expect(mocks.api.deleteStage).toHaveBeenCalledWith('one');
     expect(mocks.api.createStage).toHaveBeenCalledWith({ job_id: 'job', stage_type: 'Technical', custom_title: 'Screen', description: '', status: 'pending' });
     const emptyRoot = renderStageTracker('job', [], undefined);
-    emptyRoot.querySelector('.btn-new-stage').click();
-    emptyRoot.querySelector('.btn-cancel-stage').click();
+    /** @type {HTMLElement} */ (emptyRoot.querySelector('.btn-new-stage')).click();
+    /** @type {HTMLElement} */ (emptyRoot.querySelector('.btn-cancel-stage')).click();
   });
 
   it('canceling the stage form invokes refresh', () => {
     const refreshed = vi.fn();
     const root = renderStageTracker('j', [], refreshed);
-    root.querySelector('.btn-new-stage').click();
-    root.querySelector('.btn-cancel-stage').click();
+    /** @type {HTMLElement} */ (root.querySelector('.btn-new-stage')).click();
+    /** @type {HTMLElement} */ (root.querySelector('.btn-cancel-stage')).click();
     expect(refreshed).toHaveBeenCalledOnce();
   });
 });
@@ -290,7 +290,7 @@ describe('schedule view', () => {
     expect(root.querySelector('.today-meeting-card[data-jobid="phone-no-contact"] .meeting-time-badge').textContent).toContain('Time TBD');
     expect(root.querySelector('.meeting-format-pill[onmouseover]')).toBeNull();
     expect(root.querySelector('.meeting-row-card .meeting-format-pill[onmouseover]')).toBeNull();
-    expect(root.querySelector('.meeting-row-card .meeting-format-pill').classList.contains('pill-video')).toBe(true);
+    expect(/** @type {HTMLElement} */ (root.querySelector('.meeting-row-card .meeting-format-pill')).classList.contains('pill-video')).toBe(true);
     expect(root.querySelector('.meeting-row-card').textContent).toContain('Interviewers: Taylor');
     expect(root.querySelector('.meeting-row-card .meeting-format-pill.pill-onsite').textContent).toContain('On-Site');
     const onsiteMeetingRow = [...root.querySelectorAll('.meeting-row-card')].find((row) => row.querySelector('.pill-onsite') && !row.querySelector('a[href^="https://maps.example"]'));
@@ -298,7 +298,7 @@ describe('schedule view', () => {
     expect(onsiteMeetingRow.textContent).toContain('Unknown Company (Undisclosed)');
     const noteRoot = root.querySelector('.meeting-row-card');
     const noteContent = noteRoot.querySelector('.meeting-note-content');
-    const noteToggle = noteRoot.querySelector('.meeting-note-toggle');
+    const noteToggle = /** @type {HTMLButtonElement} */ (noteRoot.querySelector('.meeting-note-toggle'));
     Object.defineProperties(noteContent, {
       scrollHeight: { configurable: true, value: 160 },
       clientHeight: { configurable: true, value: 60 },
@@ -307,10 +307,10 @@ describe('schedule view', () => {
     window.dispatchEvent(new Event('resize'));
     expect(noteToggle.hidden).toBe(false);
     noteToggle.click();
-    expect(noteRoot.querySelector('.meeting-note').classList.contains('is-expanded')).toBe(true);
+    expect(/** @type {HTMLElement} */ (noteRoot.querySelector('.meeting-note')).classList.contains('is-expanded')).toBe(true);
     expect(noteToggle.getAttribute('aria-expanded')).toBe('true');
     noteToggle.click();
-    expect(noteRoot.querySelector('.meeting-note').classList.contains('is-expanded')).toBe(false);
+    expect(/** @type {HTMLElement} */ (noteRoot.querySelector('.meeting-note')).classList.contains('is-expanded')).toBe(false);
     expect(noteToggle.getAttribute('aria-expanded')).toBe('false');
     const scheduleLogo = root.querySelector('.meeting-row-card .company-logo-img');
     const jobCardLogo = document.createElement('div');
@@ -318,33 +318,33 @@ describe('schedule view', () => {
     expect(scheduleLogo.getAttribute('src')).toBe(jobCardLogo.querySelector('.company-logo-img').getAttribute('src'));
     expect(root.querySelector('.stage-type-badge img')).toBeNull();
     expect(root.querySelector('.today-meeting-card img')).toBeNull();
-    root.querySelector('.btn-open-meeting').click();
+    /** @type {HTMLElement} */ (root.querySelector('.btn-open-meeting')).click();
     await flush();
     expect(backdrop.classList.contains('active')).toBe(false);
     expect(mocks.openDetailModal).toHaveBeenCalled();
 
-    const row = root.querySelector('.meeting-row-card');
+    const row = /** @type {HTMLElement} */ (root.querySelector('.meeting-row-card'));
     expect(row.textContent).not.toContain('Open Process');
     row.dataset.stageid = 'stage-2';
     mocks.openDetailModal.mockClear();
-    row.querySelector('.meeting-row-meta').click();
+    /** @type {HTMLElement} */ (row.querySelector('.meeting-row-meta')).click();
     await flush();
     expect(mocks.openDetailModal).toHaveBeenLastCalledWith(modal, backdrop, 'tomorrow', expect.any(Function), { stageId: 'stage-2' });
 
     mocks.openDetailModal.mockClear();
-    row.querySelector('.meeting-open-trigger').click();
+    /** @type {HTMLElement} */ (row.querySelector('.meeting-open-trigger')).click();
     await flush();
     expect(mocks.openDetailModal).toHaveBeenCalledTimes(1);
 
     mocks.openDetailModal.mockClear();
     row.querySelector('a.btn-join-call').addEventListener('click', (event) => event.preventDefault());
-    row.querySelector('a.btn-join-call').click();
-    row.querySelector('.meeting-note-toggle').click();
+    /** @type {HTMLElement} */ (row.querySelector('a.btn-join-call')).click();
+    /** @type {HTMLElement} */ (row.querySelector('.meeting-note-toggle')).click();
     await flush();
     expect(mocks.openDetailModal).not.toHaveBeenCalled();
 
-    const selection = vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'copied note' });
-    row.querySelector('.meeting-row-meta').click();
+    const selection = vi.spyOn(window, 'getSelection').mockReturnValue(/** @type {any} */ ({ toString: () => 'copied note' })); // partial Selection fake
+    /** @type {HTMLElement} */ (row.querySelector('.meeting-row-meta')).click();
     await flush();
     expect(mocks.openDetailModal).not.toHaveBeenCalled();
     selection.mockRestore();
@@ -358,18 +358,18 @@ describe('card grid', () => {
     document.body.append(launch);
     renderCardGrid(root, []);
     expect(root.querySelector('.empty-state')).not.toBeNull();
-    root.querySelector('.btn-create-first-process').click();
+    /** @type {HTMLElement} */ (root.querySelector('.btn-create-first-process')).click();
     renderCardGrid(root, [{ id: 'j1', company_name: 'Acme', position_title: 'Engineer', status: 'ongoing', salary_type: 'unknown', is_referral: 0, recruiter_type: 'none', total_stages_count: 0 }]);
-    const card = root.querySelector('.process-card');
+    const card = /** @type {HTMLElement} */ (root.querySelector('.process-card'));
     expect(card).not.toBeNull();
-    card.getBoundingClientRect = () => ({ left: 5, top: 6, width: 100, height: 80 });
+    card.getBoundingClientRect = () => /** @type {any} */ ({ left: 5, top: 6, width: 100, height: 80 });
     card.dispatchEvent(new MouseEvent('mousemove', { clientX: 15, clientY: 26 }));
     expect(card.style.getPropertyValue('--mouse-x')).toBe('10px');
     card.querySelector('.editable-card-company').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     let edit = card.querySelector('input'); edit.value = 'New Co'; edit.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     card.querySelector('.editable-card-referral').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
-    card.querySelector('.btn-card-delete').click();
-    root.querySelector('.quick-add-card').click();
+    /** @type {HTMLElement} */ (card.querySelector('.btn-card-delete')).click();
+    /** @type {HTMLElement} */ (root.querySelector('.quick-add-card')).click();
     card.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await flush();
     expect(mocks.api.updateJob).toHaveBeenCalled();
