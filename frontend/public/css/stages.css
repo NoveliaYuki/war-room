@@ -180,12 +180,6 @@
   margin-bottom: 8px;
 }
 
-.question-count {
-  font-size: 11px;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-}
-
 .questions-list {
   display: flex;
   flex-direction: column;
