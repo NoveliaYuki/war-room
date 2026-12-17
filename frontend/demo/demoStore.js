@@ -149,22 +149,27 @@ function migrateDemoTechnologyCatalog() {
 
 function migrateDemoTimestamps(records, seededJobs) {
   const now = Math.floor(Date.now() / 1000);
-  records.forEach((job) => {
-    const seed = seededJobs.get(job.id);
-    for (const field of ["created_at", "updated_at", "status_changed_at", "last_activity_at"]) {
-      if (Number(job[field]) > 1e12) job[field] = Math.floor(Number(job[field]) / 1000);
-    }
-    if (!Number(job.last_activity_at)) {
-      job.last_activity_at = seed?.automatic_rejection_reason ? seed.last_activity_at : now;
-    }
-    if (seed?.automatic_rejection_reason) job.automatic_rejection_reason = seed.automatic_rejection_reason;
-    if (!Number(job.status_changed_at)) {
-      job.status_changed_at = seed?.status_changed_at || Number(job.created_at) || now;
-    }
-    if (job.status === "waiting" && !job.is_referral && !job.application_sent_date && seed?.application_sent_date) {
-      job.application_sent_date = seed.application_sent_date;
-    }
-  });
+  records.forEach((job) => migrateDemoJobTimestamps(job, seededJobs.get(job.id), now));
+}
+
+function migrateDemoJobTimestamps(job, seed, now) {
+  for (const field of ["created_at", "updated_at", "status_changed_at", "last_activity_at"]) {
+    if (Number(job[field]) > 1e12) job[field] = Math.floor(Number(job[field]) / 1000);
+  }
+  if (!Number(job.last_activity_at)) {
+    job.last_activity_at = seed?.automatic_rejection_reason ? seed.last_activity_at : now;
+  }
+  if (seed?.automatic_rejection_reason) job.automatic_rejection_reason = seed.automatic_rejection_reason;
+  if (!Number(job.status_changed_at)) {
+    job.status_changed_at = seed?.status_changed_at || Number(job.created_at) || now;
+  }
+  restoreSeedApplicationDate(job, seed);
+}
+
+function restoreSeedApplicationDate(job, seed) {
+  if (job.status === "waiting" && !job.is_referral && !job.application_sent_date && seed?.application_sent_date) {
+    job.application_sent_date = seed.application_sent_date;
+  }
 }
 
 let jobs = loadJobs();
@@ -311,33 +316,36 @@ function assignUnassignedJobsToPeriod(period) {
   save();
 }
 
+const CALENDAR_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function isCalendarDate(value) {
+  return (
+    CALENDAR_DATE_PATTERN.test(value) &&
+    Number.isFinite(Date.parse(`${value}T00:00:00Z`)) &&
+    new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value
+  );
+}
+
+function hasValidPeriodFields(name, startDate, endDate) {
+  if (!name || name.length > 100 || !isCalendarDate(startDate)) return false;
+  return !endDate || (isCalendarDate(endDate) && startDate <= endDate);
+}
+
+function overlapsSearchPeriod(startDate, endDate, excludeID) {
+  return searchPeriods.some(
+    (period) =>
+      period.id !== excludeID &&
+      period.start_date <= (endDate || "9999-12-31") &&
+      (period.end_date || "9999-12-31") >= startDate,
+  );
+}
+
 function validateSearchPeriod(payload, excludeID = "") {
   const name = String(payload.name || "").trim();
   const startDate = String(payload.start_date || "");
   const endDate = String(payload.end_date || "");
-  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-  const isCalendarDate = (value) =>
-    datePattern.test(value) &&
-    Number.isFinite(Date.parse(`${value}T00:00:00Z`)) &&
-    new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
-  if (
-    !name ||
-    name.length > 100 ||
-    !isCalendarDate(startDate) ||
-    (endDate && !isCalendarDate(endDate)) ||
-    (endDate && startDate > endDate)
-  )
-    throw new Error(t("errors.searchPeriodInvalid"));
-  if (
-    searchPeriods.some(
-      (period) =>
-        period.id !== excludeID &&
-        period.start_date <= (endDate || "9999-12-31") &&
-        (period.end_date || "9999-12-31") >= startDate,
-    )
-  ) {
-    throw new Error(t("errors.searchPeriodOverlap"));
-  }
+  if (!hasValidPeriodFields(name, startDate, endDate)) throw new Error(t("errors.searchPeriodInvalid"));
+  if (overlapsSearchPeriod(startDate, endDate, excludeID)) throw new Error(t("errors.searchPeriodOverlap"));
   return { name, start_date: startDate, end_date: endDate };
 }
 
@@ -416,23 +424,25 @@ function technologyKey(value) {
     .replace(/\s+/g, " ");
 }
 
+function hasValidTechnologyFields(name, aliases) {
+  return Boolean(name) && name.length <= 80 && aliases.length <= 20 && aliases.every((alias) => alias.length <= 80);
+}
+
+function technologyTermExists(terms, excludeID) {
+  return technologies.some((item) => {
+    if (item.id === excludeID) return false;
+    const existing = [item.name, ...(item.aliases || [])].map(technologyKey);
+    return terms.some((term) => existing.includes(term));
+  });
+}
+
 function validateDemoTechnology(name, aliases, excludeID = "") {
   const cleanName = String(name || "").trim();
   const cleanAliases = [...new Set((aliases || []).map((alias) => String(alias || "").trim()).filter(Boolean))];
-  if (
-    !cleanName ||
-    cleanName.length > 80 ||
-    cleanAliases.length > 20 ||
-    cleanAliases.some((alias) => alias.length > 80)
-  )
-    throw new Error(t("errors.technologyInvalid"));
+  if (!hasValidTechnologyFields(cleanName, cleanAliases)) throw new Error(t("errors.technologyInvalid"));
   const terms = [cleanName, ...cleanAliases].map(technologyKey);
   if (new Set(terms).size !== terms.length) throw new Error(t("errors.technologyTermsDuplicate"));
-  for (const item of technologies) {
-    if (item.id === excludeID) continue;
-    const existing = [item.name, ...(item.aliases || [])].map(technologyKey);
-    if (terms.some((term) => existing.includes(term))) throw new Error(t("errors.technologyExists"));
-  }
+  if (technologyTermExists(terms, excludeID)) throw new Error(t("errors.technologyExists"));
   return { name: cleanName, aliases: cleanAliases };
 }
 
@@ -534,16 +544,7 @@ function makeStage(jobId, payload, orderIndex) {
   };
 }
 
-function makeJob(payload) {
-  const now = Date.now();
-  const nowSeconds = Math.floor(now / 1000);
-  const id = `demo-job-${createDemoID()}`;
-  const localToday = new Date();
-  const today = [
-    localToday.getFullYear(),
-    String(localToday.getMonth() + 1).padStart(2, "0"),
-    String(localToday.getDate()).padStart(2, "0"),
-  ].join("-");
+function resolveNewJobPeriod(payload, today) {
   const currentPeriod = searchPeriods.find(
     (period) => period.start_date <= today && (!period.end_date || period.end_date >= today),
   );
@@ -551,22 +552,37 @@ function makeJob(payload) {
   const requestedPeriod = suppliedPeriod || currentPeriod?.id || "";
   if (requestedPeriod && !searchPeriods.some((period) => period.id === requestedPeriod))
     throw new Error(t("errors.searchPeriodNotFound"));
-  const job = {
-    id,
-    company_name: payload.company_name || "Unknown",
-    position_title: payload.position_title,
-    status: "waiting",
+  return requestedPeriod;
+}
+
+function demoJobSalary(payload) {
+  return {
     salary_type: payload.salary_type || "unknown",
     salary_min: payload.salary_min ?? null,
     salary_max: payload.salary_max ?? null,
     salary_currency: payload.salary_currency || "EUR",
+  };
+}
+
+function demoJobRecruiter(payload) {
+  return {
     recruiter_type: payload.recruiter_type || "none",
     recruiter_name: payload.recruiter_name || null,
     recruiter_agency: payload.recruiter_agency || null,
     recruiter_contact: null,
+  };
+}
+
+function demoJobLinks(payload) {
+  return {
     job_post_url: payload.job_post_url || null,
     application_url: payload.application_url || null,
     avatar_seed: payload.company_name || "Unknown",
+  };
+}
+
+function demoJobNotes(payload) {
+  return {
     keyword_note: payload.keyword_note || "",
     description: payload.description || "",
     company_overview: payload.company_overview || "",
@@ -575,9 +591,32 @@ function makeJob(payload) {
     reasons_to_change: payload.reasons_to_change || "",
     experience_notes: payload.experience_notes || "",
     expected_salary: payload.expected_salary || "",
+  };
+}
+
+function demoJobTerms(payload) {
+  return {
     work_arrangement: payload.work_arrangement || "unknown",
     employment_type: payload.employment_type || "unknown",
-    search_period_id: requestedPeriod || null,
+  };
+}
+
+function makeJob(payload) {
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const id = `demo-job-${createDemoID()}`;
+  const today = formatLocalDate(new Date());
+  const periodId = resolveNewJobPeriod(payload, today);
+  const job = {
+    id,
+    company_name: payload.company_name || "Unknown",
+    position_title: payload.position_title,
+    status: "waiting",
+    ...demoJobSalary(payload),
+    ...demoJobRecruiter(payload),
+    ...demoJobLinks(payload),
+    ...demoJobNotes(payload),
+    ...demoJobTerms(payload),
+    search_period_id: periodId || null,
     application_sent_date: payload.is_referral ? null : today,
     is_referral: Boolean(payload.is_referral),
     order_index: jobs.length,
@@ -598,6 +637,32 @@ function makeJob(payload) {
   }
   refreshDerived(job);
   return job;
+}
+
+function moveJobToSearchPeriod(job, fields) {
+  if (!Object.hasOwn(fields, "search_period_id")) return;
+  const periodID = String(fields.search_period_id || "");
+  if (periodID && !searchPeriods.some((period) => period.id === periodID))
+    throw new Error(t("errors.searchPeriodNotFound"));
+  job.search_period_id = periodID || null;
+  delete fields.search_period_id;
+}
+
+function replaceJobTechnologies(job, fields, nowSeconds) {
+  if (!Object.hasOwn(fields, "technology_ids")) return;
+  const ids = fields.technology_ids;
+  if (
+    !Array.isArray(ids) ||
+    new Set(ids).size !== ids.length ||
+    ids.some((technologyID) => !technologies.some((item) => item.id === technologyID))
+  )
+    throw new Error(t("errors.technologyNotInCatalog"));
+  job.technologies = ids.map((technologyID) => {
+    const item = technologies.find((technology) => technology.id === technologyID);
+    return { id: item.id, name: item.name };
+  });
+  recordDemoHistory(job, "changed tech stack", nowSeconds);
+  delete fields.technology_ids;
 }
 
 function meetsSearch(job, term) {
@@ -831,28 +896,8 @@ export const demoApi = {
     const statusChanged = Object.hasOwn(payload, "status") && payload.status !== job.status;
     const nowSeconds = Math.floor(Date.now() / 1000);
     const fields = withDemoCompanyName(canonicalDemoJobPayload(job.id, payload, getLanguage()));
-    if (Object.hasOwn(fields, "search_period_id")) {
-      const periodID = String(fields.search_period_id || "");
-      if (periodID && !searchPeriods.some((period) => period.id === periodID))
-        throw new Error(t("errors.searchPeriodNotFound"));
-      job.search_period_id = periodID || null;
-      delete fields.search_period_id;
-    }
-    if (Object.hasOwn(fields, "technology_ids")) {
-      const ids = fields.technology_ids;
-      if (
-        !Array.isArray(ids) ||
-        new Set(ids).size !== ids.length ||
-        ids.some((technologyID) => !technologies.some((item) => item.id === technologyID))
-      )
-        throw new Error(t("errors.technologyNotInCatalog"));
-      job.technologies = ids.map((technologyID) => {
-        const item = technologies.find((technology) => technology.id === technologyID);
-        return { id: item.id, name: item.name };
-      });
-      recordDemoHistory(job, "changed tech stack", nowSeconds);
-      delete fields.technology_ids;
-    }
+    moveJobToSearchPeriod(job, fields);
+    replaceJobTechnologies(job, fields, nowSeconds);
     DEMO_HISTORY_ACTIONS.forEach((action, field) => {
       if (Object.hasOwn(fields, field) && fields[field] !== job[field]) recordDemoHistory(job, action, nowSeconds);
     });

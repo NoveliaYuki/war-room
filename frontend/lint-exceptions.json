@@ -384,20 +384,10 @@
       "e2e/tests/testdata/language_check.js:exposed": 17,
       "e2e/tests/testdata/language_check.js:textOverflow": 18,
       "e2e/tests/testdata/language_check.js:truncation": 14,
-      "e2e/tests/testdata/language_data.js:anonymous function": 18,
-      "frontend/demo/data/jobs.js:buildDemoJob": 23,
-      "frontend/demo/data/jobs.js:makeStage": 22,
-      "frontend/demo/demoStore.js:anonymous function": 13,
-      "frontend/demo/demoStore.js:makeJob": 30,
-      "frontend/demo/demoStore.js:updateJob": 13,
-      "frontend/demo/demoStore.js:validateDemoTechnology": 12,
-      "frontend/demo/demoStore.js:validateSearchPeriod": 12
+      "e2e/tests/testdata/language_data.js:anonymous function": 18
     },
     "length": {
       "e2e/tests/testdata/language_check.js:anonymous function": 145,
-      "frontend/demo/data/jobs.js:buildDemoJob": 71,
-      "frontend/demo/data/jobs.js:makeStage": 61,
-      "frontend/demo/demoStore.js:makeJob": 65,
       "frontend/public/js/app.js:openNewProcessModal": 245,
       "frontend/public/js/app.js:openSearchPeriodsModal": 169,
       "frontend/public/js/components/cardGrid.js:enableHoldToDrag": 291,
