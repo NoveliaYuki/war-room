@@ -11,7 +11,7 @@ import (
 )
 
 // Scheduler limits: at most this many backups upload at once, and each check
-// claims at most dueBatchSize schedules (the rest are picked up next tick).
+// claims at most dueBackupBatchSize schedules (the rest are picked up next tick).
 const (
 	maxConcurrentScheduledBackups = 2
 	dueBackupBatchSize            = 50

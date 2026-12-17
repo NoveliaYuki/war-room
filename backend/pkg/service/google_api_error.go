@@ -25,7 +25,7 @@ type GoogleAPIError struct {
 	Message   string
 }
 
-// Error implements error.
+// Error describes the failed Google API operation with its status, reason, and message.
 func (e *GoogleAPIError) Error() string {
 	detail := fmt.Sprintf("%d", e.Status)
 	if e.Reason != "" {

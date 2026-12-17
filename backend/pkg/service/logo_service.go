@@ -123,7 +123,6 @@ func (s *LogoService) GetLogo(companyName, explicitDomain string) ([]byte, strin
 		return nil, "", errors.New("could not deduce company domain")
 	}
 
-	// Check the local cache before making a remote request.
 	// The lock covers only the cache read so a slow remote fetch never blocks other lookups.
 	s.mu.Lock()
 	data, mimeType, err := s.readCachedLogo(domain)

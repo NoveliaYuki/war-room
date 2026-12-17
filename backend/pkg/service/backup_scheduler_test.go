@@ -90,7 +90,7 @@ func TestSchedulerRunsDueBackupsOnceAndRecordsResults(t *testing.T) {
 	scheduler := NewBackupScheduler(repo, backups.BackupNow, clock.Now)
 
 	requireStarted(t, scheduler, 0, "nothing is due at 08:00 Madrid")
-	clock.Set(time.Date(2026, 11, 16, 8, 0, 30, 0, time.UTC)) // Monday 09:00:30 in Madrid
+	clock.Set(time.Date(2026, 11, 16, 8, 0, 30, 0, time.UTC)) // Monday 09:00:30 in Madrid.
 	requireStarted(t, scheduler, 2, "the two due backups")
 	requireStarted(t, scheduler, 0, "a run must not repeat within the same minute")
 	calls := fmt.Sprint(backups.count("ok-user"), backups.count("expired-user"), backups.count("off-user"), backups.count("later-user"))
@@ -119,7 +119,7 @@ func TestSchedulerCatchesUpOnceAfterDowntime(t *testing.T) {
 	schedules := NewBackupScheduleService(repo, clock.Now)
 	saveTestSchedule(t, schedules, "user-1", BackupScheduleInput{Frequency: "daily", Time: "09:00", TimeZone: "UTC"})
 
-	clock.Set(time.Date(2026, 11, 13, 10, 0, 0, 0, time.UTC)) // three missed runs
+	clock.Set(time.Date(2026, 11, 13, 10, 0, 0, 0, time.UTC)) // Three missed runs.
 	backups := newFakeBackups()
 	restarted := NewBackupScheduler(repo, backups.BackupNow, clock.Now)
 	if started := restarted.RunDue(context.Background()); started != 1 {
@@ -204,7 +204,7 @@ func TestSchedulerLoopRunsOnTicksAndStopsCleanly(t *testing.T) {
 
 	clock.Set(time.Date(2026, 11, 13, 9, 0, 0, 0, time.UTC))
 	ticks <- clock.Now()
-	ticks <- clock.Now() // the loop has finished the first check once this send returns
+	ticks <- clock.Now() // The loop has finished the first check once this send returns.
 	if !scheduler.Stop(5 * time.Second) {
 		t.Fatal("scheduler did not stop")
 	}

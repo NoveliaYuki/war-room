@@ -36,15 +36,6 @@ linters:
     # Findings that predate funlen, godot and package-comments. Each entry names one function or file; remove an entry
     # when its finding is fixed. `npm run lint:backend` fails when an entry no longer matches a finding.
     rules:
-      - path: pkg/database/db\.go
-        linters: [funlen]
-        text: migrateJobWaitingStatus
-      - path: pkg/database/db\.go
-        linters: [funlen]
-        text: prepareRestoreStatements
-      - path: pkg/repository/repository_internal_test\.go
-        linters: [funlen]
-        text: TestJobActivityTriggersCoverSavedCardAndRelatedChanges
       - path: tests/integration/api_test\.go
         linters: [funlen]
         text: TestAPI_JSONMutationEndpointsRejectTrailingValues
@@ -54,9 +45,6 @@ linters:
       - path: tests/server_text_parse_test\.go
         linters: [funlen]
         text: TestParseTranslationKeys
-      - path: pkg/database/backup_schedule_migration_test\.go
-        linters: [revive]
-        text: package-comments
         # baseline-end
 
 formatters:

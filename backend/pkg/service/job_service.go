@@ -886,7 +886,7 @@ func (s *JobService) ReorderJobs(userID string, jobIDs []string) error {
 	return nil
 }
 
-// Stage methods
+// Stage methods.
 
 // CreateStage validates and persists a stage for a job owned by userID.
 func (s *JobService) CreateStage(userID string, input models.CreateStageInput) (*models.Stage, error) {
@@ -1138,7 +1138,7 @@ func validateMeetingType(meetingType string) error {
 	}
 }
 
-// Question methods
+// Question methods.
 
 // CreateQuestion validates and persists a question for a stage owned by userID.
 func (s *JobService) CreateQuestion(userID string, input models.CreateQuestionInput) (*models.Question, error) {
@@ -1207,7 +1207,7 @@ func (s *JobService) ReorderQuestions(userID, stageID string, questionIDs []stri
 	return nil
 }
 
-// Attachments
+// Attachments.
 
 // StoreAttachment persists an uploaded file and its metadata for userID.
 func (s *JobService) StoreAttachment(userID, jobID string, stageID *string, filename string, r io.Reader, size int64, mimeType string) (*models.Attachment, error) {
@@ -1219,7 +1219,7 @@ func (s *JobService) StoreAttachment(userID, jobID string, stageID *string, file
 	ext := safeAttachmentExtension(filename)
 	storedFilename := fmt.Sprintf("%s-%d%s", attID, time.Now().Unix(), ext)
 
-	// Guard against path traversal
+	// Guard against path traversal.
 	cleanStored := filepath.Base(storedFilename)
 	absPath := filepath.Join(s.cfg.AttachmentsDir, cleanStored)
 
@@ -1231,11 +1231,11 @@ func (s *JobService) StoreAttachment(userID, jobID string, stageID *string, file
 	written, err := io.Copy(out, r)
 	closeErr := out.Close()
 	if err != nil {
-		_ = os.Remove(absPath) // best-effort deletion
+		_ = os.Remove(absPath)
 		return nil, fmt.Errorf("failed to write attachment data: %w", err)
 	}
 	if closeErr != nil {
-		_ = os.Remove(absPath) // best-effort deletion
+		_ = os.Remove(absPath)
 		return nil, fmt.Errorf("failed to close attachment file: %w", closeErr)
 	}
 
@@ -1250,7 +1250,7 @@ func (s *JobService) StoreAttachment(userID, jobID string, stageID *string, file
 	}
 
 	if err := s.repo.InsertAttachment(att); err != nil {
-		_ = os.Remove(absPath) // best-effort deletion
+		_ = os.Remove(absPath)
 		return nil, err
 	}
 
@@ -1315,7 +1315,7 @@ func removeStoredAttachment(directory, storedFilename string) {
 	if filename != storedFilename || filename == "." || filename == string(filepath.Separator) {
 		return
 	}
-	_ = os.Remove(filepath.Join(directory, filename)) // best-effort cleanup after the database mutation.
+	_ = os.Remove(filepath.Join(directory, filename))
 }
 
 // GetAttachmentByID returns the attachment identified by id if owned by
