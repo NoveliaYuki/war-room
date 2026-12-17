@@ -1,6 +1,10 @@
-/** Sample demo wording in each interface language. English matches the text saved by earlier demo seeds. */
+/** @fileoverview Sample demo wording in each interface language. English matches the text saved by earlier demo seeds. */
 
-/** Uses Catalan "d'" before a vowel or h, and "de " otherwise. */
+/**
+ * Uses Catalan "d'" before a vowel or h, and "de " otherwise.
+ * @param {string} word - The word that follows.
+ * @returns {string} The preposition joined to the word.
+ */
 const ofCa = (word) => (/^[aeiouàèéíïòóúüh]/i.test(word) ? `d'${word}` : `de ${word}`);
 
 const euro = (locale) => (value) =>
@@ -459,7 +463,11 @@ const ca = {
 /** Sample wording keyed by interface language. */
 export const demoText = { en, es, ca };
 
-/** Returns the sample wording for a language, falling back to English. */
+/**
+ * Returns the sample wording for a language, falling back to English.
+ * @param {string} language - Interface language code.
+ * @returns {Record<string, any>} The wording.
+ */
 export function textFor(language) {
   return demoText[language] || en;
 }

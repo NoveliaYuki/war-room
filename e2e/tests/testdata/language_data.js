@@ -1,5 +1,9 @@
-// Runs inside the page for TestEveryLanguageRendersOnlyItsOwnText.
-// Returns the supported languages, their dictionaries, and the record text no language translates.
+/**
+ * @fileoverview Runs inside the page for TestEveryLanguageRendersOnlyItsOwnText. The file is one bare async arrow
+ * function that the Go test embeds and passes to Playwright. It returns the supported languages, their dictionaries,
+ * and the record text no language translates.
+ */
+
 async ({ signedIn, defaultStageTexts }) => {
   const { LANGUAGES } = await import("/public/js/i18n.js");
   const { api } = await import("/public/js/api.js");

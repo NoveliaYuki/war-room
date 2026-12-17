@@ -1,4 +1,5 @@
-/** Browser-only sample records for the interactive demo. */
+/** @fileoverview Browser-only sample records for the interactive demo: jobs, their stages, and the June 2021 history. */
+
 import { formatLocalDate, getDemoMeetingDayOffset } from "./meetingDates.js";
 import { technologyRecord } from "./technologies.js";
 import { textFor } from "./text.js";
@@ -300,14 +301,24 @@ function makeStage(role, jobId, stageType, index, now, text) {
   };
 }
 
-/** Returns a role with its title and highlights in the language of `text`. */
+/**
+ * Returns a role with its title and highlights in the language of `text`.
+ * @param {Record<string, any>} role - The English sample role.
+ * @param {number} index - Position of the role in the list.
+ * @param {Record<string, any>} text - Sample wording in the interface language.
+ * @returns {Record<string, any>} The role with its wording translated.
+ */
 function localizeRole(role, index, text) {
   const local = text.roles?.[index];
   if (!local) return { ...role, focus: role.keywords.split(" • ")[0].toLowerCase() };
   return { ...role, title: local.title, keywords: local.keywords, focus: local.focus };
 }
 
-/** Whether a title marks a senior level; it reads the English title so every language agrees. */
+/**
+ * Tells whether a title marks a senior level; it reads the English title so every language agrees.
+ * @param {string} title - English job title.
+ * @returns {boolean} True for senior, principal, staff, and manager titles.
+ */
 function isSeniorTitle(title) {
   return (
     title.startsWith("Senior") ||

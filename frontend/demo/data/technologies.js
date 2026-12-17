@@ -1,3 +1,5 @@
+/** @fileoverview The technology catalog shared by the sample jobs and the demo's technology library. */
+
 const names = [
   "React",
   "TypeScript",

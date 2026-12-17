@@ -7,7 +7,6 @@
       "frontend/public/js/components/scheduleView.js": 1
     },
     "jsdoc/require-description": {
-      "frontend/demo/demoStore.js": 4,
       "frontend/public/js/utils/boardWorkbook.js": 1,
       "frontend/tests/unit/backupSchedule.test.js": 2,
       "frontend/tests/unit/buildDemo.test.js": 2,
@@ -24,17 +23,6 @@
       "frontend/tests/unit/signInView.test.js": 1
     },
     "jsdoc/require-file-overview": {
-      "e2e/tests/testdata/language_check.js": 1,
-      "e2e/tests/testdata/language_data.js": 1,
-      "frontend/demo/data/jobs.js": 1,
-      "frontend/demo/data/localize.js": 1,
-      "frontend/demo/data/meetingDates.js": 1,
-      "frontend/demo/data/technologies.js": 1,
-      "frontend/demo/data/text.js": 1,
-      "frontend/demo/demoStore.js": 1,
-      "frontend/demo/fileStore.js": 1,
-      "frontend/demo/inactiveWaiting.js": 1,
-      "frontend/demo/logoStore.js": 1,
       "frontend/public/js/avatar.js": 1,
       "frontend/public/js/components/cardGrid.js": 1,
       "frontend/public/js/components/cvLibrary.js": 1,
@@ -159,13 +147,6 @@
       "scripts/version-utils.test.mjs": 1
     },
     "jsdoc/require-param": {
-      "frontend/demo/data/jobs.js": 4,
-      "frontend/demo/data/localize.js": 26,
-      "frontend/demo/data/meetingDates.js": 7,
-      "frontend/demo/data/text.js": 2,
-      "frontend/demo/demoStore.js": 12,
-      "frontend/demo/fileStore.js": 5,
-      "frontend/demo/logoStore.js": 4,
       "frontend/public/js/api.js": 47,
       "frontend/public/js/app.js": 46,
       "frontend/public/js/avatar.js": 4,
@@ -231,7 +212,6 @@
       "scripts/version-utils.mjs": 5
     },
     "jsdoc/require-param-description": {
-      "frontend/demo/demoStore.js": 2,
       "frontend/public/js/inlineEdit.js": 1,
       "frontend/tests/unit/backupSchedule.test.js": 3,
       "frontend/tests/unit/cardGrid.test.js": 2,
@@ -240,13 +220,6 @@
       "scripts/test-backend-unit.test.mjs": 1
     },
     "jsdoc/require-returns": {
-      "frontend/demo/data/jobs.js": 2,
-      "frontend/demo/data/localize.js": 11,
-      "frontend/demo/data/meetingDates.js": 2,
-      "frontend/demo/data/text.js": 2,
-      "frontend/demo/demoStore.js": 8,
-      "frontend/demo/fileStore.js": 4,
-      "frontend/demo/logoStore.js": 2,
       "frontend/public/js/api.js": 46,
       "frontend/public/js/app.js": 18,
       "frontend/public/js/auth/signInView.js": 1,

@@ -1,3 +1,8 @@
+/**
+ * @fileoverview The demo's in-browser replacement for the backend API. It keeps jobs, stages, questions, technologies,
+ * CV versions, and search periods in local storage, and exports `demoApi` with the same methods the real client has.
+ */
+
 import { buildHistoricalDemoJobs, initialJobs } from "./data/jobs.js";
 import { getDemoLogoUrl } from "./logoStore.js";
 import { saveFile, readFile, deleteFile } from "./fileStore.js";
@@ -39,7 +44,11 @@ const DEMO_HISTORY_ACTIONS = new Map([
   ["company_overview", "changed company and role overview"],
 ]);
 
-/** Saves an empty company name as the "Unknown" placeholder, as the API does. */
+/**
+ * Saves an empty company name as the "Unknown" placeholder, as the API does.
+ * @param {Record<string, any>} fields - The job fields being saved; changed in place.
+ * @returns {Record<string, any>} The same fields.
+ */
 function withDemoCompanyName(fields) {
   if (Object.hasOwn(fields, "company_name"))
     fields.company_name = String(fields.company_name ?? "").trim() || "Unknown";
@@ -456,7 +465,11 @@ function jobWithCurrentTechnologies(job) {
   };
 }
 
-/** Finds catalog technologies named in demo posting text. */
+/**
+ * Finds catalog technologies named in demo posting text.
+ * @param {string} text - The posting text to search.
+ * @returns {Array<{ id: string, name: string, aliases: string[], recommended: boolean }>} The technologies it names.
+ */
 function suggestDemoTechnologies(text) {
   const haystack = ` ${String(text).toLowerCase()} `;
   return listDemoTechnologies()
@@ -466,7 +479,11 @@ function suggestDemoTechnologies(text) {
     .map((item) => ({ id: item.id, name: item.name, aliases: item.aliases || [], recommended: true }));
 }
 
-/** Imitates link import without a backend, using a synthetic posting. */
+/**
+ * Imitates link import without a backend, using a synthetic posting.
+ * @param {{ url?: string, description?: string }} source - The link to import, or posting text to scan for technologies.
+ * @returns {Record<string, any>} The suggested technologies, with a draft job when a link was given.
+ */
 function previewDemoImport({ url, description }) {
   if (!url) return { technologies: suggestDemoTechnologies(description) };
   if (/linkedin\.com/i.test(url))
@@ -506,7 +523,12 @@ function listDemoTechnologies() {
   );
 }
 
-/** Returns a copy of a saved job, with current catalog names and sample text in the interface language unless another is given. */
+/**
+ * Returns a copy of a saved job, with current catalog names and sample text in the interface language unless another is given.
+ * @param {Record<string, any>} job - The saved job.
+ * @param {string} [language] - Language code of the sample text; defaults to the interface language.
+ * @returns {Record<string, any>} The copy to show.
+ */
 function presentJob(job, language = getLanguage()) {
   return localizeDemoJob(clone(jobWithCurrentTechnologies(job)), language);
 }
@@ -715,8 +737,13 @@ export const demoApi = {
   async importBackup() {
     throw new Error(t("errors.demoBackupUnavailable"));
   },
-  // A spreadsheet import passes the file's language so unedited sample text matches what was exported.
-  /** @param {string} [status] @param {string} [search] @param {{language?: string}} [options] */
+  /**
+   * Lists jobs for the board. A spreadsheet import passes the file's language so unedited sample text matches what was exported.
+   * @param {string} [status] - Status to keep, or "all".
+   * @param {string} [search] - Text that must appear in the company, title, highlights, or description.
+   * @param {{language?: string}} [options] - Language of the sample text.
+   * @returns {Promise<Array<Record<string, any>>>} The matching jobs in board order.
+   */
   async getJobs(status = "all", search = "", { language } = {}) {
     return jobs
       .filter((job) => status === "all" || job.status === status)
@@ -724,7 +751,11 @@ export const demoApi = {
       .filter((job) => meetsSearch(job, search))
       .sort((a, b) => a.order_index - b.order_index);
   },
-  /** @param {{language?: string}} [options] */
+  /**
+   * Lists search periods with their job counts, newest first.
+   * @param {{language?: string}} [options] - Language of the sample period names.
+   * @returns {Promise<Array<Record<string, any>>>} The periods.
+   */
   async getSearchPeriods({ language } = {}) {
     return searchPeriods
       .map((period) => ({
@@ -773,7 +804,12 @@ export const demoApi = {
       rejected: jobs.filter((job) => job.status === "rejected").length,
     };
   },
-  /** @param {string} id @param {{language?: string}} [options] */
+  /**
+   * Returns one job with download links for its attachments.
+   * @param {string} id - Identifier of the job.
+   * @param {{language?: string}} [options] - Language of the sample text.
+   * @returns {Promise<Record<string, any>>} The job.
+   */
   async getJob(id, { language } = {}) {
     const job = presentJob(getJob(id), language);
     for (const attachment of job.attachments || []) {
@@ -785,7 +821,11 @@ export const demoApi = {
   async getCvVersions() {
     return clone(readDemoCvVersions());
   },
-  /** @param {Blob & {name?: string}} file */
+  /**
+   * Stores a CV file as a new version, reusing the stored file when its contents were uploaded before.
+   * @param {Blob & {name?: string}} file - The CV file.
+   * @returns {Promise<Record<string, any>>} The new CV version.
+   */
   async uploadCvVersion(file) {
     if (!(file instanceof Blob) || !file.size) throw new Error(t("errors.cvFileEmpty"));
     const versions = readDemoCvVersions();

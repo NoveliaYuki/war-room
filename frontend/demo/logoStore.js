@@ -1,3 +1,5 @@
+/** @fileoverview Finds the logo shown for a company in the demo, from the bundled assets or an imported backup. */
+
 const DEMO_COMPANY_LOGOS = new Map([
   ["google", "google-g.png"],
   ["openai", "openai.svg"],
@@ -27,7 +29,11 @@ const DEMO_COMPANY_LOGOS = new Map([
 export const DEMO_LOGOS_STORAGE_KEY = "war-room-demo-company-logos-v1";
 let cachedDemoLogos;
 
-/** Returns the bundled logo filename for a demo company. */
+/**
+ * Returns the bundled logo filename for a demo company.
+ * @param {string} companyName - Name of the company, in any letter case.
+ * @returns {string} The filename, or an empty string when none is bundled.
+ */
 export function getDemoLogoAsset(companyName) {
   return (
     DEMO_COMPANY_LOGOS.get(
@@ -38,12 +44,20 @@ export function getDemoLogoAsset(companyName) {
   );
 }
 
-/** Replaces the in-memory logo map after a backup import. */
+/**
+ * Replaces the in-memory logo map after a backup import.
+ * @param {Record<string, string>} logos - Logo URLs keyed by job ID.
+ */
 export function cacheDemoLogos(logos) {
   cachedDemoLogos = logos;
 }
 
-/** Returns the browser-backed logo URL for a process. */
+/**
+ * Returns the browser-backed logo URL for a process.
+ * @param {string} companyName - Name of the company.
+ * @param {string} jobId - Identifier of the process.
+ * @returns {string} The imported logo, the bundled logo, or an empty string when there is none.
+ */
 export function getDemoLogoUrl(companyName, jobId) {
   if (!cachedDemoLogos) {
     try {

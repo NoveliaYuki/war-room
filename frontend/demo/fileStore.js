@@ -1,3 +1,5 @@
+/** @fileoverview Browser-backed storage for the demo's attachment files, kept in IndexedDB. */
+
 import { t } from "../public/js/i18n.js";
 
 const DB_NAME = "war-room-demo-files-v1";
@@ -34,22 +36,39 @@ function transact(mode, operation) {
   );
 }
 
-/** Saves one attachment blob under its record ID. */
+/**
+ * Saves one attachment blob under its record ID.
+ * @param {string} id - Record ID of the attachment.
+ * @param {Blob} blob - The file contents.
+ * @returns {Promise<unknown>} Resolves when the file is stored.
+ */
 export function saveFile(id, blob) {
   return transact("readwrite", (store) => store.put(blob, id));
 }
 
-/** Reads one stored attachment blob. */
+/**
+ * Reads one stored attachment blob.
+ * @param {string} id - Record ID of the attachment.
+ * @returns {Promise<Blob | undefined>} The file, or undefined when none is stored.
+ */
 export function readFile(id) {
   return transact("readonly", (store) => store.get(id));
 }
 
-/** Deletes one attachment blob. */
+/**
+ * Deletes one attachment blob.
+ * @param {string} id - Record ID of the attachment.
+ * @returns {Promise<unknown>} Resolves when the file is gone.
+ */
 export function deleteFile(id) {
   return transact("readwrite", (store) => store.delete(id));
 }
 
-/** Replaces all stored attachments after a validated import. */
+/**
+ * Replaces all stored attachments after a validated import.
+ * @param {Iterable<[string, Blob]>} files - Record ID and contents of every attachment to keep.
+ * @returns {Promise<unknown>} Resolves when the new files are stored.
+ */
 export function replaceFiles(files) {
   return transact("readwrite", (store) => {
     store.clear();

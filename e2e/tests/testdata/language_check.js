@@ -1,5 +1,9 @@
-// Runs inside the page for TestEveryLanguageRendersOnlyItsOwnText.
-// "text" lists every visible string; "layout" lists text that overflows, is clipped, or overlaps another control.
+/**
+ * @fileoverview Runs inside the page for TestEveryLanguageRendersOnlyItsOwnText. The file is one bare arrow function
+ * that the Go test embeds and passes to Playwright, so it has no imports or exports. With "text" it lists every
+ * visible string; with "layout" it lists text that overflows, is clipped, or overlaps another control.
+ */
+
 (task) => {
   const unpainted = (style) => Number(style.opacity) < 0.01 || style.clipPath !== "none" || (style.clip && style.clip !== "auto");
   // Content of a closed <details> keeps a layout box in some engines but is not shown.
