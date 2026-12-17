@@ -47,7 +47,7 @@
         if (value && (visible(el) || name === "aria-label")) out.add(`${name}\t${value}`);
       }
     }
-    for (const el of document.querySelectorAll("input:not([type=hidden], [type=checkbox], [type=radio], [type=file]), textarea")) {
+    for (const el of /** @type {NodeListOf<HTMLInputElement | HTMLTextAreaElement>} */ (document.querySelectorAll("input:not([type=hidden], [type=checkbox], [type=radio], [type=file]), textarea"))) {
       if (visible(el) && el.value.trim()) out.add(`value\t${el.value.trim().replace(/\s+/g, " ")}`);
     }
     for (const el of document.querySelectorAll("select")) {
@@ -115,11 +115,11 @@
   }
 
   function truncation(add) {
-    for (const el of document.querySelectorAll("body *")) {
+    for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("body *"))) {
       if (visible(el) && getComputedStyle(el).textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1) add("text cut off with an ellipsis", el, el.innerText);
     }
     const canvas = document.createElement("canvas").getContext("2d");
-    for (const el of document.querySelectorAll("input, select")) {
+    for (const el of /** @type {NodeListOf<HTMLInputElement & HTMLSelectElement>} */ (document.querySelectorAll("input, select"))) {
       if (!visible(el) || ["checkbox", "radio", "hidden", "file", "color", "range"].includes(el.type)) continue;
       const style = getComputedStyle(el);
       const text = el.tagName === "SELECT" ? el.selectedOptions[0]?.textContent || "" : (!el.value && el.placeholder) || "";
@@ -133,7 +133,7 @@
       for (let node = el; node && node !== document.body; node = node.parentElement) if (/absolute|fixed|sticky/.test(getComputedStyle(node).position)) return node;
       return document.body;
     };
-    const controls = [...document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role^=menuitem], [class*=pill], [class*=badge]")]
+    const controls = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role^=menuitem], [class*=pill], [class*=badge]"))]
       .filter((el) => visible(el) && !el.matches(".search-focus"))
       .map((el) => ({ el, rect: el.getBoundingClientRect(), layer: layerOf(el) }))
       .filter(({ rect }) => rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth);
