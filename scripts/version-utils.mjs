@@ -11,9 +11,13 @@ export function parseVersion(value, source) {
   return match.slice(1).map(Number);
 }
 
-/** Read the release version from VERSION. */
-export function getReleaseVersion() {
-  return readFileSync(resolve(root, 'VERSION'), 'utf8').trim();
+/**
+ * Read the release version from VERSION.
+ * @param {string} [repoRoot] - Repository root that holds the VERSION file.
+ * @returns {string} The trimmed version text.
+ */
+export function getReleaseVersion(repoRoot = root) {
+  return readFileSync(resolve(repoRoot, 'VERSION'), 'utf8').trim();
 }
 
 /** Verify that target version is exactly the requested semantic bump from base. */
