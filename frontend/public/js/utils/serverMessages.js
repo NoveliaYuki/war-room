@@ -40,6 +40,9 @@ const MESSAGE_KEYS = new Map(
     "meeting_date must be a valid YYYY-MM-DD date": "server.invalidDate",
     "request contains an invalid field value": "server.invalidField",
     "file is required": "server.fileRequired",
+    "file name must be 255 bytes or fewer and contain no control characters": "server.fileNameInvalid",
+    "CV must be a PDF file": "server.cvType",
+    "program and script files cannot be attached": "server.attachmentType",
     "Failed to parse multipart form or file too large": "server.uploadUnreadable",
     "Failed to save attachment": "server.attachmentSaveFailed",
     "Choose an image to upload": "server.photoRequired",
@@ -110,7 +113,6 @@ const MESSAGE_KEYS = new Map(
   }),
 );
 
-// Invalid-field errors arrive as "request contains an invalid field value: <detail>".
 const INVALID_FIELD_PREFIX = "request contains an invalid field value: ";
 const INVALID_FIELD_KEYS = new Map(
   Object.entries({
@@ -125,15 +127,27 @@ const INVALID_FIELD_KEYS = new Map(
     "duplicate technology alias": "server.technologyAliasesUnique",
     "technology name or alias already exists": "server.technologyExists",
     "invalid or duplicate technology ID": "server.invalidField",
+    "text is too long": "server.textTooLong",
+    "text contains characters that are not allowed": "server.textBadChars",
+    "link must start with http:// or https://": "server.linkInvalid",
+    "company domain must be a plain hostname": "server.domainInvalid",
+    "identifier is not valid": "server.idInvalid",
+    "too many items": "server.tooManyItems",
+    "number is out of range": "server.numberRange",
   }),
 );
 
 const IMPORT_STATUS_PATTERN = /^That site answered with status (\d{3})\.$/;
 
-/** Returns the translation key for an invalid-field message, or "" for any other message. */
+/**
+ * Returns the translation key for an invalid-field message, or "" for any other message.
+ * @param {string} message - The `error` text of a response body.
+ * @returns {string} The key of the translated text, or "" when the message is not an invalid-field error.
+ */
 function invalidFieldKey(message) {
   if (!message.startsWith(INVALID_FIELD_PREFIX)) return "";
-  const detail = message.slice(INVALID_FIELD_PREFIX.length);
+  // The server names the field and its limit in parentheses after the detail; the detail alone is translated.
+  const detail = message.slice(INVALID_FIELD_PREFIX.length).replace(/ \([^)]*\)$/, "");
   if (/ must use YYYY-MM-DD$/.test(detail)) return "server.invalidDate";
   return INVALID_FIELD_KEYS.get(detail) || "server.invalidField";
 }

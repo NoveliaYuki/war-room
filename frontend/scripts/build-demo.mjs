@@ -1,3 +1,5 @@
+/** @fileoverview Builds the static demo bundle: the shared frontend, the browser-only adapter, and the root headers. */
+
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { runIfEntryPoint } from "./entryPoint.js";

@@ -1,3 +1,5 @@
+/** @fileoverview Tests for the EPSS policy that picks the vulnerabilities to fail. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EPSS_THRESHOLD, evaluateVulnerabilities, resolveCVE } from "./epss-policy.mjs";

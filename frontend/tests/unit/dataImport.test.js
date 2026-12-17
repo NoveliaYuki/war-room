@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the data import section: choosing a spreadsheet or backup, previewing the changes, and saving them.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { api, toast, confirmAction } = vi.hoisted(() => ({

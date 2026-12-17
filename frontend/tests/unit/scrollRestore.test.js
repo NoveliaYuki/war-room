@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit test for saving the board scroll position unless a modal is open.
+ */
+
 import { describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -55,7 +59,7 @@ describe("scroll position restore", () => {
     mocks.api.getSearchPeriods.mockResolvedValue([]);
     mocks.api.getCvVersions.mockResolvedValue([]);
     mocks.renderScheduleView.mockResolvedValue(undefined);
-    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() }))); // Partial MediaQueryList.
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
     await import("../../public/js/app.js");
     expect(document.body.dataset.appReady).toBe("true");
 

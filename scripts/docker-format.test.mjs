@@ -1,3 +1,5 @@
+/** @fileoverview Tests for the Docker-based Go formatter, which runs against a fake docker. */
+
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
@@ -7,7 +9,11 @@ import { createToolSandbox } from "./testing/fake-tools.mjs";
 
 const script = join(import.meta.dirname, "docker-format.mjs");
 
-/** Runs the formatter with fake docker results, one per invocation. */
+/**
+ * Runs the formatter with fake docker results, one per invocation.
+ * @param {object[]} results - The fake process results in call order.
+ * @returns {{ repoRoot: string, calls: any[], errors: string[], code: number }} The calls, the errors, and the exit code.
+ */
 function run(results) {
   const repoRoot = "/repo";
   const calls = [];

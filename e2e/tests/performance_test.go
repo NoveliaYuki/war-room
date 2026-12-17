@@ -26,7 +26,6 @@ func TestHealthAndFrontendHandleConcurrentRequests(t *testing.T) {
 				waitGroup.Add(1)
 				go func() {
 					defer waitGroup.Done()
-					// Each endpoint derives from the configured E2E base URL and fixed paths.
 					request, err := http.NewRequest(http.MethodGet, endpoint, nil) // #nosec G107 -- endpoints use the configured E2E host and fixed paths
 					if err != nil {
 						errors <- err

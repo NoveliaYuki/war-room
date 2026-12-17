@@ -7,16 +7,31 @@ linters:
   default: standard
   enable:
     - cyclop
+    - funlen
+    - godot
     - gosec
     - revive
 
   settings:
+    # The limit of 10 is stricter than the 15 that the project standard allows.
     cyclop:
       max-complexity: 10
       package-average: 6
+    # About 60 lines per function; statements are not limited, and comment lines do not count.
+    funlen:
+      lines: 60
+      statements: -1
+      ignore-comments: true
+    # Declaration comments must be complete sentences that end with a period.
+    godot:
+      scope: declarations
     revive:
       rules:
         - name: exported
+        - name: package-comments
+
+  exclusions:
+    generated: lax
 
 formatters:
   enable:

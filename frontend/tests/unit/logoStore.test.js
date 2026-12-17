@@ -1,8 +1,15 @@
+/**
+ * @fileoverview Unit tests for the demo company logos: bundled assets and logos saved in the browser.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const STORAGE_KEY = "war-room-demo-company-logos-v1";
 
-/** Loads a fresh copy of the logo store so its in-memory cache starts empty. */
+/**
+ * Loads a fresh copy of the logo store so its in-memory cache starts empty.
+ * @returns {Promise<typeof import("../../demo/logoStore.js")>} The store module.
+ */
 async function loadLogoStore() {
   return /** @type {Promise<typeof import("../../demo/logoStore.js")>} */ (import("../../demo/logoStore.js"));
 }

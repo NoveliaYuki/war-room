@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for fitting a company logo: trimming the margin around a tile and keeping other logos whole.
+ */
+
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { applyLogoFit, measureLogoFit, resetLogoFits } from "../../public/js/utils/logoFit.js";
 
@@ -6,7 +10,15 @@ const BLUE = [37, 99, 235, 255];
 const WHITE = [255, 255, 255, 255];
 const CLEAR = [0, 0, 0, 0];
 
-/** Paints a box of one color over a background. */
+/**
+ * Paints a box of one color over a background.
+ * @param {number[]} box - Left, top, right and bottom pixel of the box, inclusive.
+ * @param {number[]} color - RGBA values inside the box.
+ * @param {number[]} [background] - RGBA values outside the box.
+ * @param {number} [width] - Image width in pixels.
+ * @param {number} [height] - Image height in pixels.
+ * @returns {Uint8ClampedArray} RGBA pixel data.
+ */
 function grid(box, color, background = CLEAR, width = SIZE, height = SIZE) {
   const [left, top, right, bottom] = box;
   const data = new Uint8ClampedArray(width * height * 4);
@@ -19,7 +31,12 @@ function grid(box, color, background = CLEAR, width = SIZE, height = SIZE) {
   return data;
 }
 
-/** Paints a diamond, a shape no rectangle check can mistake for a tile. */
+/**
+ * Paints a diamond, a shape no rectangle check can mistake for a tile.
+ * @param {number[]} color - RGBA values of the diamond.
+ * @param {number[]} [background] - RGBA values around it.
+ * @returns {Uint8ClampedArray} RGBA pixel data.
+ */
 function diamond(color, background = CLEAR) {
   const data = new Uint8ClampedArray(SIZE * SIZE * 4);
   for (let y = 0; y < SIZE; y += 1) {
@@ -32,8 +49,8 @@ function diamond(color, background = CLEAR) {
 
 function stubCanvas(context, toDataURL = () => "data:image/png;base64,trimmed") {
   const real = document.createElement.bind(document);
-  vi.spyOn(document, "createElement").mockImplementation(
-    (name) => (name === "canvas" ? /** @type {any} */ ({ getContext: () => context, toDataURL }) : real(name)), // Partial canvas: only the two methods the code calls.
+  vi.spyOn(document, "createElement").mockImplementation((name) =>
+    name === "canvas" ? /** @type {any} */ ({ getContext: () => context, toDataURL }) : real(name),
   );
 }
 

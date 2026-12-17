@@ -1,4 +1,5 @@
-/** Browser-only sample records for the interactive demo. */
+/** @fileoverview Browser-only sample records for the interactive demo: jobs, their stages, and the June 2021 history. */
+
 import { formatLocalDate, getDemoMeetingDayOffset } from "./meetingDates.js";
 import { technologyRecord } from "./technologies.js";
 import { textFor } from "./text.js";
@@ -181,76 +182,143 @@ const meetingSlots = [
   ["13:30", "14:15"],
 ];
 
+/**
+ * Tells whether a stage is the current one or already finished, which decides its status and meeting date.
+ * @param {Record<string, any>} role - The sample role the stage belongs to.
+ * @param {number} index - Position of the stage within the role.
+ * @returns {{ current: boolean, completed: boolean }} The two flags.
+ */
+function stageProgress(role, index) {
+  return {
+    current: role.status === "ongoing" && index === role.currentStageIndex,
+    completed: role.status !== "ongoing" || index < role.currentStageIndex,
+  };
+}
+
+/**
+ * Builds the meeting fields of a stage; a stage that is still ahead of an ongoing role has no meeting yet.
+ * @param {Record<string, any>} role - The sample role the stage belongs to.
+ * @param {{ jobId: string, id: string, index: number, now: number }} stage - Identity of the stage and the build time.
+ * @param {{ current: boolean, completed: boolean }} progress - Whether the stage is current or finished.
+ * @returns {Record<string, any>} The scheduling fields, all null when no meeting is held.
+ */
+function stageMeeting(role, { jobId, id, index, now }, { current, completed }) {
+  if (role.status === "ongoing" && !completed && !current) {
+    return { scheduled_at: null, meeting_date: null, meeting_time: null, meeting_url: null };
+  }
+  const past = completed || role.status !== "ongoing";
+  const dayOffset = jobId === "demo-1" && current ? 0 : getDemoMeetingDayOffset(id, now, past ? "past" : "future");
+  const meetingDate = new Date(now);
+  meetingDate.setDate(meetingDate.getDate() + dayOffset);
+  const timeSlot = meetingSlots[(Number(jobId.split("-")[1]) * 2 + index) % meetingSlots.length];
+  return {
+    scheduled_at: new Date(`${formatLocalDate(meetingDate)}T${timeSlot[0]}:00`).getTime(),
+    meeting_date: formatLocalDate(meetingDate),
+    meeting_time: `${timeSlot[0]}–${timeSlot[1]}`,
+    meeting_url: `https://meet.example.com/${jobId}-stage-${index + 1}`,
+  };
+}
+
+/**
+ * Builds the recruiter fields of a stage; Stripe works through an external agency, every other company in-house.
+ * @param {Record<string, any>} role - The sample role the stage belongs to.
+ * @param {number} jobNumber - Number in the job's identifier.
+ * @param {number} index - Position of the stage within the role.
+ * @param {Record<string, any>} text - Sample wording in the interface language.
+ * @returns {Record<string, any>} The recruiter fields.
+ */
+function stageRecruiter(role, jobNumber, index, text) {
+  const isExternalRecruiter = role.company === "Stripe";
+  return {
+    recruiter_name: demoRecruiters[(jobNumber + index) % demoRecruiters.length],
+    recruiter_type: isExternalRecruiter ? "external" : "internal",
+    recruiter_agency: isExternalRecruiter
+      ? text.agencies[jobNumber % text.agencies.length]
+      : text.talentTeam(role.company),
+    recruiter_contact: demoContacts[(jobNumber + index) % demoContacts.length],
+  };
+}
+
+/**
+ * Builds the questions of a stage; finished stages carry answers, the others carry preparation notes.
+ * @param {Record<string, any>} text - Sample wording in the interface language.
+ * @param {{ jobId: string, id: string, stageType: string, index: number, now: number }} stage - Identity of the stage.
+ * @param {boolean} completed - Whether the stage is finished.
+ * @returns {Array<Record<string, any>>} The questions in order.
+ */
+function stageQuestions(text, { jobId, id, stageType, index, now }, completed) {
+  return (text.questions[stageType] || text.questions.Technical)
+    .slice(0, 3 + ((index + jobId.length) % 3))
+    .map((question, qIndex) => ({
+      id: `${id}-question-${qIndex + 1}`,
+      stage_id: id,
+      order_index: qIndex,
+      question,
+      answer_notes: completed
+        ? text.completedAnswer(text.answers[qIndex % 3])
+        : text.prepAnswer(text.prepTopics[qIndex % 3]),
+      is_asked: completed,
+      created_at: now,
+    }));
+}
+
+/**
+ * Builds one interview stage of a sample job.
+ * @param {Record<string, any>} role - The sample role the stage belongs to.
+ * @param {string} jobId - Identifier of the job.
+ * @param {string} stageType - Kind of stage, such as "HR" or "Technical".
+ * @param {number} index - Position of the stage within the role.
+ * @param {number} now - Build time in milliseconds.
+ * @param {Record<string, any>} text - Sample wording in the interface language.
+ * @returns {Record<string, any>} The stage record.
+ */
 function makeStage(role, jobId, stageType, index, now, text) {
   const id = `${jobId}-stage-${index + 1}`;
-  const current = role.status === "ongoing" && index === role.currentStageIndex;
-  const completed = role.status !== "ongoing" || index < role.currentStageIndex;
+  const progress = stageProgress(role, index);
   const jobNumber = Number(jobId.split("-")[1]);
-  const meetingScheduled = role.status !== "ongoing" || completed || current;
-  const meetingDate = new Date(now);
-  const dayOffset =
-    jobId === "demo-1" && current
-      ? 0
-      : completed || role.status !== "ongoing"
-        ? getDemoMeetingDayOffset(id, now, "past")
-        : getDemoMeetingDayOffset(id, now, "future");
-  if (meetingScheduled) meetingDate.setDate(meetingDate.getDate() + dayOffset);
   const interviewerName = demoInterviewers[(jobNumber + index) % demoInterviewers.length];
-  const recruiterName = demoRecruiters[(jobNumber + index) % demoRecruiters.length];
-  const timeSlot = meetingSlots[(jobNumber * 2 + index) % meetingSlots.length];
-  const isExternalRecruiter = role.company === "Stripe";
-  const stageNotes = text.stageNotes[stageType];
   const round = role.stages.slice(0, index + 1).filter((name) => name === stageType).length;
+  const hasSeveralTechnicalRounds = role.stages.filter((name) => name === "Technical").length > 1;
   return {
     id,
     job_id: jobId,
     order_index: index,
     stage_type: stageType,
     custom_title:
-      stageType === "Technical" && role.stages.filter((name) => name === "Technical").length > 1
+      stageType === "Technical" && hasSeveralTechnicalRounds
         ? text.roundTitle(stageType, round)
         : text.stageTitles[stageType],
     description: text.stageDescription(stageType, role.title, role.company),
-    status: current ? "current" : completed ? "completed" : "pending",
-    scheduled_at: meetingScheduled ? new Date(`${formatLocalDate(meetingDate)}T${timeSlot[0]}:00`).getTime() : null,
-    meeting_date: meetingScheduled ? formatLocalDate(meetingDate) : null,
-    meeting_time: meetingScheduled ? `${timeSlot[0]}–${timeSlot[1]}` : null,
-    meeting_url: meetingScheduled ? `https://meet.example.com/${jobId}-stage-${index + 1}` : null,
+    status: progress.current ? "current" : progress.completed ? "completed" : "pending",
+    ...stageMeeting(role, { jobId, id, index, now }, progress),
     meeting_type: "video",
-    notes: completed ? text.completedNote(stageNotes) : text.prepNote(interviewerName),
-    recruiter_name: recruiterName,
-    recruiter_type: isExternalRecruiter ? "external" : "internal",
-    recruiter_agency: isExternalRecruiter
-      ? text.agencies[jobNumber % text.agencies.length]
-      : text.talentTeam(role.company),
-    recruiter_contact: demoContacts[(jobNumber + index) % demoContacts.length],
+    notes: progress.completed ? text.completedNote(text.stageNotes[stageType]) : text.prepNote(interviewerName),
+    ...stageRecruiter(role, jobNumber, index, text),
     interviewers: [
       { name: interviewerName, role: text.interviewerRoles[stageType], notes: text.interviewerNote(stageType) },
     ],
-    questions: (text.questions[stageType] || text.questions.Technical)
-      .slice(0, 3 + ((index + jobId.length) % 3))
-      .map((question, qIndex) => ({
-        id: `${id}-question-${qIndex + 1}`,
-        stage_id: id,
-        order_index: qIndex,
-        question,
-        answer_notes: completed
-          ? text.completedAnswer(text.answers[qIndex % 3])
-          : text.prepAnswer(text.prepTopics[qIndex % 3]),
-        is_asked: completed,
-        created_at: now,
-      })),
+    questions: stageQuestions(text, { jobId, id, stageType, index, now }, progress.completed),
   };
 }
 
-/** Returns a role with its title and highlights in the language of `text`. */
+/**
+ * Returns a role with its title and highlights in the language of `text`.
+ * @param {Record<string, any>} role - The English sample role.
+ * @param {number} index - Position of the role in the list.
+ * @param {Record<string, any>} text - Sample wording in the interface language.
+ * @returns {Record<string, any>} The role with its wording translated.
+ */
 function localizeRole(role, index, text) {
   const local = text.roles?.[index];
   if (!local) return { ...role, focus: role.keywords.split(" • ")[0].toLowerCase() };
   return { ...role, title: local.title, keywords: local.keywords, focus: local.focus };
 }
 
-/** Whether a title marks a senior level; it reads the English title so every language agrees. */
+/**
+ * Tells whether a title marks a senior level; it reads the English title so every language agrees.
+ * @param {string} title - English job title.
+ * @returns {boolean} True for senior, principal, staff, and manager titles.
+ */
 function isSeniorTitle(title) {
   return (
     title.startsWith("Senior") ||
@@ -277,12 +345,104 @@ export function buildDemoJobs(language = "en") {
   return jobs;
 }
 
-function buildDemoJob(role, englishRole, index, text) {
-  const recruiterName = demoRecruiters[(index + 1) % demoRecruiters.length];
+/**
+ * Reads the salary range of a sample role, which is either `[min, max]` or an object with an optional minimum and maximum.
+ * @param {Record<string, any>} role - The sample role.
+ * @returns {[number | null, number | null]} Minimum and maximum, null when open.
+ */
+function salaryBounds(role) {
+  if (Array.isArray(role.salary)) return [role.salary[0], role.salary[1]];
+  return [role.salary.min ?? null, role.salary.max ?? null];
+}
+
+/**
+ * Words the expected salary of a sample role.
+ * @param {Record<string, any>} role - The sample role.
+ * @param {Record<string, any>} text - Sample wording in the interface language.
+ * @returns {string} A range, a ceiling or a floor, depending on the role's salary type.
+ */
+function expectedSalaryText(role, text) {
+  if (role.salary.type === "no_min") return text.salaryUpTo(role.salary.max);
+  if (role.salary.type === "no_max") return text.salaryFrom(role.salary.min);
+  return text.salaryRange(role.salary[0], role.salary[1]);
+}
+
+/**
+ * Builds the history of a sample job: its creation and, when later, its last status change.
+ * @param {string} status - Current status of the job.
+ * @param {number} createdAt - Creation time in seconds.
+ * @param {number} statusChangedAt - Time of the last status change in seconds.
+ * @returns {Array<{ occurred_at: number, action: string }>} The history entries.
+ */
+function demoJobHistory(status, createdAt, statusChangedAt) {
+  const history = [{ occurred_at: createdAt, action: "created" }];
+  if (statusChangedAt > createdAt) history.push({ occurred_at: statusChangedAt, action: `moved to ${status}` });
+  return history;
+}
+
+/**
+ * Fills the fields that summarize the current stage of a job from its stages.
+ * @param {Record<string, any>} job - The sample job, changed in place.
+ */
+function summarizeStages(job) {
+  const currentIndex = job.stages.findIndex((stage) => stage.status === "current");
+  const current = job.stages[currentIndex];
+  job.current_stage_title = current ? current.custom_title || current.stage_type : undefined;
+  job.current_stage_title_is_type = Boolean(current && !current.custom_title);
+  job.current_stage_index = current ? currentIndex + 1 : undefined;
+  job.total_stages_count = job.stages.length;
+}
+
+/**
+ * Builds the recruiter fields of a sample job.
+ * @param {Record<string, any>} role - The sample role.
+ * @param {number} index - Position of the role in the list.
+ * @param {Record<string, any>} text - Sample wording in the interface language.
+ * @returns {Record<string, any>} The recruiter fields.
+ */
+function jobRecruiter(role, index, text) {
   const isExternalRecruiter = role.company === "Stripe";
-  const salaryMin = Array.isArray(role.salary) ? role.salary[0] : (role.salary.min ?? null);
-  const salaryMax = Array.isArray(role.salary) ? role.salary[1] : (role.salary.max ?? null);
-  const createdAt = Math.floor((now - (role.createdDaysAgo ?? index * 2) * 86400000) / 1000);
+  return {
+    recruiter_type: isExternalRecruiter ? "external" : "internal",
+    recruiter_name: demoRecruiters[(index + 1) % demoRecruiters.length],
+    recruiter_agency: isExternalRecruiter ? text.agencies[index % text.agencies.length] : text.talentTeam(role.company),
+    recruiter_contact: demoContacts[index % demoContacts.length],
+  };
+}
+
+/**
+ * Builds the preparation notes of a sample job.
+ * @param {Record<string, any>} role - The sample role in the interface language.
+ * @param {Record<string, any>} englishRole - The same role in English, which decides its seniority.
+ * @param {number} index - Position of the role in the list.
+ * @param {Record<string, any>} text - Sample wording in the interface language.
+ * @returns {Record<string, any>} The note fields.
+ */
+function jobNotes(role, englishRole, index, text) {
+  return {
+    description: text.description(role),
+    company_overview: text.companyOverview(role.company),
+    company_domain: role.domain,
+    interview_notes: `${text.interviewPrep[index % text.interviewPrep.length]} ${text.interviewFollowUps[index % 3]}`,
+    reasons_to_change: text.reasonsToChange(role.focus),
+    experience_notes: text.experienceNotes(role.focus, role.title, isSeniorTitle(englishRole.title)),
+    expected_salary: expectedSalaryText(role, text),
+  };
+}
+
+/**
+ * Builds one sample job with its stages.
+ * @param {Record<string, any>} role - The sample role in the interface language.
+ * @param {Record<string, any>} englishRole - The same role in English.
+ * @param {number} index - Position of the role in the list.
+ * @param {Record<string, any>} text - Sample wording in the interface language.
+ * @returns {Record<string, any>} The job record.
+ */
+function buildDemoJob(role, englishRole, index, text) {
+  const secondsAgo = (days) => Math.floor((now - days * 86400000) / 1000);
+  const [salaryMin, salaryMax] = salaryBounds(role);
+  const createdAt = secondsAgo(role.createdDaysAgo ?? index * 2);
+  const statusChangedAt = secondsAgo(role.statusChangedDaysAgo ?? index);
   const job = {
     id: `demo-${index + 1}`,
     company_name: role.company,
@@ -292,26 +452,12 @@ function buildDemoJob(role, englishRole, index, text) {
     salary_min: salaryMin,
     salary_max: salaryMax,
     salary_currency: "EUR",
-    recruiter_type: isExternalRecruiter ? "external" : "internal",
-    recruiter_name: recruiterName,
-    recruiter_agency: isExternalRecruiter ? text.agencies[index % text.agencies.length] : text.talentTeam(role.company),
-    recruiter_contact: demoContacts[index % demoContacts.length],
+    ...jobRecruiter(role, index, text),
     job_post_url: null,
     application_url: `https://careers.${role.domain}`,
     avatar_seed: role.company,
     keyword_note: role.keywords,
-    description: text.description(role),
-    company_overview: text.companyOverview(role.company),
-    company_domain: role.domain,
-    interview_notes: `${text.interviewPrep[index % text.interviewPrep.length]} ${text.interviewFollowUps[index % 3]}`,
-    reasons_to_change: text.reasonsToChange(role.focus),
-    experience_notes: text.experienceNotes(role.focus, role.title, isSeniorTitle(englishRole.title)),
-    expected_salary:
-      role.salary.type === "no_min"
-        ? text.salaryUpTo(role.salary.max)
-        : role.salary.type === "no_max"
-          ? text.salaryFrom(role.salary.min)
-          : text.salaryRange(role.salary[0], role.salary[1]),
+    ...jobNotes(role, englishRole, index, text),
     work_arrangement: role.arrangement,
     employment_type: "permanent",
     is_referral: Boolean(role.referral),
@@ -319,20 +465,10 @@ function buildDemoJob(role, englishRole, index, text) {
     application_sent_date:
       role.status === "waiting" && !role.referral ? formatLocalDate(new Date(createdAt * 1000)) : undefined,
     created_at: createdAt,
-    status_changed_at: Math.floor((now - (role.statusChangedDaysAgo ?? index) * 86400000) / 1000),
-    history: [
-      { occurred_at: createdAt, action: "created" },
-      ...(Math.floor((now - (role.statusChangedDaysAgo ?? index) * 86400000) / 1000) > createdAt
-        ? [
-            {
-              occurred_at: Math.floor((now - (role.statusChangedDaysAgo ?? index) * 86400000) / 1000),
-              action: `moved to ${role.status}`,
-            },
-          ]
-        : []),
-    ],
+    status_changed_at: statusChangedAt,
+    history: demoJobHistory(role.status, createdAt, statusChangedAt),
     updated_at: Math.floor(now / 1000),
-    last_activity_at: Math.floor((now - (role.lastActivityDaysAgo ?? 0) * 86400000) / 1000),
+    last_activity_at: secondsAgo(role.lastActivityDaysAgo ?? 0),
     automatic_rejection_reason: role.automaticRejectionReason || "",
     attachments: [],
     interviewers: [],
@@ -340,12 +476,7 @@ function buildDemoJob(role, englishRole, index, text) {
     technologies: role.technologies.map(technologyRecord),
   };
   job.stages = role.stages.map((stageType, stageIndex) => makeStage(role, job.id, stageType, stageIndex, now, text));
-  const currentIndex = job.stages.findIndex((stage) => stage.status === "current");
-  const current = job.stages[currentIndex];
-  job.current_stage_title = current ? current.custom_title || current.stage_type : undefined;
-  job.current_stage_title_is_type = Boolean(current && !current.custom_title);
-  job.current_stage_index = current ? currentIndex + 1 : undefined;
-  job.total_stages_count = job.stages.length;
+  summarizeStages(job);
   return job;
 }
 

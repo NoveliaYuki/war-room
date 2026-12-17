@@ -81,7 +81,7 @@ func TestStoreCVVersionReportsStagingFailures(t *testing.T) {
 
 func TestStoreCVVersionDefaultsMissingMimeType(t *testing.T) {
 	fixture := newAttachmentOwnerFixture(t)
-	version, err := fixture.service.StoreCVVersion(testUserID, "resume.bin", strings.NewReader("cv bytes"), 8, "")
+	version, err := fixture.service.StoreCVVersion(testUserID, "resume.pdf", strings.NewReader("cv bytes"), 8, "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -47,6 +47,9 @@ func (h *Handler) SetAuthService(auth *service.AuthService) { h.auth = auth }
 // errBackupStorage marks failures to stage a backup on local disk.
 var errBackupStorage = errors.New("backup staging storage failed")
 
+// maxJSONBodyBytes caps the body of a JSON API request at 1 MiB.
+const maxJSONBodyBytes = 1 << 20
+
 // maxBackupPlainBytes caps a backup archive and the decrypted import payload.
 const maxBackupPlainBytes = 500 << 20
 
@@ -65,7 +68,7 @@ func JSON(w http.ResponseWriter, status int, data interface{}) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store, must-revalidate")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(data) // intentionally ignoring write errors
+	_ = json.NewEncoder(w).Encode(data)
 }
 
 // ErrorJSON writes a JSON error response with the supplied status and
@@ -107,6 +110,29 @@ func writeServiceError(w http.ResponseWriter, err error) {
 	internalError(w, err)
 }
 
+// rejectInvalidQuery answers 400 and reports true when a named query parameter is too long or holds control characters.
+func rejectInvalidQuery(w http.ResponseWriter, r *http.Request, names ...string) bool {
+	for _, name := range names {
+		if err := service.ValidateQueryText(name, r.URL.Query().Get(name)); err != nil {
+			publicError(w, http.StatusBadRequest, err.Error(), err)
+			return true
+		}
+	}
+	return false
+}
+
+// withValidID answers 400 before the handler runs when the {id} path value is
+// not a well-formed identifier, so malformed IDs never reach the database.
+func withValidID(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := service.ValidateID("id", r.PathValue("id")); err != nil {
+			publicError(w, http.StatusBadRequest, err.Error(), err)
+			return
+		}
+		next(w, r)
+	}
+}
+
 // decodeJSONBody accepts exactly one JSON value followed only by whitespace.
 func decodeJSONBody(body io.Reader, target interface{}) error {
 	decoder := json.NewDecoder(body)
@@ -127,44 +153,50 @@ func decodeJSONBody(body io.Reader, target interface{}) error {
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/health", h.handleHealthCheck)
 
+	h.registerBoardRoutes(mux)
+	h.registerAccountRoutes(mux)
+	h.registerFileRoutes(mux)
+	h.registerMCPRoutes(mux)
+	h.registerStaticFallback(mux)
+}
+
+// registerBoardRoutes registers the routes for jobs, search periods, technologies, stages, questions, and meetings.
+func (h *Handler) registerBoardRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/jobs/counts", h.handleJobCounts)
 	mux.HandleFunc("GET /api/jobs", h.handleListJobs)
 	mux.HandleFunc("POST /api/jobs", h.handleCreateJob)
 	mux.HandleFunc("POST /api/jobs/import-preview", h.handleJobImportPreview)
 	mux.HandleFunc("PUT /api/jobs/reorder", h.handleReorderJobs)
-	mux.HandleFunc("GET /api/jobs/{id}", h.handleGetJob)
-	mux.HandleFunc("PUT /api/jobs/{id}", h.handleUpdateJob)
-	mux.HandleFunc("DELETE /api/jobs/{id}", h.handleDeleteJob)
+	mux.HandleFunc("GET /api/jobs/{id}", withValidID(h.handleGetJob))
+	mux.HandleFunc("PUT /api/jobs/{id}", withValidID(h.handleUpdateJob))
+	mux.HandleFunc("DELETE /api/jobs/{id}", withValidID(h.handleDeleteJob))
 	mux.HandleFunc("GET /api/search-periods", h.handleListSearchPeriods)
 	mux.HandleFunc("POST /api/search-periods", h.handleCreateSearchPeriod)
-	mux.HandleFunc("PUT /api/search-periods/{id}", h.handleUpdateSearchPeriod)
-	mux.HandleFunc("DELETE /api/search-periods/{id}", h.handleDeleteSearchPeriod)
+	mux.HandleFunc("PUT /api/search-periods/{id}", withValidID(h.handleUpdateSearchPeriod))
+	mux.HandleFunc("DELETE /api/search-periods/{id}", withValidID(h.handleDeleteSearchPeriod))
 	mux.HandleFunc("GET /api/technologies", h.handleListTechnologies)
 	mux.HandleFunc("POST /api/technologies", h.handleCreateTechnology)
-	mux.HandleFunc("PUT /api/technologies/{id}", h.handleUpdateTechnology)
-	mux.HandleFunc("DELETE /api/technologies/{id}", h.handleDeleteTechnology)
-	mux.HandleFunc("DELETE /api/technologies/{id}/assignments", h.handleRemoveTechnologyAssignments)
+	mux.HandleFunc("PUT /api/technologies/{id}", withValidID(h.handleUpdateTechnology))
+	mux.HandleFunc("DELETE /api/technologies/{id}", withValidID(h.handleDeleteTechnology))
+	mux.HandleFunc("DELETE /api/technologies/{id}/assignments", withValidID(h.handleRemoveTechnologyAssignments))
 
 	mux.HandleFunc("POST /api/stages", h.handleCreateStage)
 	mux.HandleFunc("PUT /api/stages/reorder", h.handleReorderStages)
-	mux.HandleFunc("PUT /api/stages/{id}/schedule", h.handleScheduleStage)
-	mux.HandleFunc("PUT /api/stages/{id}/set-current", h.handleSetCurrentStage)
-	mux.HandleFunc("PUT /api/stages/{id}", h.handleUpdateStage)
-	mux.HandleFunc("DELETE /api/stages/{id}", h.handleDeleteStage)
+	mux.HandleFunc("PUT /api/stages/{id}/schedule", withValidID(h.handleScheduleStage))
+	mux.HandleFunc("PUT /api/stages/{id}/set-current", withValidID(h.handleSetCurrentStage))
+	mux.HandleFunc("PUT /api/stages/{id}", withValidID(h.handleUpdateStage))
+	mux.HandleFunc("DELETE /api/stages/{id}", withValidID(h.handleDeleteStage))
 
 	mux.HandleFunc("POST /api/questions", h.handleCreateQuestion)
 	mux.HandleFunc("PUT /api/questions/reorder", h.handleReorderQuestions)
-	mux.HandleFunc("PUT /api/questions/{id}", h.handleUpdateQuestion)
-	mux.HandleFunc("DELETE /api/questions/{id}", h.handleDeleteQuestion)
+	mux.HandleFunc("PUT /api/questions/{id}", withValidID(h.handleUpdateQuestion))
+	mux.HandleFunc("DELETE /api/questions/{id}", withValidID(h.handleDeleteQuestion))
 
-	// Method-qualified so the routes don't conflict with the "GET /" static fallback.
-	mcpHandler := mcp.NewHandler(h.jobs)
-	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodDelete} {
-		mux.Handle(method+" /api/mcp", mcpHandler)
-	}
 	mux.HandleFunc("GET /api/meetings", h.handleGetMeetings)
-	mux.HandleFunc("GET /api/backup/export", h.handleExportBackup)
-	mux.HandleFunc("POST /api/backup/import", h.handleImportBackup)
+}
+
+// registerAccountRoutes registers the routes for sign-in, the session, the avatar, and the Google Drive connection.
+func (h *Handler) registerAccountRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/auth/me", h.handleAuthMe)
 	mux.HandleFunc("POST /api/auth/signout", h.handleSignOut)
 	mux.HandleFunc("POST /api/account/avatar", h.handleUploadAvatar)
@@ -183,30 +215,49 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	if h.cfg.TestMode {
 		mux.HandleFunc("POST /api/test/session", h.handleTestSession)
 	}
+}
+
+// registerFileRoutes registers the routes for backups, attachments, CV versions, and company logos.
+func (h *Handler) registerFileRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/backup/export", h.handleExportBackup)
+	mux.HandleFunc("POST /api/backup/import", h.handleImportBackup)
 
 	mux.HandleFunc("POST /api/attachments", h.handleUploadAttachment)
-	mux.HandleFunc("GET /api/attachments/{id}/download", h.handleDownloadAttachment)
-	mux.HandleFunc("DELETE /api/attachments/{id}", h.handleDeleteAttachment)
+	mux.HandleFunc("GET /api/attachments/{id}/download", withValidID(h.handleDownloadAttachment))
+	mux.HandleFunc("DELETE /api/attachments/{id}", withValidID(h.handleDeleteAttachment))
 
 	mux.HandleFunc("GET /api/cv/versions", h.handleListCVVersions)
 	mux.HandleFunc("POST /api/cv/versions", h.handleUploadCVVersion)
-	mux.HandleFunc("GET /api/cv/versions/{id}/download", h.handleDownloadCVVersion)
-	mux.HandleFunc("DELETE /api/cv/versions/{id}", h.handleDeleteCVVersion)
-	mux.HandleFunc("PUT /api/jobs/{id}/cv-version", h.handleAssignCVVersion)
+	mux.HandleFunc("GET /api/cv/versions/{id}/download", withValidID(h.handleDownloadCVVersion))
+	mux.HandleFunc("DELETE /api/cv/versions/{id}", withValidID(h.handleDeleteCVVersion))
+	mux.HandleFunc("PUT /api/jobs/{id}/cv-version", withValidID(h.handleAssignCVVersion))
 
 	mux.HandleFunc("GET /api/company-logo", h.handleGetCompanyLogo)
+}
 
-	// Static Assets fallback (for local single-binary or unified execution)
-	if h.cfg.StaticDir != "" {
-		fs := http.FileServer(http.Dir(h.cfg.StaticDir))
-		mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-			if strings.HasPrefix(r.URL.Path, "/api/") {
-				http.NotFound(w, r)
-				return
-			}
-			fs.ServeHTTP(w, r)
-		})
+// registerMCPRoutes registers the MCP endpoint. Each method is registered on its own so the routes do not conflict
+// with the "GET /" static fallback.
+func (h *Handler) registerMCPRoutes(mux *http.ServeMux) {
+	mcpHandler := mcp.NewHandler(h.jobs)
+	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodDelete} {
+		mux.Handle(method+" /api/mcp", mcpHandler)
 	}
+}
+
+// registerStaticFallback serves the static assets for a local single-binary run, and answers unknown API paths with
+// 404 instead of a page.
+func (h *Handler) registerStaticFallback(mux *http.ServeMux) {
+	if h.cfg.StaticDir == "" {
+		return
+	}
+	fs := http.FileServer(http.Dir(h.cfg.StaticDir))
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			http.NotFound(w, r)
+			return
+		}
+		fs.ServeHTTP(w, r)
+	})
 }
 
 func (h *Handler) handleListSearchPeriods(w http.ResponseWriter, r *http.Request) {
@@ -222,7 +273,7 @@ func (h *Handler) handleListSearchPeriods(w http.ResponseWriter, r *http.Request
 func (h *Handler) handleCreateSearchPeriod(w http.ResponseWriter, r *http.Request) {
 	userID, _ := middleware.UserIDFromContext(r.Context())
 	var input models.SearchPeriodInput
-	r.Body = http.MaxBytesReader(w, r.Body, 1048576)
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	if err := decodeJSONBody(r.Body, &input); err != nil {
 		invalidPayload(w, err)
 		return
@@ -242,7 +293,7 @@ func (h *Handler) handleCreateSearchPeriod(w http.ResponseWriter, r *http.Reques
 func (h *Handler) handleUpdateSearchPeriod(w http.ResponseWriter, r *http.Request) {
 	userID, _ := middleware.UserIDFromContext(r.Context())
 	var input models.SearchPeriodInput
-	r.Body = http.MaxBytesReader(w, r.Body, 1048576)
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	if err := decodeJSONBody(r.Body, &input); err != nil {
 		invalidPayload(w, err)
 		return
@@ -412,6 +463,10 @@ func (h *Handler) handleUploadCVVersion(w http.ResponseWriter, r *http.Request) 
 	mimeType := http.DetectContentType(buffer[:read])
 	version, err := h.jobs.StoreCVVersion(userID, filename, io.MultiReader(bytes.NewReader(buffer[:read]), file), header.Size, mimeType)
 	if err != nil {
+		if service.IsValidationError(err) {
+			publicError(w, http.StatusBadRequest, err.Error(), err)
+			return
+		}
 		ErrorJSON(w, http.StatusInternalServerError, "Failed to save CV version")
 		return
 	}
@@ -458,6 +513,7 @@ func (h *Handler) handleAssignCVVersion(w http.ResponseWriter, r *http.Request) 
 	var request struct {
 		VersionID *string `json:"version_id"`
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	if err := decodeJSONBody(r.Body, &request); err != nil {
 		ErrorJSON(w, http.StatusBadRequest, "Invalid CV version assignment")
 		return
@@ -465,6 +521,10 @@ func (h *Handler) handleAssignCVVersion(w http.ResponseWriter, r *http.Request) 
 	if err := h.jobs.AssignCVVersion(userID, r.PathValue("id"), request.VersionID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			ErrorJSON(w, http.StatusNotFound, "Job or CV version not found")
+			return
+		}
+		if service.IsValidationError(err) {
+			publicError(w, http.StatusBadRequest, err.Error(), err)
 			return
 		}
 		ErrorJSON(w, http.StatusInternalServerError, "Failed to assign CV version")
@@ -616,6 +676,9 @@ func (h *Handler) stageBackupUpload(w http.ResponseWriter, r *http.Request) (sta
 
 func (h *Handler) readBackupPart(part *multipart.Part, staged *stagedBackup) error {
 	defer func() { _ = part.Close() }()
+	if err := service.ValidateUploadFilename(part.FileName()); err != nil {
+		return err
+	}
 	switch part.FormName() {
 	case "allow_empty":
 		value, err := io.ReadAll(io.LimitReader(part, 16))
@@ -671,6 +734,8 @@ func (h *Handler) writeBackupStageError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, service.ErrGoogleBackupKeyMissing):
 		ErrorJSON(w, http.StatusServiceUnavailable, "Encrypted backup restore is not configured on this server")
+	case errors.Is(err, service.ErrInvalidFilename):
+		ErrorJSON(w, http.StatusBadRequest, service.ErrInvalidFilename.Error())
 	case errors.Is(err, service.ErrBackupFormat):
 		ErrorJSON(w, http.StatusBadRequest, "Only encrypted War Room backups can be imported")
 	case errors.Is(err, service.ErrBackupAuth):
@@ -705,7 +770,7 @@ func (h *Handler) handleListJobs(w http.ResponseWriter, r *http.Request) {
 	search := r.URL.Query().Get("search")
 	jobs, err := h.jobs.GetAllJobs(userID, status, search)
 	if err != nil {
-		internalError(w, err)
+		writeServiceError(w, err)
 		return
 	}
 	if jobs == nil {
@@ -717,7 +782,7 @@ func (h *Handler) handleListJobs(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleCreateJob(w http.ResponseWriter, r *http.Request) {
 	userID, _ := middleware.UserIDFromContext(r.Context())
 	var input models.CreateJobInput
-	r.Body = http.MaxBytesReader(w, r.Body, 1048576) // 1MB limit
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	if err := decodeJSONBody(r.Body, &input); err != nil {
 		invalidPayload(w, err)
 		return
@@ -745,6 +810,8 @@ func writeReorderError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, repository.ErrInvalidReorder):
 		ErrorJSON(w, http.StatusBadRequest, "Invalid ordering: every ID must exist once in this list")
+	case service.IsValidationError(err):
+		publicError(w, http.StatusBadRequest, err.Error(), err)
 	case errors.Is(err, sql.ErrNoRows):
 		ErrorJSON(w, http.StatusNotFound, "Not found")
 	default:
@@ -757,7 +824,7 @@ func (h *Handler) handleReorderJobs(w http.ResponseWriter, r *http.Request) {
 	var payload struct {
 		JobIDs []string `json:"job_ids"`
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 1048576) // 1MB limit
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	if err := decodeJSONBody(r.Body, &payload); err != nil || len(payload.JobIDs) == 0 {
 		ErrorJSON(w, http.StatusBadRequest, "Invalid payload: job_ids array required")
 		return
@@ -789,7 +856,7 @@ func (h *Handler) handleUpdateJob(w http.ResponseWriter, r *http.Request) {
 	userID, _ := middleware.UserIDFromContext(r.Context())
 	id := r.PathValue("id")
 	var input models.UpdateJobInput
-	r.Body = http.MaxBytesReader(w, r.Body, 1048576) // 1MB limit
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	if err := decodeJSONBody(r.Body, &input); err != nil {
 		invalidPayload(w, err)
 		return
@@ -832,7 +899,7 @@ func (h *Handler) handleDeleteJob(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleCreateStage(w http.ResponseWriter, r *http.Request) {
 	userID, _ := middleware.UserIDFromContext(r.Context())
 	var input models.CreateStageInput
-	r.Body = http.MaxBytesReader(w, r.Body, 1048576) // 1MB limit
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	if err := decodeJSONBody(r.Body, &input); err != nil {
 		invalidPayload(w, err)
 		return
@@ -856,7 +923,7 @@ func (h *Handler) handleReorderStages(w http.ResponseWriter, r *http.Request) {
 		JobID    string   `json:"job_id"`
 		StageIDs []string `json:"stage_ids"`
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 1048576) // 1MB limit
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	if err := decodeJSONBody(r.Body, &payload); err != nil || payload.JobID == "" || len(payload.StageIDs) == 0 {
 		ErrorJSON(w, http.StatusBadRequest, "Invalid payload: job_id and stage_ids array required")
 		return
@@ -873,7 +940,7 @@ func (h *Handler) handleScheduleStage(w http.ResponseWriter, r *http.Request) {
 	userID, _ := middleware.UserIDFromContext(r.Context())
 	id := r.PathValue("id")
 	var input models.ScheduleMeetingInput
-	r.Body = http.MaxBytesReader(w, r.Body, 1048576) // 1MB limit
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	if err := decodeJSONBody(r.Body, &input); err != nil {
 		invalidPayload(w, err)
 		return
@@ -913,7 +980,7 @@ func (h *Handler) handleUpdateStage(w http.ResponseWriter, r *http.Request) {
 	userID, _ := middleware.UserIDFromContext(r.Context())
 	id := r.PathValue("id")
 	var input models.UpdateStageInput
-	r.Body = http.MaxBytesReader(w, r.Body, 1048576) // 1MB limit
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	if err := decodeJSONBody(r.Body, &input); err != nil {
 		invalidPayload(w, err)
 		return
@@ -952,7 +1019,7 @@ func (h *Handler) handleDeleteStage(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleCreateQuestion(w http.ResponseWriter, r *http.Request) {
 	userID, _ := middleware.UserIDFromContext(r.Context())
 	var input models.CreateQuestionInput
-	r.Body = http.MaxBytesReader(w, r.Body, 1048576) // 1MB limit
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	if err := decodeJSONBody(r.Body, &input); err != nil {
 		invalidPayload(w, err)
 		return
@@ -976,7 +1043,7 @@ func (h *Handler) handleReorderQuestions(w http.ResponseWriter, r *http.Request)
 		StageID     string   `json:"stage_id"`
 		QuestionIDs []string `json:"question_ids"`
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 1048576) // 1MB limit
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	if err := decodeJSONBody(r.Body, &payload); err != nil || payload.StageID == "" || len(payload.QuestionIDs) == 0 {
 		ErrorJSON(w, http.StatusBadRequest, "Invalid payload: stage_id and question_ids array required")
 		return
@@ -993,7 +1060,7 @@ func (h *Handler) handleUpdateQuestion(w http.ResponseWriter, r *http.Request) {
 	userID, _ := middleware.UserIDFromContext(r.Context())
 	id := r.PathValue("id")
 	var input models.UpdateQuestionInput
-	r.Body = http.MaxBytesReader(w, r.Body, 1048576) // 1MB limit
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	if err := decodeJSONBody(r.Body, &input); err != nil {
 		invalidPayload(w, err)
 		return
@@ -1005,11 +1072,7 @@ func (h *Handler) handleUpdateQuestion(w http.ResponseWriter, r *http.Request) {
 			ErrorJSON(w, http.StatusNotFound, "Question not found")
 			return
 		}
-		if errors.Is(err, service.ErrQuestionTextRequired) {
-			publicError(w, http.StatusBadRequest, err.Error(), err)
-			return
-		}
-		internalError(w, err)
+		writeServiceError(w, err)
 		return
 	}
 	JSON(w, http.StatusOK, map[string]interface{}{"success": true, "id": id})
@@ -1054,6 +1117,10 @@ func (h *Handler) handleUploadAttachment(w http.ResponseWriter, r *http.Request)
 	if err != nil {
 		if errors.Is(err, service.ErrInvalidAttachmentOwner) {
 			ErrorJSON(w, http.StatusBadRequest, "job_id and stage_id must reference an owned selection process")
+			return
+		}
+		if service.IsValidationError(err) {
+			publicError(w, http.StatusBadRequest, err.Error(), err)
 			return
 		}
 		ErrorJSON(w, http.StatusInternalServerError, "Failed to save attachment")
@@ -1150,6 +1217,9 @@ func (h *Handler) handleDeleteAttachment(w http.ResponseWriter, r *http.Request)
 func (h *Handler) handleGetCompanyLogo(w http.ResponseWriter, r *http.Request) {
 	company := r.URL.Query().Get("company")
 	domain := r.URL.Query().Get("domain")
+	if rejectInvalidQuery(w, r, "company", "domain") {
+		return
+	}
 
 	if strings.ToLower(strings.TrimSpace(company)) == "unknown" || company == "" {
 		http.Error(w, "Unknown company logo not tracked", http.StatusNotFound)

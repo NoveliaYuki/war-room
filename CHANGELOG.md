@@ -1,3 +1,25 @@
+Version 0.1.1 — 2026-12-17
+
+# Highlights
+- The API and the MCP tools now refuse oversized or malformed input, and store nothing, instead of saving it.
+- Links must be `http` or `https` addresses, and a company domain must be a plain hostname.
+
+# What changed
+- Limit one-line text to 200 characters and descriptions, overviews and notes to 100000, for jobs, stages, interview questions, search periods and technologies. Text with control characters other than tab and line breaks is refused.
+- Refuse links that use another scheme, such as `javascript:`, `data:` or `file:`, and links longer than 2048 characters.
+- Refuse record identifiers that are longer than 128 characters or hold a space, control character, slash or non-ASCII character, and reorder requests with more than 20000 identifiers.
+- Refuse an unknown job `status` and a `search`, logo `company` or `domain`, or Drive folder `q` longer than 200 characters.
+- Accept only `.pdf` files as CV versions and refuse program and script files (such as `.exe` and `.sh`) as attachments. File names are limited to 255 bytes without control characters, for CVs, attachments, the profile photo and backups.
+- Cap the body of `PUT /api/jobs/{id}/cv-version` at 1 MiB, like every other JSON route, and cap request headers at 64 KiB.
+- Count technology and search period names in characters instead of bytes, so accented names have the full length.
+- Add `maxlength` to the forms and inline editors so the interface stops typing at the same limits, and show the refusals in English, Spanish and Catalan.
+- Clean the text, links and domain read from a job posting link, so the imported draft always fits the limits and can be saved.
+- Backups restore as they were saved; the limits apply when a record is created or edited.
+- Test every API route and every MCP tool with hostile input, and fail when a new one has no case.
+
+# References
+- [#12](https://github.com/NoveliaYuki/war-room/pull/12) / noissue
+
 Version 0.1.0 — 2026-11-18 · Release: [v0.1.0](https://github.com/NoveliaYuki/war-room/releases/tag/v0.1.0)
 
 # Highlights

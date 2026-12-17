@@ -516,14 +516,10 @@ func (r *Repository) GetNextCVVersionAllUsers() (int, error) {
 }
 
 // MigrateLegacyCVAttachments atomically creates one initial CV version and
-// replaces legacy attachment references across the supplied jobs. This
-// one-time sweep predates per-user data: it runs at server startup, before
-// any account may have signed in, and also right after importing a
-// pre-multi-user backup. In both cases the affected jobs already share a
-// single owner (nil before any account exists; a concrete user right after
-// that user's own import), so the migrated version's ownership is derived
-// from the jobs themselves rather than taking a userID parameter that no
-// caller could supply consistently.
+// replaces legacy attachment references across the supplied jobs. It runs at
+// startup, before any account may exist, and after importing a pre-multi-user
+// backup. The jobs then share one owner (nil or the importing user), so the
+// version's owner is derived from the jobs and the method takes no userID.
 func (r *Repository) MigrateLegacyCVAttachments(version *models.CVVersion, attachments []models.Attachment, jobIDs []string) (bool, error) {
 	tx, err := r.db.Begin()
 	if err != nil {
@@ -828,13 +824,11 @@ func requireOneUpdatedRow(result sql.Result, kind, id string) error {
 	return nil
 }
 
-// Stages
+// Stages.
 //
-// Stages, questions, and attachments carry no user_id column of their own:
-// they are pure children of jobs, so ownership is always derived by joining
-// to jobs.user_id. Every lookup or mutation below that accepts a raw stage,
-// question, or attachment ID (rather than one already verified through a
-// scoped job fetch) takes userID and enforces that join.
+// Stages, questions, and attachments have no user_id column: ownership comes from
+// joining to jobs.user_id. Every method below that takes a raw stage, question,
+// or attachment ID takes userID too and enforces that join.
 
 const stageOwnedByUserClause = `job_id IN (SELECT id FROM jobs WHERE user_id = ?)`
 
@@ -1121,7 +1115,7 @@ func (r *Repository) SetCurrentStage(userID, stageID string) ([]models.Stage, er
 	return r.GetStagesByJobID(userID, stage.JobID)
 }
 
-// Questions
+// Questions.
 
 const questionOwnedByUserClause = `stage_id IN (SELECT s.id FROM stages s JOIN jobs j ON j.id = s.job_id WHERE j.user_id = ?)`
 
@@ -1291,7 +1285,7 @@ func requireStageOwnedByUser(tx *sql.Tx, userID, stageID string) error {
 	return err
 }
 
-// Attachments
+// Attachments.
 
 const attachmentOwnedByUserClause = `job_id IN (SELECT id FROM jobs WHERE user_id = ?)`
 

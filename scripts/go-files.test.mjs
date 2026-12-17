@@ -1,3 +1,5 @@
+/** @fileoverview Tests for the Go file search against temporary repositories. */
+
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

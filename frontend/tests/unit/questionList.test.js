@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for rendering the question list and for reordering questions by dragging.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { api, toast } = vi.hoisted(() => ({
@@ -29,10 +33,11 @@ function createList(ids = ["q1", "q2"]) {
 }
 
 /**
- * @param {number} top
- * @param {number} [height]
- * @param {number} [left]
- * @param {number} [width]
+ * Builds a rectangle with the fields the reordering reads.
+ * @param {number} top - Distance of the top edge from the viewport top.
+ * @param {number} [height] - Rectangle height.
+ * @param {number} [left] - Distance of the left edge from the viewport left.
+ * @param {number} [width] - Rectangle width.
  * @returns {any} A partial DOMRect fake: only the fields the reordering reads.
  */
 function rect(top, height = 20, left = 0, width = 100) {

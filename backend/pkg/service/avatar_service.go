@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"image"
-	_ "image/jpeg" // registers the JPEG decoder for image.DecodeConfig
-	_ "image/png"  // registers the PNG decoder for image.DecodeConfig
+	_ "image/jpeg" // Registers the JPEG decoder for image.DecodeConfig.
+	_ "image/png"  // Registers the PNG decoder for image.DecodeConfig.
 	"io"
 	"net/http"
 	"os"
@@ -23,8 +23,8 @@ import (
 var ErrInvalidAvatarImage = errors.New("file is not a valid PNG or JPEG image")
 
 const (
-	maxAvatarUploadSize = 5 << 20 // 5 MiB, smaller than the 50 MiB CV cap -- these are profile photos
-	maxAvatarDimension  = 8000    // guards against a tiny file claiming absurd pixel dimensions
+	maxAvatarUploadSize = 5 << 20 // 5 MiB, smaller than the 50 MiB CV cap because these are profile photos.
+	maxAvatarDimension  = 8000    // Guards against a tiny file that claims absurd pixel dimensions.
 )
 
 var avatarUploadLock sync.Mutex
@@ -55,12 +55,12 @@ func (a *AuthService) SaveAvatar(userID string, content io.Reader) (*models.User
 	now := time.Now().Unix()
 	if _, err := a.db.Exec(`UPDATE users SET avatar_path = ?, avatar_updated_at = ? WHERE id = ?`, filename, now, userID); err != nil {
 		if oldPath != filename {
-			_ = os.Remove(destination) // same-name replacements keep the file: it is already a valid avatar
+			_ = os.Remove(destination) // A same-name replacement keeps the file, which is already a valid avatar.
 		}
 		return nil, fmt.Errorf("save avatar: %w", err)
 	}
 	if oldPath != "" && oldPath != filename {
-		_ = os.Remove(filepath.Join(a.cfg.AvatarsDir, oldPath)) // drop the stale file from a prior format
+		_ = os.Remove(filepath.Join(a.cfg.AvatarsDir, oldPath))
 	}
 	return a.GetUser(userID)
 }
@@ -194,7 +194,7 @@ func verifyDecodableImage(path, sniffedMimeType string) error {
 	}
 	decodedMimeType := map[string]string{"png": "image/png", "jpeg": "image/jpeg"}[format]
 	if decodedMimeType == "" || decodedMimeType != sniffedMimeType {
-		return ErrInvalidAvatarImage // the sniffed and decoded formats disagree: treat as spoofed
+		return ErrInvalidAvatarImage // The sniffed and decoded formats disagree, so treat the file as spoofed.
 	}
 	if config.Width <= 0 || config.Height <= 0 || config.Width > maxAvatarDimension || config.Height > maxAvatarDimension {
 		return ErrInvalidAvatarImage

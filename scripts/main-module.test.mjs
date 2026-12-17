@@ -1,3 +1,5 @@
+/** @fileoverview Tests for the entry point guard that the root scripts share. */
+
 import assert from "node:assert/strict";
 import { mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -6,7 +8,11 @@ import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { runIfEntryPoint } from "./main-module.mjs";
 
-/** Creates a script file in a temporary directory and returns its real path and directory. */
+/**
+ * Creates a script file in a temporary directory.
+ * @param {import('node:test').TestContext} t - The test context that removes the directory.
+ * @returns {{ directory: string, path: string }} The real path of the directory and of the script.
+ */
 function createScript(t) {
   const directory = realpathSync(mkdtempSync(join(tmpdir(), "war-room-entry-")));
   t.after(() => rmSync(directory, { recursive: true, force: true }));

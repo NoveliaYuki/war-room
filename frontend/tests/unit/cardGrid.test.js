@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the process card grid: status groups, technology chips, logos, inline editing, and drag to reorder.
+ */
+
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -46,8 +50,6 @@ const makeJob = (overrides = {}) => ({
   total_stages_count: 0,
   ...overrides,
 });
-
-// Partial DOMRect fakes below are typed any on purpose: the cards only read left, top, width, height and bottom.
 
 function setup(jobs = [makeJob()], options = {}) {
   const container = document.createElement("main");
@@ -104,8 +106,10 @@ describe("status-grouped process cards", () => {
 });
 
 /**
- * @param {string} type
- * @param {{ x?: number, y?: number, button?: number, pointerType?: string, target?: EventTarget }} [options]
+ * Creates a pointer event with the coordinates and button the card drag reads, and dispatches it when given a target.
+ * @param {string} type - Event type, such as `pointerdown`.
+ * @param {{ x?: number, y?: number, button?: number, pointerType?: string, target?: EventTarget }} [options] - Pointer position, button, device and where to dispatch.
+ * @returns {Event} The created event.
  */
 function pointerEvent(type, { x = 10, y = 10, button = 0, pointerType = "mouse", target } = {}) {
   const event = new Event(type, { bubbles: true, cancelable: true });
@@ -506,7 +510,13 @@ describe("cardGrid", () => {
       ".editable-card-referral",
     ]) {
       const query = vi.spyOn(Element.prototype, "querySelector").mockImplementation(
-        /** @this {Element} */ function (selector) {
+        /**
+         * Hides one editable part of a process card from `querySelector`.
+         * @this {Element}
+         * @param {string} selector - Selector the code looks up.
+         * @returns {Element | null} The match, or null for the hidden part on a card.
+         */
+        function (selector) {
           if (this.classList?.contains("process-card") && selector === missingSelector) return null;
           return originalQuery.call(this, selector);
         },
@@ -891,7 +901,7 @@ describe("cardGrid", () => {
     expect(scrollTo).toHaveBeenCalledWith(0, 140);
     expect(mocks.api.reorderJobs).toHaveBeenCalledWith(["b", "a"]);
     expect(refresh).toHaveBeenCalledWith({ restoreScrollY: 140 });
-    delete (/** @type {any} */ (document.documentElement).scrollHeight); // removes the own property defined above; scrollHeight is readonly in the DOM types
+    delete (/** @type {any} */ (document.documentElement).scrollHeight);
   });
 
   it("scrolls the window while a mouse-dragged card is held just below the header", () => {

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the themed confirmation dialog: its buttons, keyboard handling, and focus.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { confirmAction } from "../../public/js/utils/confirmDialog.js";
 
@@ -76,7 +80,7 @@ describe("themed confirmation dialog", () => {
     const dialog = /** @type {HTMLDialogElement} */ (document.querySelector("dialog.app-confirm-dialog"));
     vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue(
       /** @type {DOMRect} */ (/** @type {unknown} */ ({ left: 10, right: 100, top: 20, bottom: 80 })),
-    ); // Partial rect: only the edges the click check reads.
+    );
     dialog.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 50, clientY: 50 }));
 
     expect(dialog.isConnected).toBe(true);

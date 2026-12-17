@@ -1,3 +1,5 @@
+/** @fileoverview Checks that a built static demo bundle has its entry files, demo runtime mode, and root security headers. */
+
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

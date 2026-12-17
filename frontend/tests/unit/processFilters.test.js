@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for filtering processes by status, period, work arrangement, referral, salary, and technology.
+ */
+
 import { describe, expect, it } from "vitest";
 import { filterJobs } from "../../public/js/utils/processFilters.js";
 

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for rendering Markdown to safe HTML.
+ */
+
 import { describe, expect, it } from "vitest";
 import { renderMarkdown } from "../../public/js/utils/markdown.js";
 

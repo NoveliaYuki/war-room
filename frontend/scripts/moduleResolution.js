@@ -1,3 +1,5 @@
+/** @fileoverview Resolves the relative imports of frontend modules to source files for the quality gate. */
+
 import path from "node:path";
 
 /**

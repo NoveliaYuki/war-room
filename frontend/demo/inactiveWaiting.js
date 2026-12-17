@@ -1,6 +1,9 @@
+/** @fileoverview Rejects sample jobs that stayed in the waiting status without saved activity for 30 days. */
+
 const INACTIVITY_PERIOD_SECONDS = 30 * 24 * 60 * 60;
 
-/** Moves inactive waiting jobs to rejected and reports whether any job changed.
+/**
+ * Moves inactive waiting jobs to rejected and reports whether any job changed.
  * @param {Array<Record<string, any>>} jobs - Demo jobs to evaluate.
  * @param {number} [nowMs=Date.now()] - Current time in milliseconds.
  * @returns {boolean} Whether a job was rejected.
@@ -21,7 +24,8 @@ export function applyInactiveWaitingPolicy(jobs, nowMs = Date.now()) {
   return changed;
 }
 
-/** Records a saved change to a demo job.
+/**
+ * Records a saved change to a demo job.
  * @param {Record<string, any>} job - Demo job to update.
  * @param {number} [nowMs=Date.now()] - Current time in milliseconds.
  */

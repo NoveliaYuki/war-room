@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Formats salary ranges as the short labels shown on job cards and in the job details.
+ */
+
 import { t } from "../i18n.js";
 
 /**
@@ -18,20 +22,36 @@ export function formatSalary(type, min, max, currency = "EUR") {
   return t("salary.undisclosed");
 }
 
-/** Formats equal or ranged salary bounds. */
+/**
+ * Formats equal or ranged salary bounds.
+ * @param {number|string} min - Lower salary bound.
+ * @param {number|string} max - Upper salary bound.
+ * @param {string} symbol - Currency symbol written before each amount.
+ * @returns {string} A single amount when both bounds are equal, otherwise "low-high".
+ */
 function formatSalaryRange(min, max, symbol) {
   const compactMin = compactSalary(min);
   if (Number(min) === Number(max)) return `${symbol}${compactMin}`;
   return `${symbol}${compactMin}-${compactSalary(max)}`;
 }
 
-/** Formats one salary bound with its translated "from" or "up to" wording. */
+/**
+ * Formats one salary bound with its translated "from" or "up to" wording.
+ * @param {number|string|null} value - The salary bound, or null when it is not set.
+ * @param {string} symbol - Currency symbol written before the amount.
+ * @param {string} key - Translation key of the "from" or "up to" wording.
+ * @returns {string} The wording around the amount, or the undisclosed label when there is no bound.
+ */
 function formatSalaryBound(value, symbol, key) {
   if (value == null) return t("salary.undisclosed");
   return t(key, { amount: `${symbol}${compactSalary(value)}` });
 }
 
-/** Converts a numeric salary to a compact display value. */
+/**
+ * Converts a numeric salary to a compact display value.
+ * @param {number|string} value - The salary amount.
+ * @returns {string} The amount, with thousands written as "k" (for example "65k" or "62.5k"); non-numbers unchanged.
+ */
 function compactSalary(value) {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return String(value);

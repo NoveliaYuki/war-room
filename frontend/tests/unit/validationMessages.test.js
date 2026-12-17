@@ -1,6 +1,14 @@
+/**
+ * @fileoverview Unit tests for form validation messages in each interface language.
+ */
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-/** Imports a fresh validation module with the given interface language saved. */
+/**
+ * Imports a fresh validation module with the given interface language saved.
+ * @param {string} language - Language code to save before importing.
+ * @returns {Promise<typeof import("../../public/js/utils/validationMessages.js")>} The freshly loaded module.
+ */
 async function loadValidation(language) {
   vi.resetModules();
   window.localStorage.clear();
@@ -8,7 +16,12 @@ async function loadValidation(language) {
   return import("../../public/js/utils/validationMessages.js");
 }
 
-/** Gives a field a fixed validity state; happy-dom does not evaluate constraints. */
+/**
+ * Gives a field a fixed validity state; happy-dom does not evaluate constraints.
+ * @param {any} field - Form field to change.
+ * @param {Partial<ValidityState>} state - Validity flags to report.
+ * @returns {any} The same field.
+ */
 function withValidity(field, state) {
   Object.defineProperty(field, "validity", { configurable: true, get: () => ({ valid: false, ...state }) });
   return field;
@@ -76,7 +89,7 @@ describe("validation messages", () => {
       '<div id="root"><form><input name="title" required><button type="submit">Desa</button></form></div>';
     const input = withValidity(document.querySelector("input"), { valueMissing: true });
     const setCustomValidity = vi.spyOn(input, "setCustomValidity");
-    bindValidationMessages(/** @type {Document} */ (/** @type {unknown} */ (document.querySelector("#root")))); // The binder only needs an event target.
+    bindValidationMessages(/** @type {Document} */ (/** @type {unknown} */ (document.querySelector("#root"))));
 
     input.dispatchEvent(new Event("invalid"));
     expect(setCustomValidity).toHaveBeenLastCalledWith("Omple aquest camp.");
@@ -98,7 +111,7 @@ describe("validation messages", () => {
     document.body.innerHTML = '<div id="root"><input required></div>';
     const input = withValidity(document.querySelector("input"), { valid: true });
     const setCustomValidity = vi.spyOn(input, "setCustomValidity");
-    bindValidationMessages(/** @type {Document} */ (/** @type {unknown} */ (document.querySelector("#root")))); // The binder only needs an event target.
+    bindValidationMessages(/** @type {Document} */ (/** @type {unknown} */ (document.querySelector("#root"))));
     input.dispatchEvent(new Event("invalid"));
     input.dispatchEvent(new Event("change", { bubbles: true }));
     expect(setCustomValidity.mock.calls).toEqual([[""], [""]]);

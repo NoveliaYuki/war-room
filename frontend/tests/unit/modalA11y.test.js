@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the modal accessibility helpers: focus trapping and restoring focus.
+ */
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   activateModal,
@@ -20,7 +24,7 @@ describe("modal accessibility helpers", () => {
         <h2 class="modal-title">Details</h2>
         <button id="first">First</button><button id="last">Last</button>
       </div>`;
-    vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue(/** @type {any} */ ([{}])); // Truthy rects: happy-dom has no layout.
+    vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue(/** @type {any} */ ([{}]));
     const modal = /** @type {HTMLElement} */ (document.querySelector("#modal"));
     const trigger = /** @type {HTMLElement} */ (document.querySelector("#trigger"));
     trigger.focus();
@@ -56,7 +60,7 @@ describe("modal accessibility helpers", () => {
 
   it("uses a fallback name and focus target for dialogs without a title", () => {
     document.body.innerHTML = '<div id="modal" role="dialog" tabindex="-1"><button id="first">Continue</button></div>';
-    vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue(/** @type {any} */ ([{}])); // Truthy rects: happy-dom has no layout.
+    vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue(/** @type {any} */ ([{}]));
     const modal = /** @type {HTMLElement} */ (document.querySelector("#modal"));
     focusModalContents(modal);
     expect(modal.getAttribute("aria-label")).toBe("Dialog");

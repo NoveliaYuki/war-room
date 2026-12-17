@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for planning a spreadsheet import: what changes for an unedited export and for files saved by other apps.
+ */
+
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,7 +19,12 @@ afterEach(() => setLanguage("en", { persist: false }));
 
 const clone = (value) => structuredClone(value);
 
-/** Exports the fixture in a language and reads the file back, as a user's spreadsheet app would. */
+/**
+ * Exports the fixture in a language and reads the file back, as a user's spreadsheet app would.
+ * @param {string} language - Interface language to write the headers in.
+ * @param {ReturnType<typeof fixture>} [data] - Board data to export.
+ * @returns {Promise<any>} The workbook as the reader parses it.
+ */
 async function exportIn(language, data = fixture()) {
   setLanguage(language, { persist: false });
   const spreadsheet = await readWorkbook(buildBoardWorkbook(data.jobs, data.periods, data.stagesByJob));
@@ -25,7 +34,13 @@ async function exportIn(language, data = fixture()) {
 
 const strip = (cell) => String(cell ?? "").replace(/^\d+\.\d+ /, "");
 
-/** Sets the cell under a header (written without its number) in a sheet row. */
+/**
+ * Sets the cell under a header (written without its number) in a sheet row.
+ * @param {{ rows: any[][] }} sheet - Parsed sheet to change.
+ * @param {number} row - Index of the row to change.
+ * @param {string} header - Column header without its number.
+ * @param {unknown} value - New cell value.
+ */
 function setCell(sheet, row, header, value) {
   const headerRow = sheet.rows.findIndex((cells) => cells.some((cell) => strip(cell) === header));
   const column = sheet.rows[headerRow].findIndex((cell) => strip(cell) === header);
@@ -297,7 +312,9 @@ describe("buildImportPlan with edited processes", () => {
 });
 
 describe("buildImportPlan with new processes", () => {
-  it("adds a row without a Process ID like the New process form, then sets what creation did not", async () => {
+  let plan;
+
+  async function planRowWithoutProcessId() {
     const spreadsheet = await exportIn("en");
     const [board] = spreadsheet.sheets;
     board.rows.push([], ["", " "], []);
@@ -309,7 +326,7 @@ describe("buildImportPlan with new processes", () => {
     setCell(board, 4, "CV version", 3);
     setCell(board, 4, "Date added", dateSerial(2026, 11, 1));
     setCell(board, 6, "Company", "No role");
-    const plan = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(fixture())));
+    plan = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(fixture())));
     expect(plan.processCreates).toEqual([
       {
         row: 5,
@@ -335,7 +352,9 @@ describe("buildImportPlan with new processes", () => {
       { sheet: "board", row: 5, problem: "readOnly", params: {}, columns: ["workbook.createdDate"] },
       { sheet: "board", row: 7, problem: "roleRequired", params: {} },
     ]);
+  }
 
+  async function planFieldsCreationDidNotSet() {
     // Like the browser demo, creation keeps the status Waiting and ignores the tech stack.
     const target = targetMock({
       createJob: vi.fn(async (payload) => ({
@@ -362,6 +381,11 @@ describe("buildImportPlan with new processes", () => {
     });
     expect(target.updateJob).toHaveBeenCalledWith("job-new", { technology_ids: ["tech-pg"], status: "ongoing" });
     expect(target.setJobCvVersion).toHaveBeenCalledWith("job-new", "cv-3");
+  }
+
+  it("adds a row without a Process ID like the New process form, then sets what creation did not", async () => {
+    await planRowWithoutProcessId();
+    await planFieldsCreationDidNotSet();
   });
 
   it("sends no follow-up when creation saved every value", async () => {

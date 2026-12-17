@@ -1,3 +1,5 @@
+/** @fileoverview Runs the isolated Docker test stack until its test service exits, then removes the stack. */
+
 import { runIfEntryPoint, spawnProcess } from "./main-module.mjs";
 
 /**

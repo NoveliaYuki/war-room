@@ -1,15 +1,13 @@
+/**
+ * @fileoverview Schedule tab: shows today's meetings first, then tomorrow, upcoming, and past meetings, and opens the
+ *   process detail when a meeting is chosen.
+ */
+
 import { renderScheduleLoadingState } from "./loadingViews.js";
 import { captureLoadingView, revealLoadedContent } from "../utils/loadingTransition.js";
-import { showToast } from "../utils/toast.js";
 import { escapeHtml, escapeAttr, safeUrl } from "../utils/sanitize.js";
 import { formatCalendarDate } from "../utils/date.js";
 import { renderMeetingLinkContent } from "../utils/meetingLink.js";
-/**
- * @fileoverview Everyday Schedule & Meetings View Component.
- * Answers every day whether you have a meeting to attend or not,
- * groups upcoming interviews chronologically, and links directly to stage question banks.
- */
-
 import { api } from "../api.js";
 import { renderCompanyAvatar } from "../avatar.js";
 import { openDetailModal } from "./detailModal.js";
@@ -28,11 +26,16 @@ const MEETING_FORMAT_ICONS = new Map([
   ["onsite", "building"],
   ["video", "video"],
 ]);
+/** @typedef {Record<string, any>} Meeting One scheduled interview as returned by the meetings API. */
+
 const MEETING_NOTE_CONTAINERS = new WeakSet();
 const PAST_MEETINGS_STATE_KEY = "war-room.past-meetings-expanded";
 
 /**
- * Gets local YYYY-MM-DD string.
+ * Returns the local date, optionally shifted by whole days, as YYYY-MM-DD.
+ *
+ * @param {number} [offsetDays=0] - Days to add to today; negative values go back.
+ * @returns {string} The local calendar date.
  */
 function getLocalDateString(offsetDays = 0) {
   const d = new Date();
@@ -45,15 +48,22 @@ function getLocalDateString(offsetDays = 0) {
 
 /**
  * Formats a date string nicely (e.g. "Tuesday, Sep 22, 2026"); pass "short" for "Tue, Sep 22, 2026".
+ *
  * @param {string} dateStr - The ISO date.
  * @param {boolean | "short"} [weekday] - Whether to include the weekday, abbreviated for "short".
+ * @returns {string} The formatted date, or the "unscheduled" text when there is no date.
  */
 function formatNiceDate(dateStr, weekday = true) {
   if (!dateStr) return t("schedule.unscheduledDate");
   return formatCalendarDate(dateStr, { weekday });
 }
 
-/** Formats a meeting count with the matching singular or plural noun. */
+/**
+ * Formats a meeting count with the matching singular or plural noun.
+ *
+ * @param {number} count - Number of meetings.
+ * @returns {string} The count with its singular or plural noun.
+ */
 function formatMeetingCount(count) {
   return t("schedule.meetingCount", { count });
 }
@@ -71,22 +81,42 @@ function getMeetingTypeClass(type) {
   return ["video", "phone", "onsite"].includes(type) ? type : "video";
 }
 
-/** Renders the visible meeting format label. */
+/**
+ * Renders the visible meeting format label.
+ *
+ * @param {string} type - Meeting format from the API.
+ * @returns {string} Icon and translated format name.
+ */
 function renderMeetingFormat(type) {
   return `${icon(MEETING_FORMAT_ICONS.get(type) || "video", 12)} ${escapeHtml(meetingFormatLabel(type))}`;
 }
 
-/** Shows an undisclosed company by its translated label. */
+/**
+ * Shows an undisclosed company by its translated label.
+ *
+ * @param {string} companyName - Company name as stored.
+ * @returns {string} The translated undisclosed label, or the company name.
+ */
 function companyDisplayName(companyName) {
   return isUndisclosedCompany(companyName) ? t("company.unknownUndisclosed") : companyName;
 }
 
-/** Renders the safe company label shown in a meeting card. */
+/**
+ * Renders the safe company label shown in a meeting card.
+ *
+ * @param {string} companyName - Company name as stored.
+ * @returns {string} Building icon and escaped company name.
+ */
 function renderMeetingCompany(companyName) {
   return `${icon("building", 13)} ${escapeHtml(companyDisplayName(companyName))}`;
 }
 
-/** Renders recruiter contact details when they are available. */
+/**
+ * Renders recruiter contact details when they are available.
+ *
+ * @param {Meeting} meeting - The meeting to render.
+ * @returns {string} The recruiter line, or an empty string when the meeting has no recruiter.
+ */
 function renderMeetingRecruiter(meeting) {
   if (!meeting.recruiter_name) return "";
   const contact = meeting.recruiter_contact
@@ -95,7 +125,13 @@ function renderMeetingRecruiter(meeting) {
   return `<div style="font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;"><span class="inline-icon-text">${icon("user", 12)} ${escapeHtml(t("schedule.recruiter", { name: meeting.recruiter_name }))}</span>${contact}</div>`;
 }
 
-/** Renders meeting notes when they exist. */
+/**
+ * Renders meeting notes when they exist.
+ *
+ * @param {string|null|undefined} notes - Stage notes entered by the user.
+ * @param {{labeled?: boolean}} [options] - Set labeled to false to show the notes without the "Note" prefix.
+ * @returns {string} The collapsible note block, or an empty string when there are no notes.
+ */
 function renderMeetingNotes(notes, { labeled = true } = {}) {
   if (!notes) return "";
   return `<div class="meeting-note" data-meeting-note>
@@ -104,11 +140,15 @@ function renderMeetingNotes(notes, { labeled = true } = {}) {
   </div>`;
 }
 
-/** Updates long-note controls after rendering or a viewport resize. */
+/**
+ * Updates long-note controls after rendering or a viewport resize.
+ *
+ * @param {HTMLElement} containerEl - Element that holds the rendered schedule.
+ */
 function updateMeetingNotePreviews(containerEl) {
   containerEl.querySelectorAll("[data-meeting-note]").forEach((note) => {
-    const content = note.querySelector(".meeting-note-content");
-    const toggle = note.querySelector(".meeting-note-toggle");
+    const content = /** @type {HTMLElement} */ (note.querySelector(".meeting-note-content"));
+    const toggle = /** @type {HTMLButtonElement} */ (note.querySelector(".meeting-note-toggle"));
     const expanded = note.classList.contains("is-expanded");
     content.classList.toggle("is-clamped", !expanded);
     toggle.hidden = !expanded && content.scrollHeight <= content.clientHeight + 1;
@@ -117,11 +157,15 @@ function updateMeetingNotePreviews(containerEl) {
   });
 }
 
-/** Adds one delegated click handler for expanding full meeting notes. */
+/**
+ * Adds one delegated click handler for expanding full meeting notes.
+ *
+ * @param {HTMLElement} containerEl - Element that holds the rendered schedule.
+ */
 function bindMeetingNotePreviews(containerEl) {
   if (!MEETING_NOTE_CONTAINERS.has(containerEl)) {
     containerEl.addEventListener("click", (event) => {
-      const toggle = event.target.closest(".meeting-note-toggle");
+      const toggle = /** @type {HTMLElement} */ (event.target).closest(".meeting-note-toggle");
       if (!toggle || !containerEl.contains(toggle)) return;
       toggle.closest("[data-meeting-note]").classList.toggle("is-expanded");
       updateMeetingNotePreviews(containerEl);
@@ -132,9 +176,13 @@ function bindMeetingNotePreviews(containerEl) {
   updateMeetingNotePreviews(containerEl);
 }
 
-/** Restores and saves the past-meetings disclosure state for this tab session. */
+/**
+ * Restores and saves the past-meetings disclosure state for this tab session.
+ *
+ * @param {HTMLElement} containerEl - Element that holds the rendered schedule.
+ */
 function bindPastMeetingsDisclosure(containerEl) {
-  const disclosure = containerEl.querySelector(".past-meetings-group");
+  const disclosure = /** @type {HTMLDetailsElement|null} */ (containerEl.querySelector(".past-meetings-group"));
   if (!disclosure) return;
 
   try {
@@ -152,14 +200,24 @@ function bindPastMeetingsDisclosure(containerEl) {
   });
 }
 
-/** Renders the obviously fictional panel assigned to a demo meeting. */
+/**
+ * Renders the obviously fictional panel assigned to a demo meeting.
+ *
+ * @param {Array<{name?: string}>} [interviewers=[]] - Interviewers assigned to the stage.
+ * @returns {string} The interviewer line, or an empty string when none has a name.
+ */
 function renderMeetingInterviewers(interviewers = []) {
   const names = interviewers.map((person) => person.name).filter(Boolean);
   if (!names.length) return "";
   return `<div class="inline-icon-text" style="font-size: 12px; color: var(--text-muted);">${icon("users", 12)} ${escapeHtml(t("schedule.interviewers", { names: names.join(", ") }))}</div>`;
 }
 
-/** Renders the join or Maps link, or phone call details, for a meeting. */
+/**
+ * Renders the join or Maps link, or phone call details, for a meeting.
+ *
+ * @param {Meeting} meeting - The meeting to render.
+ * @returns {string} A join or Maps link, a phone indicator, or an empty string for other meetings.
+ */
 function renderMeetingJoinAction(meeting) {
   const url = safeUrl(meeting.meeting_url);
   if (url)
@@ -171,7 +229,13 @@ function renderMeetingJoinAction(meeting) {
   return `<div class="phone-call-indicator inline-icon-text">${icon("phone", 12)} ${escapeHtml(t("meeting.phoneCall"))}${phone}</div>`;
 }
 
-/** Renders a meeting's title as the keyboard entry point to its process. */
+/**
+ * Renders a meeting's title as the keyboard entry point to its process.
+ *
+ * @param {Meeting} meeting - The meeting to render.
+ * @param {string} [className=""] - Extra CSS classes for the title button.
+ * @returns {string} A button that opens the meeting's process.
+ */
 function renderMeetingTitle(meeting, className = "") {
   const label = t("schedule.openMeeting", {
     position: meeting.position_title,
@@ -180,7 +244,12 @@ function renderMeetingTitle(meeting, className = "") {
   return `<button type="button" class="meeting-open-trigger ${className}" data-open-meeting aria-label="${escapeAttr(label)}">${escapeHtml(meeting.position_title)}</button>`;
 }
 
-/** Renders a meeting scheduled for today. */
+/**
+ * Renders a meeting scheduled for today.
+ *
+ * @param {Meeting} meeting - The meeting to render.
+ * @returns {string} Markup of the today card.
+ */
 function renderTodayMeeting(meeting) {
   const time = meeting.meeting_time || t("schedule.timeTbd");
   const joinAction = renderMeetingJoinAction(meeting);
@@ -205,7 +274,8 @@ function renderTodayMeeting(meeting) {
  * @param {HTMLElement} modalEl - Target modal element.
  * @param {HTMLElement} backdropEl - Modal backdrop.
  * @param {Function} onGlobalRefresh - Global state refresh callback.
- * @param {Object} [options] - Initial loading behavior and meetings already fetched by the app.
+ * @param {{showLoading?: boolean, meetings?: Meeting[]}} [options] - Whether to show the loading placeholder first
+ *   (default true), and meetings the app already fetched, which skip the request.
  */
 export async function renderScheduleView(
   containerEl,
@@ -233,45 +303,49 @@ export async function renderScheduleView(
   revealLoadedContent(containerEl, loadingView);
 }
 
-/** Leaves links, note toggles, and text selection to their own behavior. */
+/**
+ * Leaves links, note toggles, and text selection to their own behavior.
+ *
+ * @param {MouseEvent} event - Click on a meeting card.
+ * @returns {boolean} True when the click should open the meeting.
+ */
 function shouldOpenMeeting(event) {
-  const control = event.target.closest("a, button, summary");
+  const control = /** @type {HTMLElement} */ (event.target).closest("a, button, summary");
   if (control && !control.hasAttribute("data-open-meeting")) return false;
   return !window.getSelection()?.toString();
 }
 
-/** Builds the schedule sections from one meeting snapshot. */
-function renderScheduleMarkup(meetings) {
-  const todayStr = getLocalDateString(0);
-  const tomorrowStr = getLocalDateString(1);
-
-  const todayMeetings = [];
-  const tomorrowMeetings = [];
-  const upcomingMeetings = [];
-  const pastMeetings = [];
-
+/**
+ * Sorts meetings into today, tomorrow, upcoming (including undated), and past.
+ *
+ * @param {Meeting[]} meetings - Every meeting to show.
+ * @param {string} todayStr - Today as YYYY-MM-DD.
+ * @param {string} tomorrowStr - Tomorrow as YYYY-MM-DD.
+ * @returns {{today: Meeting[], tomorrow: Meeting[], upcoming: Meeting[], past: Meeting[]}} The meetings of each group.
+ */
+function groupMeetingsByDay(meetings, todayStr, tomorrowStr) {
+  const groups = { today: [], tomorrow: [], upcoming: [], past: [] };
   meetings.forEach((m) => {
     const d = m.meeting_date;
-    if (!d) {
-      upcomingMeetings.push(m);
-      return;
-    }
-    if (d === todayStr) {
-      todayMeetings.push(m);
-    } else if (d === tomorrowStr) {
-      tomorrowMeetings.push(m);
-    } else if (d > todayStr) {
-      upcomingMeetings.push(m);
-    } else {
-      pastMeetings.push(m);
-    }
+    if (!d) groups.upcoming.push(m);
+    else if (d === todayStr) groups.today.push(m);
+    else if (d === tomorrowStr) groups.tomorrow.push(m);
+    else if (d > todayStr) groups.upcoming.push(m);
+    else groups.past.push(m);
   });
+  return groups;
+}
 
+/**
+ * Renders the banner that says whether there are meetings today, with their cards.
+ *
+ * @param {Meeting[]} todayMeetings - Meetings scheduled for today.
+ * @param {string} niceToday - Today's date, formatted for display.
+ * @returns {string} Markup of the banner.
+ */
+function renderTodayBanner(todayMeetings, niceToday) {
   const hasMeetingsToday = todayMeetings.length > 0;
-  const niceToday = formatNiceDate(todayStr);
-
   return `
-    <div class="schedule-container">
       <div class="today-banner ${hasMeetingsToday ? "has-meetings" : ""}">
         <div class="today-banner-header">
           <div class="today-status-title inline-icon-text">
@@ -299,47 +373,42 @@ function renderScheduleMarkup(meetings) {
           </div>
         `
         }
-      </div>
+      </div>`;
+}
 
-      ${
-        tomorrowMeetings.length > 0
-          ? `
+/**
+ * Renders a titled group of meeting rows, or nothing when the group is empty.
+ *
+ * @param {string} title - Translated title of the group.
+ * @param {Meeting[]} meetings - The meetings in the group.
+ * @returns {string} Markup of the group, or an empty string.
+ */
+function renderMeetingGroup(title, meetings) {
+  if (!meetings.length) return "";
+  return `
         <div class="schedule-day-group">
           <div class="day-group-header">
             <h3 class="day-group-title">
-              <span>${escapeHtml(t("schedule.tomorrow", { date: formatNiceDate(tomorrowStr) }))}</span>
+              <span>${escapeHtml(title)}</span>
             </h3>
-            <span class="day-group-count">${formatMeetingCount(tomorrowMeetings.length)}</span>
+            <span class="day-group-count">${formatMeetingCount(meetings.length)}</span>
           </div>
           <div class="meetings-list">
-            ${renderMeetingsRows(tomorrowMeetings)}
+            ${renderMeetingsRows(meetings)}
           </div>
         </div>
-      `
-          : ""
-      }
+      `;
+}
 
-      ${
-        upcomingMeetings.length > 0
-          ? `
-        <div class="schedule-day-group">
-          <div class="day-group-header">
-            <h3 class="day-group-title">
-              <span>${escapeHtml(t("schedule.upcoming"))}</span>
-            </h3>
-            <span class="day-group-count">${formatMeetingCount(upcomingMeetings.length)}</span>
-          </div>
-          <div class="meetings-list">
-            ${renderMeetingsRows(upcomingMeetings)}
-          </div>
-        </div>
-      `
-          : ""
-      }
-
-      ${
-        pastMeetings.length > 0
-          ? `
+/**
+ * Renders the collapsible group of past meetings, or nothing when there are none.
+ *
+ * @param {Meeting[]} pastMeetings - Meetings dated before today.
+ * @returns {string} Markup of the group, or an empty string.
+ */
+function renderPastMeetings(pastMeetings) {
+  if (!pastMeetings.length) return "";
+  return `
         <details class="schedule-day-group past-meetings-group">
           <summary class="day-group-header past-meetings-summary">
             <h3 class="day-group-title">
@@ -352,9 +421,26 @@ function renderScheduleMarkup(meetings) {
             ${renderMeetingsRows(pastMeetings)}
           </div>
         </details>
-      `
-          : ""
-      }
+      `;
+}
+
+/**
+ * Builds the schedule sections from one meeting snapshot.
+ *
+ * @param {Meeting[]} meetings - Every meeting to show.
+ * @returns {string} Markup of the whole schedule.
+ */
+function renderScheduleMarkup(meetings) {
+  const todayStr = getLocalDateString(0);
+  const tomorrowStr = getLocalDateString(1);
+  const groups = groupMeetingsByDay(meetings, todayStr, tomorrowStr);
+
+  return `
+    <div class="schedule-container">
+      ${renderTodayBanner(groups.today, formatNiceDate(todayStr))}
+      ${renderMeetingGroup(t("schedule.tomorrow", { date: formatNiceDate(tomorrowStr) }), groups.tomorrow)}
+      ${renderMeetingGroup(t("schedule.upcoming"), groups.upcoming)}
+      ${renderPastMeetings(groups.past)}
 
       ${
         meetings.length === 0
@@ -371,7 +457,13 @@ function renderScheduleMarkup(meetings) {
   `;
 }
 
-/** Renders a row's join link or phone indicator, or nothing when it has neither. */
+/**
+ * Renders a row's join link or phone indicator, or nothing when it has neither.
+ *
+ * @param {Meeting} m - The meeting of this row.
+ * @param {string} meetingUrl - The meeting link after the safe-URL check; empty when it has none.
+ * @returns {string} Markup of the right-hand action.
+ */
 function renderMeetingRowAction(m, meetingUrl) {
   if (meetingUrl) {
     return `<div class="meeting-row-right"><a href="${escapeAttr(meetingUrl)}" target="_blank" rel="noopener noreferrer" class="btn-join-call" style="font-size: 12px; padding: 6px 12px; text-decoration: none;">
@@ -383,7 +475,10 @@ function renderMeetingRowAction(m, meetingUrl) {
 }
 
 /**
- * Renders meeting rows list.
+ * Renders one row per meeting.
+ *
+ * @param {Meeting[]} [list=[]] - Meetings to list.
+ * @returns {string} Markup of all rows.
  */
 function renderMeetingsRows(list = []) {
   return list

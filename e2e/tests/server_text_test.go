@@ -22,6 +22,10 @@ var serverTextPatterns = []*regexp.Regexp{
 // invalidFieldPattern finds the details sent after "request contains an invalid field value: ".
 var invalidFieldPattern = regexp.MustCompile(`fmt\.Errorf\("%w: ([^"%]+)", ErrInvalidField`)
 
+// validationDetailPattern finds the static details of the input validation errors in backend/pkg/service/validate.go,
+// which the server sends after "request contains an invalid field value: " followed by the field in parentheses.
+var validationDetailPattern = regexp.MustCompile(`(?m)^\s*detail\w+\s*=\s*"((?:[^"\\]|\\.)+)"`)
+
 // translationKeyPattern finds the quoted message keys of a translation map in serverMessages.js,
 // whether the entries sit on their own lines or share one.
 var translationKeyPattern = regexp.MustCompile(`(?m)(?:^|[{,])\s*"((?:[^"\\]|\\.)+)"\s*:`)
@@ -140,8 +144,8 @@ func serverMessages(t *testing.T) (messages, details []string) {
 				add(&messages, match[1])
 			}
 		}
-		for _, match := range invalidFieldPattern.FindAllStringSubmatch(source, -1) {
-			add(&details, match[1])
+		for _, detail := range invalidFieldDetails(source) {
+			add(&details, detail)
 		}
 		for _, match := range echoedErrorPattern.FindAllStringSubmatch(source, -1) {
 			if echoed[match[1]] {
@@ -153,6 +157,18 @@ func serverMessages(t *testing.T) (messages, details []string) {
 		t.Fatalf("found only %d server messages and %d invalid field details; the source patterns no longer match the backend", len(messages), len(details))
 	}
 	return messages, details
+}
+
+// invalidFieldDetails lists the details a source file sends after "request contains an invalid field value: ",
+// whether they are written in the error text or declared as validation detail constants.
+func invalidFieldDetails(source string) []string {
+	var details []string
+	for _, pattern := range []*regexp.Regexp{invalidFieldPattern, validationDetailPattern} {
+		for _, match := range pattern.FindAllStringSubmatch(source, -1) {
+			details = append(details, match[1])
+		}
+	}
+	return details
 }
 
 // echoedServiceErrors names the service errors whose message handlers send as-is.

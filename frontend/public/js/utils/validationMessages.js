@@ -5,20 +5,32 @@
 
 import { getLocale, t } from "../i18n.js";
 
-/** Formats a numeric attribute for the selected language, or returns it unchanged. */
+/**
+ * Formats a numeric attribute for the selected language, or returns it unchanged.
+ * @param {string | number} value - A field's min, max, step, minLength, or maxLength.
+ * @returns {string | number} The number written with the language's digit grouping, or the value when it is not a number.
+ */
 function formatLimit(value) {
   const number = Number(value);
   return value !== "" && Number.isFinite(number) ? new Intl.NumberFormat(getLocale()).format(number) : value;
 }
 
-/** Explains a field the user left empty. */
+/**
+ * Explains a field the user left empty.
+ * @param {HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement} field - The empty field.
+ * @returns {string} "Choose" wording for options and selects, "required" wording for text.
+ */
 function missingMessage(field) {
   return field.type === "checkbox" || field.type === "radio" || field.tagName === "SELECT"
     ? t("validation.choose")
     : t("validation.required");
 }
 
-/** Explains a value the browser could not accept as the field's type. */
+/**
+ * Explains a value the browser could not accept as the field's type.
+ * @param {HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement} field - The field with a rejected value.
+ * @returns {string} Wording for a URL, email address, number, or date, or a generic message.
+ */
 function typeMessage(field) {
   if (field.type === "url") return t("validation.url");
   if (field.type === "email") return t("validation.email");
@@ -38,10 +50,15 @@ export function validationMessage(field) {
   if (validity.valid) return "";
   if (validity.valueMissing) return missingMessage(field);
   if (validity.typeMismatch || validity.badInput) return typeMessage(field);
-  return limitMessage(field, validity);
+  return limitMessage(/** @type {HTMLInputElement} */ (field), validity);
 }
 
-/** Explains a value outside the field's range, step, length, or pattern. */
+/**
+ * Explains a value outside the field's range, step, length, or pattern.
+ * @param {HTMLInputElement} field - The field whose limits are quoted.
+ * @param {ValidityState} validity - The field's validity flags.
+ * @returns {string} The message for the first limit that was broken.
+ */
 function limitMessage(field, validity) {
   if (validity.rangeUnderflow) return t("validation.min", { min: formatLimit(field.min) });
   if (validity.rangeOverflow) return t("validation.max", { max: formatLimit(field.max) });
@@ -52,12 +69,18 @@ function limitMessage(field, validity) {
   return t("validation.invalid");
 }
 
-/** Clears a translated message so the browser checks the field afresh. */
+/**
+ * Clears a translated message so the browser checks the field afresh.
+ * @param {any} field - The field to clear; anything without `setCustomValidity` is ignored.
+ */
 function clearMessage(field) {
   if (typeof field?.setCustomValidity === "function") field.setCustomValidity("");
 }
 
-/** Clears every translated message in the form a submit button belongs to. */
+/**
+ * Clears every translated message in the form a submit button belongs to.
+ * @param {{ target: any }} event - A click; its target may be a submit button, another element, or not an element.
+ */
 function clearFormMessages(event) {
   const button = event.target?.closest?.("button, input[type='submit'], input[type='image']");
   if (!button?.form || (button.type !== "submit" && button.type !== "image")) return;
@@ -70,7 +93,7 @@ function clearFormMessages(event) {
  * @param {Document} [root] - The document to watch.
  */
 export function bindValidationMessages(root = document) {
-  // The message is set while the browser reports the problem, and cleared on the next edit or submit so the field is checked again.
+  // Set while the browser reports the problem; cleared on the next edit or submit so the field is checked again.
   root.addEventListener(
     "invalid",
     (event) => {

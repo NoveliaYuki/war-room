@@ -129,7 +129,10 @@ export function readStored(key) {
   return JSON.parse(window.localStorage.getItem(key));
 }
 
-/** Loads a fresh copy of the demo store. */
+/**
+ * Loads a fresh copy of the demo store.
+ * @returns {Promise<typeof import("../../demo/demoStore.js")>} The store module.
+ */
 export async function loadStore() {
   return import("../../demo/demoStore.js");
 }

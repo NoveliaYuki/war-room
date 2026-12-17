@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the demo store's search periods and technology catalog.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   freezeClock,
@@ -25,7 +29,11 @@ const catalog = [
   { id: "tech-b", name: "Beta Tool", aliases: ["B", "Beta-Tool"] },
 ];
 
-/** Loads the store over a settled board. */
+/**
+ * Loads the store over a settled board.
+ * @param {Record<string, unknown>} [data] - Saved board fields to add to the technology catalog.
+ * @returns {Promise<any>} The store's API.
+ */
 async function loadWith(data = {}) {
   seedSettledStorage({ technologies: catalog, ...data });
   return (await loadStore()).demoApi;

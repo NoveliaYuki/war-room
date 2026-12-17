@@ -1,3 +1,5 @@
+/** @fileoverview Lets a script run its main function only when it is started directly, not when a test imports it. */
+
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 

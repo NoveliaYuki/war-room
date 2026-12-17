@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the backup progress popup: its message, dismissal, and how it settles to success or error.
+ */
+
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { showBackupProgress } from "../../public/js/utils/backupProgress.js";
 import { setLanguage } from "../../public/js/i18n.js";

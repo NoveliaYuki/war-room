@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for reading workbooks and delimited text files, including workbooks saved by other apps.
+ */
+
 import { describe, expect, it } from "vitest";
 import { buildBoardWorkbook } from "../../public/js/utils/boardWorkbook.js";
 import {
@@ -16,7 +20,14 @@ const MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const PACKAGE_REL = "http://schemas.openxmlformats.org/package/2006/relationships";
 
-/** Builds a workbook the way another app might save it: prefixed namespaces, shared strings, and a 1904 date system. */
+/**
+ * Builds a workbook the way another app might save it: prefixed namespaces, shared strings, and a 1904 date system.
+ * @param {string} dataSheet - XML of the worksheet that holds the data.
+ * @param {object} [options] - Variations of the package.
+ * @param {string} [options.date1904] - Value of the workbook's `date1904` attribute.
+ * @param {boolean} [options.rootRels] - Whether to include the package's root relationships.
+ * @returns {Uint8Array} The ZIP archive.
+ */
 function appWorkbook(dataSheet, { date1904 = "1", rootRels = true } = {}) {
   const files = [
     {
@@ -158,7 +169,12 @@ describe("delimited text", () => {
 });
 
 describe("readSpreadsheet", () => {
-  /** Builds a partial file with only the members the reader uses. */
+  /**
+   * Builds a partial file with only the members the reader uses.
+   * @param {Uint8Array} bytes - File contents.
+   * @param {string} [name] - File name.
+   * @returns {Blob & { name?: string }} The file stand-in.
+   */
   const file = (/** @type {Uint8Array} */ bytes, name = "board.csv") =>
     /** @type {Blob & { name?: string }} */ (
       /** @type {unknown} */ ({

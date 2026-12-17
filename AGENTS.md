@@ -29,6 +29,8 @@ Agents edit a user's data through the MCP server at `http://localhost:3000/api/m
 
 The MCP server lives in `backend/pkg/mcp/` with its unit tests; `backend/tests/integration/mcp_test.go` covers token authentication through the production middleware chain. Add a tool there, with unit and integration tests, rather than in `pkg/handlers`.
 
+Every tool's input goes through the service layer's validation (`backend/pkg/service/validate.go`, listed in the README's Input limits section), so a limit changed there must also be changed in the tool instructions in `mcp.go` (built from the same constants), the form limits in `frontend/public/js/utils/inputLimits.js`, and the README table. `backend/tests/integration/hostile_input_test.go` fails when an API route or an MCP tool has neither a hostile-input case nor a recorded reason.
+
 Keep the MCP server current with the backend. Whenever a change adds, removes, or changes an API route, model field, validation rule, or behavior agents depend on, update the MCP tools, their descriptions and instructions, their tests, and the README's Agent access section in the same PR. `TestEveryAPIRouteIsCoveredOrExplained` fails until every API route has an MCP tool or a recorded reason in `routesWithoutTools`.
 
 ## Mobile browser setup
@@ -86,6 +88,7 @@ Check both `/` and `/?demo` at phone-sized viewports in Firefox, Google Chrome, 
 - Keep `frontend/privacy.html` accurate in every language: update it in the same PR whenever War Room starts collecting, storing, or sending data differently, including new Google scopes, third-party requests, cookies, or browser storage.
 - Use SVG for icons. Do not use emoji or emoticons in the app or documentation.
 - Keep comments short and useful. Use Google-style Go doc comments and JSDoc for exported interfaces; remove comments that merely narrate obvious code. Retain rationale for security-sensitive or non-obvious behavior.
+- Check every external input (request bodies, query strings, path parameters, form and file data, MCP arguments) in one shared place: the helpers and limits in `backend/pkg/service/validate.go`, applied in the service layer so the API, the MCP tools, and imports refuse the same input. Give each refusal a translated message in `frontend/public/js/utils/serverMessages.js`, add a hostile-input case for every new route or tool in `backend/tests/integration/hostile_input_test.go`, and keep the README's Input limits table current.
 - Keep functions at cyclomatic complexity 10 or lower and avoid cyclic package/module dependencies. Validate untrusted input, use parameterized SQL, preserve escaping and security headers, and bound request, file, and network resources.
 - Make database changes with versioned migrations and tests covering new and existing data. Preserve user data; never replace a populated local volume with fixture data.
 - When adding or reviewing a job process, critically select the concrete tools, platforms, languages, and databases central to the role for its Tech Stack. Omit broad concepts or skills (such as AI, LLMs, RAG, MCP, or vector databases), incidental mentions, optional technologies, and alternatives listed as equivalents; do not add every named item. Select canonical entries from the shared technology catalog; if a concrete core technology is missing, add it in Manage technologies and record known alternate names as aliases instead of creating duplicate entries. On every job card, display a known shorter alias or acronym in place of the full canonical name, and retain the canonical name as its tooltip. Do not infer technologies the posting does not mention.
@@ -98,6 +101,37 @@ Check both `/` and `/?demo` at phone-sized viewports in Firefox, Google Chrome, 
 - For every PR that changes the app, update `CHANGELOG.md` with a dated entry for that PR's version. Start it with `Version X.Y.Z — YYYY-MM-DD`, followed by ` · Release: [vX.Y.Z](<release link>)` for a minor or major version, and include `Highlights`, `What changed`, and `References` sections. List the PR in `References` as `- <PR link> / <issue link>`, writing `noissue` when it has no issue. Keep patch entries so their changes remain traceable; include all unreleased patch entries in the next minor or major release entry.
 - For every minor or major release, add a dated `CHANGELOG.md` entry with `Highlights`, `What changed`, and `References` sections, covering all changes since the previous published release. List every included pull request in `References` as `- <PR link> / <issue link>`, writing `noissue` when it has no issue. Add `Upgrade notes` when users must take manual action. After the release PR merges and CI passes, create and publish the matching GitHub Release tagged `vX.Y.Z`, using those notes as its release description; do not leave a completed release as version or changelog changes only. Never publish patch releases; include them in the next minor or major release.
 - Always merge pull requests with squash so each PR adds one commit to `main`; do not use merge commits or rebase merges.
+
+## Lint tools and limits
+
+`npm run lint` is the one lint command; the quick check, the Docker test image and CI all run it. It checks formatting (`gofmt`, `goimports`, Prettier), Go with `golangci-lint`, the frontend quality rules, types, and then `npm run lint:extra`, which runs every tool below. Run one tool with its own script.
+
+| Script                   | Tool and version                       | Checks                                                                    |
+| ------------------------ | -------------------------------------- | ------------------------------------------------------------------------- |
+| `npm run lint:js`        | ESLint 10 and `eslint-plugin-jsdoc` 65 | Syntax, unused code, `==`, `var`, `eval`, JSDoc tags, types, and comments |
+| `npm run lint:css`       | stylelint 18 (recommended rules)       | CSS errors and duplicate selectors or properties                          |
+| `npm run lint:html`      | html-validate 11                       | HTML validity and accessibility                                           |
+| `npm run lint:json`      | Node `JSON.parse`                      | Every `.json` file, lock files included                                   |
+| `npm run lint:shell`     | shellcheck 0.11.0                      | Shell scripts                                                             |
+| `npm run lint:yaml`      | yamllint 1.38.0 (`.yamllint.yml`)      | Every YAML file                                                           |
+| `npm run lint:workflows` | actionlint 1.7.12                      | GitHub Actions workflows                                                  |
+| `npm run lint:docker`    | hadolint 2.12.0                        | Every Dockerfile                                                          |
+| `npm run lint:nginx`     | `nginx -t`                             | `frontend/nginx.conf` with its security headers                           |
+
+The JavaScript tools are pinned in `frontend/package.json`; the Docker test image (`e2e/Dockerfile`) installs the other tools at pinned versions with checked SHA-256 sums, so nothing is downloaded when the tests run. Outside Docker the shell, YAML, workflow, Dockerfile and nginx tools must be installed (the `Brewfile` lists them); `LINT_SKIP_HOST_TOOLS=1 npm run lint` skips the ones that are missing on a development host, and never skips anything when `CI` is set.
+
+Limits, all checked automatically:
+
+- JavaScript functions: at most 10 paths (cyclomatic complexity, counted by `frontend/scripts/check-quality.mjs`, which scans all first-party JavaScript) and about 60 lines (blank and comment lines are not counted; the callbacks of test `describe()` blocks are exempt).
+- Go functions: `cyclop` allows at most 10 paths, which is stricter than the project limit of 15, and `funlen` allows 60 lines. Tests are included.
+- Comments: Go doc comments follow the Google style (`godot` requires a complete sentence ending in a period on declarations, `revive` requires doc comments on exported names and a package comment); JavaScript uses JSDoc, checked by `eslint-plugin-jsdoc` and by the quality script for exported names.
+
+Findings that existed before a rule was added are recorded as exceptions instead of being hidden:
+
+- `frontend/lint-exceptions.json` lists, per tool and rule, the number of findings allowed in each file (`eslint`, `stylelint`, `html-validate`), and the functions over the complexity or length limit as `path:function` with their current value (`quality`); `quality.reasons` says why an entry cannot be fixed.
+- `backend/.golangci.yml` can list Go findings in a block between `# baseline-begin` and `# baseline-end`, one entry per function or file; the block is empty today and is left out.
+
+A finding that is not listed fails the lint, and so does an entry that no longer matches a finding, so removing an exception is part of fixing the code. Never add or raise an exception to make a new finding pass. After fixing findings, run `npm run lint:js -- --tighten` to lower the recorded counts in `frontend/lint-exceptions.json`; for functions and Go entries, edit the value or delete the entry.
 
 ## Checks before handoff
 

@@ -1,11 +1,24 @@
+/**
+ * @fileoverview Unit tests for the frontend quality check: source collection, complexity and length limits, exceptions, module
+ * cycles, and the command line report.
+ */
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parse } from "@babel/parser";
+import { writeFile } from "node:fs/promises";
+import path from "node:path";
 import {
   calculateComplexity,
+  checkLimit,
+  checkReasons,
+  collectFunctions,
   collectJavaScriptFiles,
   collectLocalImports,
+  findCodeLines,
   findImportCycles,
+  findOversizedFunctions,
   findUndocumentedExports,
+  functionName,
   main,
   runQualityChecks,
   visitNode,
@@ -13,6 +26,7 @@ import {
 import { createTempTree, removeTempTrees } from "./tempTree.js";
 
 /**
+ * Parses module source text into a syntax tree.
  * @param {string} source - Module source text.
  * @returns {import("@babel/parser").ParseResult<any>} Parsed module.
  */
@@ -21,6 +35,7 @@ function parseModule(source) {
 }
 
 /**
+ * Writes a source tree to a temporary directory and runs the quality check over it.
  * @param {Record<string, string>} files - Source tree to check, keyed by relative path.
  * @param {Partial<import("../../scripts/check-quality.mjs").QualityOptions>} [options] - Option overrides.
  * @returns {Promise<{ root: string, failures: string[], fileCount: number }>} Check outcome and the tree root.
@@ -29,6 +44,8 @@ async function checkTree(files, options = {}) {
   const root = await createTempTree(files);
   const result = await runQualityChecks({
     root,
+    exceptionRoot: root,
+    exceptions: {},
     scanDirectories: ["src"],
     standaloneModules: [],
     resolutionOnlyModules: [],
@@ -38,6 +55,7 @@ async function checkTree(files, options = {}) {
 }
 
 /**
+ * Generates a function body with a fixed number of decision points.
  * @param {number} decisions - Number of if statements to generate.
  * @returns {string} A function body with that many decisions.
  */
@@ -268,6 +286,7 @@ describe("local import collection", () => {
 
 describe("complexity calculation", () => {
   /**
+   * Measures the complexity of a function with the given body.
    * @param {string} body - Function body source.
    * @returns {number} Complexity of a function with that body.
    */
@@ -362,6 +381,213 @@ describe("import cycle detection", () => {
   });
 });
 
+/**
+ * Generates a function body made of statements that each take one line.
+ * @param {number} lines - Number of statements to generate.
+ * @returns {string} A function body with that many code lines.
+ */
+function longBody(lines) {
+  return Array.from({ length: lines }, (_, index) => `values.push(${index});`).join("\n");
+}
+
+describe("function length", () => {
+  afterEach(removeTempTrees);
+
+  it("reports a function over 60 lines and accepts one of exactly 60", async () => {
+    const { failures } = await checkTree({
+      "src/a.js": `/** Exactly at the limit. */\nexport function limit(values) {\n${longBody(58)}\n}\n/** Over. */\nexport function over(values) {\n${longBody(59)}\n}`,
+    });
+
+    expect(failures).toEqual(["src/a.js:63: over length 61 lines exceeds 60"]);
+  });
+
+  it("does not count blank lines or lines with only comments", async () => {
+    const padding = `\n// comment\n\n/* block\n   comment */\n`.repeat(20);
+    const { failures } = await checkTree({
+      "src/a.js": `/** Padded. */\nexport function padded(values) {\n${longBody(57)}${padding}\nreturn values; // trailing comment\n}`,
+    });
+
+    expect(failures).toEqual([]);
+  });
+
+  it.each([
+    ["describe", "describe"],
+    ["describe.skip", "describe.skip"],
+    ["describe.each", "describe.each([1])"],
+  ])("exempts the callback of %s", async (_label, callee) => {
+    const { failures } = await checkTree({
+      "src/a.test.js": `${callee}("suite", () => {\nconst values = [];\n${longBody(70)}\n});\nexport {};`,
+    });
+
+    expect(failures).toEqual([]);
+  });
+
+  it("names a long test callback after its call", async () => {
+    const { failures } = await checkTree({
+      "src/a.test.js": `it("does a lot", () => {\nconst values = [];\n${longBody(70)}\n});\nexport {};`,
+    });
+
+    expect(failures).toEqual(['src/a.test.js:1: it("does a lot") length 73 lines exceeds 60']);
+  });
+
+  it("measures the lines of code in a source", () => {
+    const source = "a;\n\n// note\n/* one\ntwo */ b;\nc; /* tail */\n  \n";
+    const lines = findCodeLines(source, parseModule(source).comments || []);
+
+    expect(lines).toEqual([true, false, false, false, true, true, false, false]);
+  });
+
+  it("returns the oversized functions of a source", () => {
+    const source = `function big(a) { ${decisionBody(10)} }\nconst small = () => 1;`;
+
+    const result = findOversizedFunctions(parseModule(source), source);
+
+    expect(result).toEqual({ complexity: [{ name: "big", line: 1, value: 11 }], length: [] });
+  });
+});
+
+describe("function names", () => {
+  /**
+   * Names the last function of a module.
+   * @param {string} source - Module source with one function of interest.
+   * @returns {string} Name of the last function in the source.
+   */
+  function nameOf(source) {
+    const functions = collectFunctions(parseModule(source));
+    const { node, parent } = functions[functions.length - 1];
+    return functionName(node, parent);
+  }
+
+  it.each([
+    ["a declaration", "function declared() {}", "declared"],
+    ["a variable", "const assigned = () => {};", "assigned"],
+    ["an object property", "const o = { prop: () => {} };", "prop"],
+    ["an object method", "const o = { method() {} };", "method"],
+    ["a class property", "class A { field = () => {}; }", "field"],
+    ["a member assignment", "target.member = function () {};", "member"],
+    ["a plain assignment", "let target; target = () => {};", "target"],
+    ["a test callback", 'it("works", () => {});', 'it("works")'],
+    ["an argument without a title", "run(() => {});", "anonymous function"],
+    ["a computed property", 'const o = { ["a" + b]: () => {} };', "anonymous function"],
+    ["a call with a dynamic title", "it(title, () => {});", "anonymous function"],
+    ["a member call", 'obj.it("x", () => {});', "anonymous function"],
+    ["a returned function", "export default function () {}", "anonymous function"],
+  ])("names %s", (_label, source, expected) => {
+    expect(nameOf(source)).toBe(expected);
+  });
+
+  it("lists nested functions with the node that holds them", () => {
+    const functions = collectFunctions(parseModule("function outer() { const inner = () => {}; }"));
+
+    expect(functions.map(({ node, parent }) => [node.type, parent.type])).toEqual([
+      ["FunctionDeclaration", "Program"],
+      ["ArrowFunctionExpression", "VariableDeclarator"],
+    ]);
+  });
+});
+
+describe("recorded exceptions", () => {
+  afterEach(removeTempTrees);
+
+  const bigFunction = `/** Branchy. */\nexport function branchy(value) { let count = 0;\n${decisionBody(11)}\nreturn count; }`;
+
+  it("allows a function that is recorded with its measured value", async () => {
+    const { failures } = await checkTree(
+      { "src/a.js": bigFunction },
+      { exceptions: { complexity: { "src/a.js:branchy": 12 } } },
+    );
+
+    expect(failures).toEqual([]);
+  });
+
+  it("reports a function that grew beyond its recorded value", async () => {
+    const { failures } = await checkTree(
+      { "src/a.js": bigFunction },
+      { exceptions: { complexity: { "src/a.js:branchy": 11 } } },
+    );
+
+    expect(failures).toEqual(["src/a.js:2: branchy complexity 12 exceeds its recorded exception of 11"]);
+  });
+
+  it("reports an exception that is higher than the measured value", async () => {
+    const { failures } = await checkTree(
+      { "src/a.js": bigFunction },
+      { exceptions: { complexity: { "src/a.js:branchy": 20 } } },
+    );
+
+    expect(failures).toEqual(['stale complexity exception "src/a.js:branchy": recorded 20 but measured 12; lower it']);
+  });
+
+  it("accepts a reason next to its exception and reports a reason without one", async () => {
+    const recorded = { "src/a.js:branchy": 12 };
+    const reasons = { "src/a.js:branchy": "The file is embedded as one function." };
+
+    expect(
+      (
+        await checkTree(
+          { "src/a.js": bigFunction },
+          { exceptions: { complexity: recorded, reasons: { complexity: reasons } } },
+        )
+      ).failures,
+    ).toEqual([]);
+    expect(
+      checkReasons({ complexity: {}, reasons: { complexity: reasons, length: { "src/b.js:big": "Reason." } } }),
+    ).toEqual([
+      'stale complexity reason "src/a.js:branchy": no exception is recorded for it; remove it',
+      'stale length reason "src/b.js:big": no exception is recorded for it; remove it',
+    ]);
+  });
+
+  it("reports exceptions for functions that are fixed or gone", async () => {
+    const { failures } = await checkTree(
+      { "src/a.js": "export {};" },
+      { exceptions: { complexity: { "src/a.js:branchy": 12 }, length: { "src/gone.js:big": 70 } } },
+    );
+
+    expect(failures).toEqual([
+      'stale complexity exception "src/a.js:branchy": the function is within 10 or no longer exists; remove it',
+      'stale length exception "src/gone.js:big": the function is within 60 or no longer exists; remove it',
+    ]);
+  });
+
+  it("keeps the largest measurement of functions that share a name", () => {
+    const measured = [
+      { path: "a.js", reportPath: "a.js", name: "f", line: 1, value: 12 },
+      { path: "a.js", reportPath: "a.js", name: "f", line: 9, value: 14 },
+      { path: "a.js", reportPath: "a.js", name: "f", line: 20, value: 13 },
+    ];
+
+    expect(checkLimit({ label: "complexity", unit: "", max: 10 }, measured, { "a.js:f": 14 })).toEqual([]);
+  });
+
+  it("reads the quality section of lint-exceptions.json next to the sources by default", async () => {
+    const root = await createTempTree({ "src/a.js": bigFunction });
+    const key = `${path.basename(root)}/src/a.js:branchy`;
+    await writeFile(
+      path.join(root, "lint-exceptions.json"),
+      JSON.stringify({ quality: { complexity: { [key]: 12 } } }),
+    );
+    const options = { root, scanDirectories: ["src"], standaloneModules: [], resolutionOnlyModules: [] };
+
+    expect((await runQualityChecks(options)).failures).toEqual([]);
+
+    await writeFile(path.join(root, "lint-exceptions.json"), "{}");
+    expect((await runQualityChecks(options)).failures).toEqual([
+      expect.stringContaining("branchy complexity 12 exceeds 10"),
+    ]);
+  });
+
+  it("runs without a lint-exceptions.json file and rejects one that is not valid JSON", async () => {
+    const root = await createTempTree({ "src/a.js": "export {};" });
+    const options = { root, scanDirectories: ["src"], standaloneModules: [], resolutionOnlyModules: [] };
+
+    expect((await runQualityChecks(options)).failures).toEqual([]);
+
+    await writeFile(path.join(root, "lint-exceptions.json"), "{");
+    await expect(runQualityChecks(options)).rejects.toThrow(SyntaxError);
+  });
+});
+
 describe("quality check report", () => {
   afterEach(removeTempTrees);
   afterEach(() => {
@@ -370,6 +596,7 @@ describe("quality check report", () => {
   });
 
   /**
+   * Runs the quality check's entry point over a temporary source tree and captures what it prints.
    * @param {Record<string, string>} files - Source tree to check.
    * @returns {Promise<{ stdout: string, stderr: string, exitCode: number | string | undefined }>} Captured output and exit code.
    */
@@ -389,7 +616,8 @@ describe("quality check report", () => {
     const result = await runMain({ "src/a.js": "export {};", "src/b.js": "export {};" });
 
     expect(result).toEqual({
-      stdout: "Frontend quality checks passed for 2 JavaScript files; complexity limit 10.\n",
+      stdout:
+        "Frontend quality checks passed for 2 JavaScript files; complexity limit 10; function length limit 60 lines.\n",
       stderr: "",
       exitCode: undefined,
     });

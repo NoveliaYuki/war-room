@@ -33,6 +33,7 @@ import { confirmAction } from "./utils/confirmDialog.js";
 import { escapeAttr, escapeHtml } from "./utils/sanitize.js";
 import { renderMarkdown } from "./utils/markdown.js";
 import { filterJobs } from "./utils/processFilters.js";
+import { INPUT_LIMITS } from "./utils/inputLimits.js";
 import { arrangementLabel, statusLabel } from "./utils/labels.js";
 import { readSavedSortMode, sortJobsForDisplay } from "./utils/processOrdering.js";
 
@@ -42,7 +43,10 @@ if (typeof window !== "undefined") {
   window.showToast = /** @type {(message: string, type?: string, duration?: number) => void} */ (showToast);
 }
 
-/** Shows the generated fallback when a company logo request fails. */
+/**
+ * Shows the generated fallback when a company logo request fails.
+ * @param {Event} event - The captured `error` event of any image on the page.
+ */
 function handleAvatarImageError(event) {
   const image = event.target;
   if (!(image instanceof HTMLImageElement) || !image.hasAttribute("data-avatar-fallback")) return;
@@ -51,7 +55,10 @@ function handleAvatarImageError(event) {
   if (fallback) fallback.style.display = "block";
 }
 
-/** Fits a company logo to its tile once its pixels are known. */
+/**
+ * Fits a company logo to its tile once its pixels are known.
+ * @param {Event} event - The captured `load` event of any image on the page.
+ */
 function handleAvatarImageLoad(event) {
   const image = event.target;
   if (image instanceof HTMLImageElement && image.hasAttribute("data-avatar-fallback")) applyLogoFit(image);
@@ -72,7 +79,10 @@ export const SEARCH_DEBOUNCE_MS = 200;
 export const THEME_FRAME_FALLBACK_MS = 0;
 const validFilters = new Set(["waiting", "ongoing", "accepted", "rejected", "all", "schedule"]);
 
-/** Restores a saved filter when it is a supported page. */
+/**
+ * Restores a saved filter when it is a supported page.
+ * @returns {string} The saved filter name, or "ongoing" when none is valid.
+ */
 function getSavedFilter() {
   try {
     const savedFilter = window.localStorage.getItem(FILTER_STORAGE_KEY);
@@ -111,7 +121,12 @@ let technologiesLoaded = false;
 let jobImportEnabled = true;
 let searchPeriods = [];
 
-/** Infers the salary type from entered range bounds. */
+/**
+ * Infers the salary type from entered range bounds.
+ * @param {number|null} minimum - Entered lower bound, or null when empty.
+ * @param {number|null} maximum - Entered upper bound, or null when empty.
+ * @returns {string|null} The salary type those bounds imply, or null when both are empty.
+ */
 function resolveSalaryType(minimum, maximum) {
   if (minimum && maximum) return "limited";
   if (minimum) return "no_max";
@@ -212,7 +227,10 @@ function saveWindowScrollPosition() {
   }
 }
 
-/** Restores a valid saved window scroll position after the selected view renders. */
+/**
+ * Reads the saved window scroll position, to restore once the selected view has rendered.
+ * @returns {number} The saved vertical scroll offset in pixels, or 0 when none is valid.
+ */
 function getSavedWindowScrollPosition() {
   try {
     const position = Number(window.localStorage.getItem(SCROLL_POSITION_STORAGE_KEY));
@@ -222,7 +240,10 @@ function getSavedWindowScrollPosition() {
   }
 }
 
-/** Remembers which job detail is open across reloads. */
+/**
+ * Remembers which job detail is open across reloads.
+ * @param {string} jobId - Id of the open job, or an empty string when no job detail is open.
+ */
 function saveOpenJob(jobId) {
   try {
     if (jobId) window.localStorage.setItem(OPEN_JOB_STORAGE_KEY, String(jobId));
@@ -240,7 +261,10 @@ function getSavedOpenJob() {
   }
 }
 
-/** Returns the selected theme, falling back to the current system preference. */
+/**
+ * Returns the selected theme, falling back to the current system preference.
+ * @returns {"dark"|"light"} The theme in effect.
+ */
 function getActiveTheme() {
   const selected = document.documentElement.dataset.theme;
   if (selected === "dark" || selected === "light") return selected;
@@ -293,7 +317,11 @@ async function handleSignOut() {
   window.location.reload();
 }
 
-/** Returns a short display name for the header pill: first name, email local-part, or "" when unknown. */
+/**
+ * Returns a short display name for the header pill: first name, email local-part, or "" when unknown.
+ * @param {ApiRecord|null} accountInfo - The signed-in account, if loaded.
+ * @returns {string} The short name, or an empty string when the account has no name or email.
+ */
 function simplifiedAccountName(accountInfo) {
   const name = accountInfo?.name?.trim();
   if (name) return name.split(/\s+/)[0];
@@ -302,7 +330,11 @@ function simplifiedAccountName(accountInfo) {
   return "";
 }
 
-/** Shows a person's name, or a translated fallback that follows language changes. */
+/**
+ * Shows a person's name, or a translated fallback that follows language changes.
+ * @param {HTMLElement|null} element - Element that shows the name.
+ * @param {string} name - The name to show, or an empty string for the translated fallback.
+ */
 function setAccountName(element, name) {
   if (!element) return;
   if (!name) {
@@ -327,13 +359,19 @@ async function loadAccountInfo() {
   renderAccountIdentity(accountInfo);
 }
 
-/** Shows the account's custom or Google photo on the small header pill, and sets the pill's name label. */
+/**
+ * Shows the account's custom or Google photo on the small header pill, and sets the pill's name label.
+ * @param {ApiRecord|null} accountInfo - The signed-in account, if loaded.
+ */
 function renderAccountAvatar(accountInfo) {
   setAccountName(accountMenuLabel, simplifiedAccountName(accountInfo));
   applyAvatarPhoto(accountAvatarImg, accountAvatarFallback, accountInfo);
 }
 
-/** Populates the full-detail identity block at the top of the opened account panel (also the only identity UI visible on mobile). */
+/**
+ * Populates the full-detail identity block at the top of the opened account panel (also the only identity UI visible on mobile).
+ * @param {ApiRecord|null} accountInfo - The signed-in account, if loaded; the block is hidden without it.
+ */
 function renderAccountIdentity(accountInfo) {
   if (!accountIdentityBlock) return;
   if (!accountInfo) {
@@ -347,7 +385,12 @@ function renderAccountIdentity(accountInfo) {
   if (removeAvatarButton) removeAvatarButton.hidden = !accountInfo.avatar_url;
 }
 
-/** Shared avatar rendering: a custom avatar wins over the Google photo, which wins over the fallback initial. */
+/**
+ * Shared avatar rendering: a custom avatar wins over the Google photo, which wins over the fallback initial.
+ * @param {HTMLImageElement|null} imgEl - Image that shows the photo.
+ * @param {HTMLElement|null} fallbackEl - Element that shows the initial when no photo loads.
+ * @param {ApiRecord|null} accountInfo - The signed-in account, if loaded.
+ */
 function applyAvatarPhoto(imgEl, fallbackEl, accountInfo) {
   if (fallbackEl) fallbackEl.textContent = accountInfo?.email ? accountInfo.email.charAt(0).toUpperCase() : "?";
   const photoUrl = accountInfo?.avatar_url || accountInfo?.picture_url || "";
@@ -413,7 +456,10 @@ removeAvatarButton?.addEventListener("click", async () => {
   }
 });
 
-/** On narrow viewports the account panel is flattened into the hamburger menu and always shown. */
+/**
+ * On narrow viewports the account panel is flattened into the hamburger menu and always shown.
+ * @returns {boolean} True at phone widths.
+ */
 function isMobileAccountLayout() {
   return window.matchMedia?.("(max-width: 640px)").matches ?? false;
 }
@@ -621,7 +667,10 @@ async function runGoogleBackupNow() {
   }
 }
 
-/** Explains why Drive backups are not available yet, or returns "" when Drive is connected. */
+/**
+ * Explains why Drive backups are not available yet, or returns "" when Drive is connected.
+ * @returns {string} HTML explaining the missing Drive connection, or an empty string when Drive is connected.
+ */
 function googleBackupMessage() {
   if (isDemoMode) return `<p>${escapeHtml(t("google.dataDemoUnavailable"))}</p>`;
   if (!googleStatus) return `<p>${escapeHtml(t("google.checkingConnection"))}</p>`;
@@ -631,7 +680,11 @@ function googleBackupMessage() {
   return "";
 }
 
-/** Renders the Drive folder and Back up now above the schedule, and Revoke below it, for a connected account. */
+/**
+ * Renders the Drive folder and Back up now above the schedule, and Revoke below it, for a connected account.
+ * @param {HTMLElement} option - Container for the folder and backup actions.
+ * @param {HTMLElement} revoke - Container for the revoke action.
+ */
 function renderConnectedGoogleBackup(option, revoke) {
   const folder = escapeHtml(googleStatus.folder_name || t("google.rootFolder"));
   option.innerHTML = `<p>${escapeHtml(t("google.backupFolder"))} <strong id="google-drive-backup-folder">${folder}</strong></p>
@@ -647,7 +700,7 @@ function renderConnectedGoogleBackup(option, revoke) {
     void openFolderPicker(event.currentTarget, option.querySelector("#google-drive-folder-status"));
   });
   option.querySelector("#btn-google-drive-backup").addEventListener("click", () => {
-    const button = option.querySelector("#btn-google-drive-backup");
+    const button = /** @type {HTMLButtonElement} */ (option.querySelector("#btn-google-drive-backup"));
     const label = button.querySelector("span");
     button.disabled = true;
     label.textContent = t("common.uploading");
@@ -661,8 +714,8 @@ function renderConnectedGoogleBackup(option, revoke) {
 }
 
 function renderGoogleBackupOption() {
-  const option = modalEl.querySelector("#google-drive-backup-option");
-  const revoke = modalEl.querySelector("#google-drive-revoke");
+  const option = /** @type {HTMLElement | null} */ (modalEl.querySelector("#google-drive-backup-option"));
+  const revoke = /** @type {HTMLElement | null} */ (modalEl.querySelector("#google-drive-revoke"));
   if (!option || !revoke) return;
   const message = googleBackupMessage();
   revoke.innerHTML = "";
@@ -770,7 +823,10 @@ async function refreshApp({ restoreScrollY } = {}) {
   }
 }
 
-/** Shows a quiet status only when loading takes long enough to be noticeable. */
+/**
+ * Shows a quiet status only when loading takes long enough to be noticeable.
+ * @param {boolean} visible - Whether the loading status is shown.
+ */
 function setViewLoading(visible) {
   const status = /** @type {HTMLElement | null} */ (document.querySelector("#view-loading-status"));
   if (status) status.hidden = !visible;
@@ -796,7 +852,10 @@ async function refreshBoardCounts() {
   return { allPeriodCounts, scopedCounts, meetings };
 }
 
-/** Loads optional search period data without blocking the main process board. */
+/**
+ * Loads optional search period data without blocking the main process board.
+ * @returns {Promise<ApiRecord[]>} The saved periods, or an empty list when they cannot be loaded.
+ */
 async function loadSearchPeriods() {
   try {
     const getSearchPeriods = api.getSearchPeriods;
@@ -914,7 +973,23 @@ async function getCountsForSelectedPeriod(allPeriodCounts) {
   return counts;
 }
 
-/** Restores validated card filter choices from browser storage. */
+/**
+ * @typedef {object} ProcessFilters The card filters chosen in the filter panel.
+ * @property {string[]} arrangements - Work arrangements to keep; empty keeps all.
+ * @property {string[]} statuses - Statuses to keep; empty follows the selected tab.
+ * @property {string} searchPeriod - "all", "unassigned", or the id of a search period.
+ * @property {string} expectedSalaryQuery - Text to find in the expected salary notes.
+ * @property {number|null} postedSalaryMin - Lowest posted salary to keep, if any.
+ * @property {number|null} postedSalaryMax - Highest posted salary to keep, if any.
+ * @property {string} currency - Currency of the posted salary, or an empty string for any.
+ * @property {string} referral - "yes" or "no" to filter on referrals, or an empty string for any.
+ * @property {string[]} technologies - Ids of technologies a process must include.
+ */
+
+/**
+ * Restores validated card filter choices from browser storage.
+ * @returns {ProcessFilters} The saved filters, or empty ones when nothing valid is stored.
+ */
 function loadProcessFilters() {
   try {
     const saved = JSON.parse(window.localStorage.getItem(PROCESS_FILTER_STORAGE_KEY) || "{}");
@@ -981,12 +1056,19 @@ function renderSearchPeriodOptions() {
     <div class="search-period-menu-footer"><button type="button" role="menuitem" data-manage-search-periods>${escapeHtml(t("searchPeriods.manage"))}</button></div>`;
 }
 
-/** Labels a saved period with its name and date range. */
+/**
+ * Labels a saved period with its name and date range.
+ * @param {ApiRecord} period - A saved search period.
+ * @returns {string} The period name followed by its date range.
+ */
 function formatSearchPeriodLabel(period) {
   return `${period.name} · ${period.start_date} – ${period.end_date || t("searchPeriods.present")}`;
 }
 
-/** Shows the selected period; built-in choices keep following language changes. */
+/**
+ * Shows the selected period; built-in choices keep following language changes.
+ * @param {{ label?: string, labelKey?: string }} option - The selected choice: a built-in one with a translation key, or a saved period with its name.
+ */
 function showSearchPeriodName(option) {
   if (option.labelKey) {
     setTranslatedText(searchPeriodCurrent, option.labelKey);
@@ -1320,7 +1402,13 @@ processSortControlEl?.addEventListener("focusout", (event) => {
   closeSortMenu();
 });
 
-/** Derives a salary type from submitted bounds or keeps the selected type. */
+/**
+ * Derives a salary type from submitted bounds or keeps the selected type.
+ * @param {FormData} data - The submitted creation form.
+ * @param {number|null} minValue - Entered lower bound, or null when empty.
+ * @param {number|null} maxValue - Entered upper bound, or null when empty.
+ * @returns {FormDataEntryValue|null} The salary type the bounds imply, or the type chosen in the form.
+ */
 function resolveSubmittedSalaryType(data, minValue, maxValue) {
   if (minValue && maxValue) return "limited";
   if (minValue) return "no_max";
@@ -1328,14 +1416,22 @@ function resolveSubmittedSalaryType(data, minValue, maxValue) {
   return data.get("salary_type");
 }
 
-/** Returns the work details an import found, which have no visible form field. */
+/**
+ * Returns the work details an import found, which have no visible form field.
+ * @param {FormData} data - The submitted creation form.
+ * @returns {Record<string, FormDataEntryValue>} The work arrangement and employment type that have a value.
+ */
 function importedClassification(data) {
   return Object.fromEntries(
     ["work_arrangement", "employment_type"].map((name) => [name, data.get(name)]).filter(([, value]) => value),
   );
 }
 
-/** Converts the creation form into the backend job payload. */
+/**
+ * Converts the creation form into the backend job payload.
+ * @param {HTMLFormElement} form - The creation form.
+ * @returns {ApiRecord} The job fields to send to the backend.
+ */
 function buildJobPayload(form) {
   const data = new FormData(form);
   const minValue = data.get("salary_min");
@@ -1369,7 +1465,13 @@ function buildJobPayload(form) {
   };
 }
 
-/** Persists a submitted job form and reports the result to the user. */
+/**
+ * Persists a submitted job form and reports the result to the user.
+ * @param {Event} event - The form submission.
+ * @param {HTMLFormElement} form - The creation form.
+ * @param {() => void} closeForm - Closes the creation dialog after the job is saved.
+ * @param {() => Promise<string[]>} technologyIds - Resolves the ids of the technologies chosen for the job.
+ */
 async function submitNewJobForm(event, form, closeForm, technologyIds) {
   try {
     event.preventDefault();
@@ -1386,6 +1488,8 @@ async function submitNewJobForm(event, form, closeForm, technologyIds) {
 
 /**
  * Sets the active status filter or top-level view.
+ * @param {string} filter - A supported filter or view name, such as "ongoing" or "schedule"; others are ignored.
+ * @param {{ preserveStatusSelection?: boolean }} [options] - Keep the statuses picked in the filter panel when true.
  */
 function setFilter(filter, { preserveStatusSelection = false } = {}) {
   if (!validFilters.has(filter)) return;
@@ -1431,7 +1535,11 @@ function syncBoardViewSwitchOffset() {
   document.documentElement.style.setProperty("--board-view-switch-top", `${header.getBoundingClientRect().height}px`);
 }
 
-/** Returns whether keyboard focus is currently in an editable control. */
+/**
+ * Returns whether keyboard focus is currently in an editable control.
+ * @param {Element|null} [target] - Element to inspect; the focused element by default.
+ * @returns {boolean} True for text inputs, selects, textareas, and editable content.
+ */
 function isTypingTarget(target = document.activeElement) {
   return (
     ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName) ||
@@ -1439,19 +1547,34 @@ function isTypingTarget(target = document.activeElement) {
   );
 }
 
-/** Returns whether an event requests the new-process form. */
+/**
+ * Returns whether an event requests the new-process form.
+ * @param {KeyboardEvent} event - The key press.
+ * @param {boolean} isTyping - Whether focus is in an editable control.
+ * @returns {boolean} True for the plain N key outside editable controls.
+ */
 function requestsNewProcess(event, isTyping) {
   return !isTyping && !event.metaKey && !event.ctrlKey && !event.altKey && event.key === "n";
 }
 
-/** Returns whether an event requests search focus. */
+/**
+ * Returns whether an event requests search focus.
+ * @param {KeyboardEvent} event - The key press.
+ * @param {boolean} isTyping - Whether focus is in an editable control.
+ * @returns {boolean} True for "/" outside editable controls, or Ctrl/Cmd+K anywhere.
+ */
 function requestsSearch(event, isTyping) {
   const searchSlash = event.key === "/" && !isTyping;
   const searchShortcut = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
   return searchSlash || searchShortcut;
 }
 
-/** Maps a numeric shortcut to a filter, if one is available. */
+/**
+ * Maps a numeric shortcut to a filter, if one is available.
+ * @param {KeyboardEvent} event - The key press.
+ * @param {boolean} isTyping - Whether focus is in an editable control.
+ * @returns {string|null} The filter name the digit key selects, or null.
+ */
 function filterFromShortcut(event, isTyping) {
   if (isTyping || event.metaKey || event.ctrlKey || event.altKey) return null;
   const filters = { 1: "waiting", 2: "ongoing", 3: "accepted", 4: "rejected", 5: "all", 6: "schedule" };
@@ -1468,7 +1591,10 @@ function closeModal() {
   });
 }
 
-/** Closes the data transfer dialog and returns focus to its trigger. */
+/**
+ * Closes the shared management dialog, clears its content, and returns focus.
+ * @param {HTMLElement|null|undefined} focusTarget - Control that receives focus after the dialog closes.
+ */
 function closeManagementModal(focusTarget) {
   backdropEl.classList.remove("active");
   backdropEl.classList.remove("search-period-manager-backdrop");
@@ -1480,7 +1606,6 @@ function closeManagementModal(focusTarget) {
   focusTarget?.focus();
 }
 
-/** Closes the data transfer dialog and returns focus to its trigger. */
 function closeDataModal() {
   closeManagementModal(accountMenuButton || dataManagementButton);
 }
@@ -1497,18 +1622,13 @@ function defaultSearchPeriodName(startDate, endDate) {
   return startLabel === endLabel ? startLabel : `${startLabel} – ${endLabel}`;
 }
 
-async function openSearchPeriodsModal() {
-  closeMobileMenu();
-  cancelPendingFlipClose(true);
-  resetModalAnimation();
-  const now = new Date();
-  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
-  const suggestedPeriodName = defaultSearchPeriodName(currentMonth, "");
-  modalEl.classList.add("data-transfer-modal");
-  modalEl.classList.add("search-period-manager-modal");
-  backdropEl.classList.add("search-period-manager-backdrop");
-  backdropEl.classList.add("active");
-  modalEl.innerHTML = `
+/**
+ * Returns the markup of the search period manager dialog.
+ * @param {string} suggestedPeriodName - Placeholder suggested for the name of a new period.
+ * @returns {string} HTML for the dialog header, form, and empty period list.
+ */
+function searchPeriodsModalMarkup(suggestedPeriodName) {
+  return `
     <div class="modal-header data-transfer-header">
       <div><div class="modal-title">${escapeHtml(t("searchPeriods.title"))}</div><div class="modal-company">${escapeHtml(t("searchPeriods.intro"))}</div></div>
       <button class="btn-secondary" id="btn-close-search-periods" type="button" aria-label="${escapeAttr(t("common.close"))}">${icon("close", 18)}</button>
@@ -1528,33 +1648,61 @@ async function openSearchPeriodsModal() {
       </form>
       <div id="search-period-list" class="search-period-list"></div>
     </div>`;
-  const closeButton = modalEl.querySelector("#btn-close-search-periods");
-  const initialFocus = window.matchMedia?.("(max-width: 600px)").matches
-    ? "#btn-close-search-periods"
-    : '[name="name"]';
-  activateModal(modalEl, initialFocus);
-  const form = /** @type {SearchPeriodForm} */ (modalEl.querySelector("#search-period-form"));
-  const list = /** @type {HTMLElement} */ (modalEl.querySelector("#search-period-list"));
-  const idField = /** @type {HTMLInputElement} */ (form.elements.id);
-  const nameField = /** @type {HTMLInputElement} */ (form.elements.name);
-  const startField = /** @type {HTMLInputElement} */ (form.elements.start_date);
-  const endField = /** @type {HTMLInputElement} */ (form.elements.end_date);
-  const submitButton = /** @type {HTMLButtonElement} */ (form.querySelector('[type="submit"]'));
-  const cancelEdit = /** @type {HTMLElement} */ (modalEl.querySelector("#btn-cancel-search-period-edit"));
-  let autoName = true;
+}
 
-  const resetForm = () => {
-    form.reset();
-    idField.value = "";
-    autoName = true;
-    submitButton.textContent = t("searchPeriods.create");
-    cancelEdit.hidden = true;
+/**
+ * @typedef {object} SearchPeriodManager The controls of the open search period manager dialog.
+ * @property {SearchPeriodForm} form - The create and edit form.
+ * @property {HTMLElement} list - Container of the saved period rows.
+ * @property {HTMLInputElement} idField - Hidden field holding the id of the period being edited.
+ * @property {HTMLInputElement} nameField - Period name field.
+ * @property {HTMLInputElement} startField - Start date field.
+ * @property {HTMLInputElement} endField - End date field.
+ * @property {HTMLButtonElement} submitButton - Button that creates or saves the period.
+ * @property {HTMLElement} cancelEdit - Button that leaves edit mode.
+ * @property {boolean} autoName - Whether the name still follows the chosen dates.
+ */
+
+/**
+ * Looks up the controls of the search period manager dialog after it is rendered.
+ * @returns {SearchPeriodManager} The controls, with the name following the dates.
+ */
+function findSearchPeriodManager() {
+  const form = /** @type {SearchPeriodForm} */ (modalEl.querySelector("#search-period-form"));
+  return {
+    form,
+    list: /** @type {HTMLElement} */ (modalEl.querySelector("#search-period-list")),
+    idField: /** @type {HTMLInputElement} */ (form.elements.id),
+    nameField: /** @type {HTMLInputElement} */ (form.elements.name),
+    startField: /** @type {HTMLInputElement} */ (form.elements.start_date),
+    endField: /** @type {HTMLInputElement} */ (form.elements.end_date),
+    submitButton: /** @type {HTMLButtonElement} */ (form.querySelector('[type="submit"]')),
+    cancelEdit: /** @type {HTMLElement} */ (modalEl.querySelector("#btn-cancel-search-period-edit")),
+    autoName: true,
   };
-  const renderList = () => {
-    list.innerHTML = searchPeriods.length
-      ? searchPeriods
-          .map(
-            (period) => `
+}
+
+/**
+ * Clears the period form and returns it to create mode.
+ * @param {SearchPeriodManager} manager - The dialog controls.
+ */
+function resetSearchPeriodForm(manager) {
+  manager.form.reset();
+  manager.idField.value = "";
+  manager.autoName = true;
+  manager.submitButton.textContent = t("searchPeriods.create");
+  manager.cancelEdit.hidden = true;
+}
+
+/**
+ * Draws one row per saved period, or the empty message when there are none.
+ * @param {HTMLElement} list - Container of the period rows.
+ */
+function renderSearchPeriodRows(list) {
+  list.innerHTML = searchPeriods.length
+    ? searchPeriods
+        .map(
+          (period) => `
       <article class="search-period-row">
         <div><strong>${escapeHtml(period.name)}</strong><span>${escapeHtml(period.start_date)} – ${escapeHtml(period.end_date || t("searchPeriods.present"))}</span><small>${escapeHtml(t("searchPeriods.jobCount", { count: period.job_count }))}</small></div>
         <div class="search-period-actions">
@@ -1562,109 +1710,195 @@ async function openSearchPeriodsModal() {
           <button class="btn-secondary" type="button" data-delete-period="${escapeHtml(period.id)}">${escapeHtml(t("common.delete"))}</button>
         </div>
       </article>`,
-          )
-          .join("")
-      : `<div class="search-period-empty"><strong>${escapeHtml(t("searchPeriods.emptyTitle"))}</strong><span>${escapeHtml(t("searchPeriods.emptyBody"))}</span></div>`;
-  };
-  const focusPeriodAfterDelete = (id, fallbackIndex) => {
-    const deleteButtons = [.../** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll("[data-delete-period]"))];
-    const fallback = deleteButtons[Math.max(0, Math.min(fallbackIndex, deleteButtons.length - 1))];
-    (deleteButtons.find((button) => button.dataset.deletePeriod === id) || fallback || nameField)?.focus();
-  };
-  const reload = async () => {
-    searchPeriods = await api.getSearchPeriods();
-    renderList();
-    renderSearchPeriodOptions();
-  };
-  closeButton.addEventListener("click", () => closeManagementModal(searchPeriodTrigger));
-  cancelEdit.addEventListener("click", resetForm);
+        )
+        .join("")
+    : `<div class="search-period-empty"><strong>${escapeHtml(t("searchPeriods.emptyTitle"))}</strong><span>${escapeHtml(t("searchPeriods.emptyBody"))}</span></div>`;
+}
+
+/**
+ * Moves focus to the delete button that now sits where the removed period was.
+ * @param {SearchPeriodManager} manager - The dialog controls.
+ * @param {string} id - Id of the period that was deleted.
+ * @param {number} fallbackIndex - Position the deleted row had, used when its button is gone.
+ */
+function focusPeriodAfterDelete(manager, id, fallbackIndex) {
+  const deleteButtons = [
+    .../** @type {NodeListOf<HTMLElement>} */ (manager.list.querySelectorAll("[data-delete-period]")),
+  ];
+  const fallback = deleteButtons[Math.max(0, Math.min(fallbackIndex, deleteButtons.length - 1))];
+  (deleteButtons.find((button) => button.dataset.deletePeriod === id) || fallback || manager.nameField)?.focus();
+}
+
+/**
+ * Reloads the saved periods and redraws the dialog rows and the board's period menu.
+ * @param {SearchPeriodManager} manager - The dialog controls.
+ * @returns {Promise<void>} Resolves once the rows and menu show the saved periods.
+ */
+async function reloadSearchPeriods(manager) {
+  searchPeriods = await api.getSearchPeriods();
+  renderSearchPeriodRows(manager.list);
+  renderSearchPeriodOptions();
+}
+
+/**
+ * Lets the period name follow the chosen dates until the user types a name.
+ * @param {SearchPeriodManager} manager - The dialog controls.
+ */
+function bindSearchPeriodNaming(manager) {
+  const { nameField, startField, endField } = manager;
   nameField.addEventListener("input", () => {
-    autoName = false;
+    manager.autoName = false;
   });
   [startField, endField].forEach((input) =>
     input.addEventListener("change", () => {
-      if (autoName || !nameField.value) nameField.value = defaultSearchPeriodName(startField.value, endField.value);
+      if (manager.autoName || !nameField.value)
+        nameField.value = defaultSearchPeriodName(startField.value, endField.value);
     }),
   );
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const payload = { name: nameField.value, start_date: startField.value, end_date: endField.value };
-    try {
-      const isEditing = Boolean(idField.value);
-      let createdPeriod;
-      if (isEditing) await api.updateSearchPeriod(idField.value, payload);
-      else createdPeriod = await api.createSearchPeriod(payload);
-      resetForm();
-      await reload();
-      if (createdPeriod) {
-        processFilters.searchPeriod = createdPeriod.id;
-        if (searchPeriodFilter) searchPeriodFilter.value = createdPeriod.id;
-        renderSearchPeriodOptions();
-        try {
-          window.localStorage.setItem(PROCESS_FILTER_STORAGE_KEY, JSON.stringify(processFilters));
-        } catch {
-          /* Keep the new period selected until this page closes. */
-        }
-      }
-      await refreshApp();
-      showToast(t("searchPeriods.saved"), "success");
-    } catch (error) {
-      showToast(error.message, "error");
-    }
-  });
-  list.addEventListener("click", async (event) => {
-    const editButton = /** @type {HTMLElement | null} */ (
-      /** @type {Element} */ (event.target).closest("[data-edit-period]")
-    );
-    const deleteButton = /** @type {HTMLElement | null} */ (
-      /** @type {Element} */ (event.target).closest("[data-delete-period]")
-    );
-    if (editButton) {
-      const period = searchPeriods.find((item) => item.id === editButton.dataset.editPeriod);
-      if (!period) return;
-      idField.value = period.id;
-      nameField.value = period.name;
-      startField.value = period.start_date;
-      endField.value = period.end_date;
-      autoName = false;
-      submitButton.textContent = t("common.saveChanges");
-      cancelEdit.hidden = false;
-      nameField.focus();
-    }
-    if (deleteButton) {
-      const period = searchPeriods.find((item) => item.id === deleteButton.dataset.deletePeriod);
-      if (!period) return;
-      const fallbackIndex = [
-        .../** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll("[data-delete-period]")),
-      ].findIndex((button) => button.dataset.deletePeriod === period.id);
-      const confirmed = await confirmAction({
-        title: t("searchPeriods.deleteTitle"),
-        message: t("searchPeriods.deleteMessage", { count: period.job_count }),
-        confirmLabel: t("searchPeriods.deleteConfirm"),
-        danger: true,
-      });
-      if (!confirmed) return;
-      try {
-        await api.deleteSearchPeriod(period.id);
-        if (processFilters.searchPeriod === period.id) {
-          processFilters.searchPeriod = "all";
-          try {
-            window.localStorage.setItem(PROCESS_FILTER_STORAGE_KEY, JSON.stringify(processFilters));
-          } catch {
-            /* Keep the filter reset for this session. */
-          }
-        }
-        await reload();
-        focusPeriodAfterDelete(period.id, fallbackIndex);
-        await refreshApp();
-        showToast(t("searchPeriods.deleted"), "success");
-      } catch (error) {
-        showToast(error.message, "error");
-      }
-    }
-  });
+}
+
+/**
+ * Selects a period that was just created as the board's period filter and remembers the choice.
+ * @param {ApiRecord} createdPeriod - The period returned by the server.
+ */
+function selectCreatedSearchPeriod(createdPeriod) {
+  processFilters.searchPeriod = createdPeriod.id;
+  if (searchPeriodFilter) searchPeriodFilter.value = createdPeriod.id;
+  renderSearchPeriodOptions();
   try {
-    await reload();
+    window.localStorage.setItem(PROCESS_FILTER_STORAGE_KEY, JSON.stringify(processFilters));
+  } catch {
+    /* Keep the new period selected until this page closes. */
+  }
+}
+
+/**
+ * Creates or updates a period from the form, then refreshes the dialog and the board.
+ * @param {SearchPeriodManager} manager - The dialog controls.
+ * @param {SubmitEvent} event - The form submission.
+ * @returns {Promise<void>} Resolves once the result has been reported to the user.
+ */
+async function submitSearchPeriodForm(manager, event) {
+  event.preventDefault();
+  const { idField, nameField, startField, endField } = manager;
+  const payload = { name: nameField.value, start_date: startField.value, end_date: endField.value };
+  try {
+    const isEditing = Boolean(idField.value);
+    let createdPeriod;
+    if (isEditing) await api.updateSearchPeriod(idField.value, payload);
+    else createdPeriod = await api.createSearchPeriod(payload);
+    resetSearchPeriodForm(manager);
+    await reloadSearchPeriods(manager);
+    if (createdPeriod) selectCreatedSearchPeriod(createdPeriod);
+    await refreshApp();
+    showToast(t("searchPeriods.saved"), "success");
+  } catch (error) {
+    showToast(error.message, "error");
+  }
+}
+
+/**
+ * Loads a period into the form so the user can change it.
+ * @param {SearchPeriodManager} manager - The dialog controls.
+ * @param {ApiRecord} period - The period to edit.
+ */
+function startEditingSearchPeriod(manager, period) {
+  manager.idField.value = period.id;
+  manager.nameField.value = period.name;
+  manager.startField.value = period.start_date;
+  manager.endField.value = period.end_date;
+  manager.autoName = false;
+  manager.submitButton.textContent = t("common.saveChanges");
+  manager.cancelEdit.hidden = false;
+  manager.nameField.focus();
+}
+
+/**
+ * Asks for confirmation, deletes a period, and refreshes the dialog and the board.
+ * @param {SearchPeriodManager} manager - The dialog controls.
+ * @param {ApiRecord} period - The period to delete.
+ * @returns {Promise<void>} Resolves once the result has been reported to the user.
+ */
+async function deleteSearchPeriodRow(manager, period) {
+  const fallbackIndex = [
+    .../** @type {NodeListOf<HTMLElement>} */ (manager.list.querySelectorAll("[data-delete-period]")),
+  ].findIndex((button) => button.dataset.deletePeriod === period.id);
+  const confirmed = await confirmAction({
+    title: t("searchPeriods.deleteTitle"),
+    message: t("searchPeriods.deleteMessage", { count: period.job_count }),
+    confirmLabel: t("searchPeriods.deleteConfirm"),
+    danger: true,
+  });
+  if (!confirmed) return;
+  try {
+    await api.deleteSearchPeriod(period.id);
+    if (processFilters.searchPeriod === period.id) {
+      processFilters.searchPeriod = "all";
+      try {
+        window.localStorage.setItem(PROCESS_FILTER_STORAGE_KEY, JSON.stringify(processFilters));
+      } catch {
+        /* Keep the filter reset for this session. */
+      }
+    }
+    await reloadSearchPeriods(manager);
+    focusPeriodAfterDelete(manager, period.id, fallbackIndex);
+    await refreshApp();
+    showToast(t("searchPeriods.deleted"), "success");
+  } catch (error) {
+    showToast(error.message, "error");
+  }
+}
+
+/**
+ * Handles a click on the Edit or Delete button of a period row.
+ * @param {SearchPeriodManager} manager - The dialog controls.
+ * @param {MouseEvent} event - The click inside the period list.
+ * @returns {Promise<void>} Resolves once an edit has started or a delete has finished.
+ */
+async function handleSearchPeriodListClick(manager, event) {
+  const target = /** @type {Element} */ (event.target);
+  const editButton = /** @type {HTMLElement | null} */ (target.closest("[data-edit-period]"));
+  const deleteButton = /** @type {HTMLElement | null} */ (target.closest("[data-delete-period]"));
+  if (editButton) {
+    const period = searchPeriods.find((item) => item.id === editButton.dataset.editPeriod);
+    if (!period) return;
+    startEditingSearchPeriod(manager, period);
+  }
+  if (deleteButton) {
+    const period = searchPeriods.find((item) => item.id === deleteButton.dataset.deletePeriod);
+    if (!period) return;
+    await deleteSearchPeriodRow(manager, period);
+  }
+}
+
+/**
+ * Opens the dialog where the user creates, edits, and deletes search periods.
+ * @returns {Promise<void>} Resolves once the saved periods have been loaded into the dialog.
+ */
+async function openSearchPeriodsModal() {
+  closeMobileMenu();
+  cancelPendingFlipClose(true);
+  resetModalAnimation();
+  const now = new Date();
+  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+  modalEl.classList.add("data-transfer-modal");
+  modalEl.classList.add("search-period-manager-modal");
+  backdropEl.classList.add("search-period-manager-backdrop");
+  backdropEl.classList.add("active");
+  modalEl.innerHTML = searchPeriodsModalMarkup(defaultSearchPeriodName(currentMonth, ""));
+  const closeButton = modalEl.querySelector("#btn-close-search-periods");
+  const initialFocus = window.matchMedia?.("(max-width: 600px)").matches
+    ? "#btn-close-search-periods"
+    : '[name="name"]';
+  activateModal(modalEl, initialFocus);
+  const manager = findSearchPeriodManager();
+  closeButton.addEventListener("click", () => closeManagementModal(searchPeriodTrigger));
+  manager.cancelEdit.addEventListener("click", () => resetSearchPeriodForm(manager));
+  bindSearchPeriodNaming(manager);
+  manager.form.addEventListener("submit", (event) => submitSearchPeriodForm(manager, event));
+  manager.list.addEventListener("click", (event) => handleSearchPeriodListClick(manager, event));
+  try {
+    await reloadSearchPeriods(manager);
   } catch (error) {
     showToast(error.message, "error");
   }
@@ -1707,7 +1941,6 @@ function resetModalAnimation() {
   modalEl.style.opacity = "";
 }
 
-/** Opens the data transfer dialog. */
 function openDataModal() {
   closeMobileMenu();
   cancelPendingFlipClose(true);
@@ -1737,9 +1970,21 @@ function openDataModal() {
   bindDataImport(modalEl, { demo: isDemoMode, onImported: handleDataImported });
 }
 
-/** Opens the CV library from the active job's CV section. */
+/**
+ * Reads the job a launch event came from.
+ * @param {Event} [event] - A custom event whose `detail.jobId` names the job; any other event has none.
+ * @returns {string} The job id, or an empty string when the dialog was opened from the board.
+ */
+function launchingJobId(event) {
+  return /** @type {CustomEvent<{ jobId?: string } | undefined> | undefined} */ (event)?.detail?.jobId || "";
+}
+
+/**
+ * Opens the CV library from the active job's CV section.
+ * @param {Event} [event] - Event that opened the library; see `launchingJobId`.
+ */
 function openCvLibraryModal(event) {
-  managementReturnJobId = event?.detail?.jobId || "";
+  managementReturnJobId = launchingJobId(event);
   closeMobileMenu();
   cancelPendingFlipClose(true);
   resetModalAnimation();
@@ -1748,9 +1993,12 @@ function openCvLibraryModal(event) {
   openCvLibrary(modalEl, closeCvLibraryModal);
 }
 
-/** Opens the shared technology catalog from the filter panel or a job detail. */
+/**
+ * Opens the shared technology catalog from the filter panel or a job detail.
+ * @param {Event} [event] - Event that opened the catalog; see `launchingJobId`.
+ */
 function openTechnologyLibraryModal(event) {
-  managementReturnJobId = event?.detail?.jobId || "";
+  managementReturnJobId = launchingJobId(event);
   closeProcessFilterPanel();
   closeMobileMenu();
   cancelPendingFlipClose(true);
@@ -1760,9 +2008,12 @@ function openTechnologyLibraryModal(event) {
   openTechnologyLibrary(modalEl, closeTechnologyLibraryModal);
 }
 
-/** Downloads every process on the board, in board order, and its interview questions as an Excel workbook built in the browser. */
+/**
+ * Downloads every process on the board, in board order, and its interview questions as an Excel workbook built in the browser.
+ * @param {Event} event - The click on the export button, which is disabled while the file is built.
+ */
 async function downloadBoardWorkbook(event) {
-  const button = event.currentTarget;
+  const button = /** @type {HTMLButtonElement} */ (event.currentTarget);
   button.disabled = true;
   try {
     const [jobs, periods] = await Promise.all([api.getJobs("all"), api.getSearchPeriods()]);
@@ -1782,15 +2033,21 @@ async function downloadBoardWorkbook(event) {
   }
 }
 
-/** Shows imported data on the board, closing Data & Backups when everything was saved. */
+/**
+ * Shows imported data on the board, closing Data & Backups when everything was saved.
+ * @param {{ close?: boolean }} result - What the import reported: `close` is true when everything was saved.
+ */
 async function handleDataImported({ close }) {
   if (close) closeDataModal();
   await refreshApp();
 }
 
-/** Downloads the encrypted portable backup. */
+/**
+ * Downloads the encrypted portable backup.
+ * @param {Event} event - The click on the backup button, which is disabled while the file is built.
+ */
 async function downloadBackup(event) {
-  const button = event.currentTarget;
+  const button = /** @type {HTMLButtonElement} */ (event.currentTarget);
   button.disabled = true;
   try {
     const blob = await api.exportBackup();
@@ -1803,7 +2060,11 @@ async function downloadBackup(event) {
   }
 }
 
-/** Closes the active modal or view menu in response to Escape. */
+/**
+ * Closes the active modal or view menu in response to Escape.
+ * @param {KeyboardEvent} event - The key press.
+ * @returns {boolean} True when Escape closed something.
+ */
 function handleEscape(event) {
   if (event.key !== "Escape") return false;
   event.preventDefault();
@@ -1820,7 +2081,10 @@ function handleEscape(event) {
   return false;
 }
 
-/** Applies one global keyboard shortcut to the application. */
+/**
+ * Applies one global keyboard shortcut to the application.
+ * @param {KeyboardEvent} event - The key press anywhere on the page.
+ */
 function handleGlobalKeydown(event) {
   if (backdropEl.classList.contains("active") && trapModalTab(event, modalEl)) return;
   const typing = isTypingTarget();
@@ -1842,15 +2106,12 @@ function handleGlobalKeydown(event) {
 }
 
 /**
- * Opens modal with the New Selection Process creation form.
+ * Returns the modal header, the posting import entry, and the first fields of the new process form.
+ * The form element stays open; `newProcessFooterMarkup` closes it.
+ * @returns {string} HTML for the top of the form.
  */
-function openNewProcessModal() {
-  cancelPendingFlipClose(true);
-  resetModalAnimation();
-  modalEl.classList.remove("data-transfer-modal");
-  modalEl.classList.add("new-process-modal");
-  backdropEl.classList.add("active");
-  modalEl.innerHTML = `
+function newProcessHeadMarkup() {
+  return `
     <div class="modal-header">
       <h2 class="modal-title inline-icon-text">${icon("plus", 16)} ${escapeHtml(t("newProcess.heading"))}</h2>
       <button class="modal-close-btn" type="button" aria-label="${escapeAttr(t("common.closeDialog"))}">${icon("close", 14)}</button>
@@ -1867,11 +2128,11 @@ function openNewProcessModal() {
       <div class="form-grid form-grid-two">
         <div>
           <label class="meta-label" for="create-position-title">${escapeHtml(t("form.positionTitleRequired"))}</label>
-          <input id="create-position-title" type="text" name="position_title" placeholder="${escapeAttr(t("form.positionTitlePlaceholder"))}" autocomplete="organization-title" required style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="create-position-title" type="text" name="position_title" maxlength="${INPUT_LIMITS.shortText}" placeholder="${escapeAttr(t("form.positionTitlePlaceholder"))}" autocomplete="organization-title" required style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
         <div>
           <label class="meta-label" for="create-company-name">${escapeHtml(t("form.companyNameOptional"))}</label>
-          <input id="create-company-name" type="text" name="company_name" placeholder="${escapeAttr(t("form.companyNamePlaceholder"))}" autocomplete="organization" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="create-company-name" type="text" name="company_name" maxlength="${INPUT_LIMITS.shortText}" placeholder="${escapeAttr(t("form.companyNamePlaceholder"))}" autocomplete="organization" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
           <span class="process-form-helper">${escapeHtml(t("newProcess.companyHelp"))}</span>
         </div>
       </div>
@@ -1886,16 +2147,24 @@ function openNewProcessModal() {
       </div>`
           : ""
       }
+  `;
+}
 
+/**
+ * Returns the links, company overview editor, and technology suggestions of the new process form.
+ * @returns {string} HTML for the middle of the form.
+ */
+function newProcessLinksMarkup() {
+  return `
       <h3 class="edit-section-heading">${escapeHtml(t("newProcess.linksHeading"))}</h3>
       <div class="form-grid form-grid-two">
         <div>
           <label class="meta-label" for="create-job-post-url">${escapeHtml(t("form.jobPostUrlOptional"))}</label>
-          <input id="create-job-post-url" type="url" name="job_post_url" placeholder="https://..." style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="create-job-post-url" type="url" name="job_post_url" maxlength="${INPUT_LIMITS.url}" placeholder="https://..." style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
         <div>
           <label class="meta-label" for="create-application-url">${escapeHtml(t("form.applicationPageOptional"))}</label>
-          <input id="create-application-url" type="url" name="application_url" placeholder="${escapeAttr(t("form.applicationUrlPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="create-application-url" type="url" name="application_url" maxlength="${INPUT_LIMITS.url}" placeholder="${escapeAttr(t("form.applicationUrlPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
       </div>
       <span class="process-form-helper">${escapeHtml(t("newProcess.linksHelp"))}</span>
@@ -1908,7 +2177,7 @@ function openNewProcessModal() {
             <button id="create-overview-tab-preview" type="button" class="markdown-editor-tab" role="tab" aria-selected="false" aria-controls="create-overview-preview" tabindex="-1">${escapeHtml(t("markdown.preview"))}</button>
           </div>
           <div id="create-overview-source-panel" role="tabpanel" aria-labelledby="create-overview-tab-source">
-            <textarea id="create-company-overview" class="role-description-textarea" name="company_overview" rows="4" placeholder="${escapeAttr(t("form.companyOverviewPlaceholder"))}" aria-describedby="create-company-overview-help" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
+            <textarea id="create-company-overview" class="role-description-textarea" name="company_overview" maxlength="${INPUT_LIMITS.longText}" rows="4" placeholder="${escapeAttr(t("form.companyOverviewPlaceholder"))}" aria-describedby="create-company-overview-help" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
           </div>
           <div id="create-overview-preview" class="markdown-field-preview create-overview-preview markdown-preview" role="tabpanel" aria-labelledby="create-overview-tab-preview" tabindex="0" hidden></div>
         </div>
@@ -1916,13 +2185,15 @@ function openNewProcessModal() {
       </div>
 
       ${renderTechnologySuggestions()}
+  `;
+}
 
-      <details class="process-form-disclosure">
-        <summary class="process-form-disclosure-summary">
-          <span class="process-form-disclosure-copy"><strong>${escapeHtml(t("newProcess.additionalDetails"))}</strong><span>${escapeHtml(t("newProcess.additionalDetailsHint"))}</span></span>
-          ${icon("chevronDown", 16)}
-        </summary>
-        <div class="process-form-disclosure-content">
+/**
+ * Returns the salary type, currency, and range fields.
+ * @returns {string} HTML for the salary grid.
+ */
+function newProcessSalaryMarkup() {
+  return `
           <div class="form-grid form-grid-salary">
             <div>
               <label class="meta-label" for="create-salary-type">${escapeHtml(t("form.salaryType"))}</label>
@@ -1950,7 +2221,15 @@ function openNewProcessModal() {
               <input id="create-salary-max" type="number" name="salary_max" placeholder="${escapeAttr(t("form.maximumSalaryPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
             </div>
           </div>
+  `;
+}
 
+/**
+ * Returns the recruiter source, name, and agency fields.
+ * @returns {string} HTML for the recruiter grid.
+ */
+function newProcessRecruiterMarkup() {
+  return `
           <div class="form-grid form-grid-three">
             <div>
               <label class="meta-label" for="create-recruiter-type">${escapeHtml(t("form.recruiterSource"))}</label>
@@ -1962,17 +2241,35 @@ function openNewProcessModal() {
             </div>
             <div>
               <label class="meta-label" for="create-recruiter-name">${escapeHtml(t("form.recruiterNameOptional"))}</label>
-              <input id="create-recruiter-name" type="text" name="recruiter_name" autocomplete="name" placeholder="${escapeAttr(t("form.recruiterNamePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+              <input id="create-recruiter-name" type="text" name="recruiter_name" maxlength="${INPUT_LIMITS.shortText}" autocomplete="name" placeholder="${escapeAttr(t("form.recruiterNamePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
             </div>
             <div>
               <label class="meta-label" for="create-recruiter-agency">${escapeHtml(t("form.recruitingAgency"))}</label>
-              <input id="create-recruiter-agency" type="text" name="recruiter_agency" autocomplete="organization" placeholder="${escapeAttr(t("form.recruitingAgencyPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+              <input id="create-recruiter-agency" type="text" name="recruiter_agency" maxlength="${INPUT_LIMITS.shortText}" autocomplete="organization" placeholder="${escapeAttr(t("form.recruitingAgencyPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
             </div>
           </div>
+  `;
+}
+
+/**
+ * Returns the collapsible section with salary, recruiter, company domain, and keyword fields.
+ * @returns {string} HTML for the additional details section.
+ */
+function newProcessDetailsMarkup() {
+  return `
+      <details class="process-form-disclosure">
+        <summary class="process-form-disclosure-summary">
+          <span class="process-form-disclosure-copy"><strong>${escapeHtml(t("newProcess.additionalDetails"))}</strong><span>${escapeHtml(t("newProcess.additionalDetailsHint"))}</span></span>
+          ${icon("chevronDown", 16)}
+        </summary>
+        <div class="process-form-disclosure-content">
+          ${newProcessSalaryMarkup()}
+
+          ${newProcessRecruiterMarkup()}
 
           <div>
             <label class="meta-label" for="create-company-domain">${escapeHtml(t("form.companyDomain"))}</label>
-            <input id="create-company-domain" type="text" name="company_domain" placeholder="example.com" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+            <input id="create-company-domain" type="text" name="company_domain" maxlength="${INPUT_LIMITS.domain}" placeholder="example.com" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
           </div>
 
           <div>
@@ -1984,7 +2281,15 @@ function openNewProcessModal() {
           </div>
         </div>
       </details>
+  `;
+}
 
+/**
+ * Returns the collapsible section with the interview preparation notes.
+ * @returns {string} HTML for the preparation section.
+ */
+function newProcessPreparationMarkup() {
+  return `
       <details class="process-form-disclosure">
         <summary class="process-form-disclosure-summary">
           <span class="process-form-disclosure-copy"><strong>${escapeHtml(t("newProcess.preparation"))}</strong><span>${escapeHtml(t("newProcess.preparationHint"))}</span></span>
@@ -1993,26 +2298,34 @@ function openNewProcessModal() {
         <div class="process-form-disclosure-content">
           <div>
             <label class="meta-label inline-icon-text" for="create-reasons-to-change">${icon("compass", 13)} ${escapeHtml(t("newProcess.reasonsToChange"))}</label>
-            <textarea id="create-reasons-to-change" name="reasons_to_change" rows="3" placeholder="${escapeAttr(t("form.reasonsToChangePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
+            <textarea id="create-reasons-to-change" name="reasons_to_change" maxlength="${INPUT_LIMITS.longText}" rows="3" placeholder="${escapeAttr(t("form.reasonsToChangePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
           </div>
 
           <div>
             <label class="meta-label inline-icon-text" for="create-relevant-experience">${icon("user", 13)} ${escapeHtml(t("form.relevantExperience"))}</label>
-            <textarea id="create-relevant-experience" name="experience_notes" rows="3" placeholder="${escapeAttr(t("form.relevantExperiencePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
+            <textarea id="create-relevant-experience" name="experience_notes" maxlength="${INPUT_LIMITS.longText}" rows="3" placeholder="${escapeAttr(t("form.relevantExperiencePlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
           </div>
 
           <div>
             <label class="meta-label inline-icon-text" for="create-expected-salary">${icon("euro", 13)} ${escapeHtml(t("form.expectedSalary"))}</label>
-            <input id="create-expected-salary" type="text" name="expected_salary" placeholder="${escapeAttr(t("form.expectedSalaryPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+            <input id="create-expected-salary" type="text" name="expected_salary" maxlength="${INPUT_LIMITS.shortText}" placeholder="${escapeAttr(t("form.expectedSalaryPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
           </div>
 
           <div>
             <label class="meta-label inline-icon-text" for="create-interview-notes">${icon("fileText", 13)} ${escapeHtml(t("newProcess.myNotes"))}</label>
-            <textarea id="create-interview-notes" name="interview_notes" rows="3" placeholder="${escapeAttr(t("form.myNotesPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
+            <textarea id="create-interview-notes" name="interview_notes" maxlength="${INPUT_LIMITS.longText}" rows="3" placeholder="${escapeAttr(t("form.myNotesPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;"></textarea>
           </div>
         </div>
       </details>
+  `;
+}
 
+/**
+ * Returns the referral choice, the stages note, and the form buttons, and closes the form element.
+ * @returns {string} HTML for the bottom of the form.
+ */
+function newProcessFooterMarkup() {
+  return `
       <div class="process-form-referral-choice">
         <input type="checkbox" name="is_referral" id="create-referral-cb" style="accent-color: #c084fc; width: 16px; height: 16px; cursor: pointer;" />
         <label for="create-referral-cb" class="process-form-referral-label">
@@ -2028,18 +2341,13 @@ function openNewProcessModal() {
       </div>
     </form>
   `;
+}
 
-  const form = modalEl.querySelector("#new-process-form");
-  const initialFocus = window.matchMedia?.("(max-width: 600px)").matches
-    ? ".modal-close-btn"
-    : jobImportEnabled
-      ? "#job-import-url"
-      : "#create-position-title";
-  activateModal(modalEl, initialFocus);
-  const keywordInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="keyword_note"]'));
-  const countEl = modalEl.querySelector("#keyword-char-count");
-  const closeBtn = modalEl.querySelector(".modal-close-btn");
-  const cancelBtn = modalEl.querySelector(".btn-cancel");
+/**
+ * Makes the company overview editor of the new process form switch between its source and preview tabs.
+ * @param {Element} form - The new process form.
+ */
+function bindOverviewEditorTabs(form) {
   const overviewInput = /** @type {HTMLInputElement} */ (form.querySelector("#create-company-overview"));
   const overviewSource = /** @type {HTMLElement} */ (form.querySelector("#create-overview-source-panel"));
   const overviewPreview = /** @type {HTMLElement} */ (form.querySelector("#create-overview-preview"));
@@ -2081,6 +2389,55 @@ function openNewProcessModal() {
       overviewTabs[nextIndex].focus();
     });
   });
+}
+
+/**
+ * Keeps the salary type in step with the minimum and maximum the user types.
+ * @param {Element} form - The new process form.
+ */
+function bindSalaryTypeSync(form) {
+  const minInput = /** @type {HTMLInputElement | null} */ (form.querySelector('input[name="salary_min"]'));
+  const maxInput = /** @type {HTMLInputElement | null} */ (form.querySelector('input[name="salary_max"]'));
+  const salaryTypeSelect = /** @type {HTMLSelectElement | null} */ (form.querySelector('select[name="salary_type"]'));
+  const updateSalaryTypeFromInputs = () => {
+    const minVal = minInput?.value ? parseInt(minInput.value, 10) : null;
+    const maxVal = maxInput?.value ? parseInt(maxInput.value, 10) : null;
+    const salaryType = resolveSalaryType(minVal, maxVal);
+    if (salaryType && salaryTypeSelect) salaryTypeSelect.value = salaryType;
+  };
+  minInput?.addEventListener("input", updateSalaryTypeFromInputs);
+  maxInput?.addEventListener("input", updateSalaryTypeFromInputs);
+}
+
+/**
+ * Opens modal with the New Selection Process creation form.
+ */
+function openNewProcessModal() {
+  cancelPendingFlipClose(true);
+  resetModalAnimation();
+  modalEl.classList.remove("data-transfer-modal");
+  modalEl.classList.add("new-process-modal");
+  backdropEl.classList.add("active");
+  modalEl.innerHTML = [
+    newProcessHeadMarkup(),
+    newProcessLinksMarkup(),
+    newProcessDetailsMarkup(),
+    newProcessPreparationMarkup(),
+    newProcessFooterMarkup(),
+  ].join("\n");
+
+  const form = /** @type {HTMLFormElement} */ (modalEl.querySelector("#new-process-form"));
+  const initialFocus = window.matchMedia?.("(max-width: 600px)").matches
+    ? ".modal-close-btn"
+    : jobImportEnabled
+      ? "#job-import-url"
+      : "#create-position-title";
+  activateModal(modalEl, initialFocus);
+  const keywordInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="keyword_note"]'));
+  const countEl = modalEl.querySelector("#keyword-char-count");
+  const closeBtn = modalEl.querySelector(".modal-close-btn");
+  const cancelBtn = modalEl.querySelector(".btn-cancel");
+  bindOverviewEditorTabs(form);
 
   keywordInput.addEventListener("input", () => {
     countEl.textContent = String(keywordInput.value.length);
@@ -2097,17 +2454,7 @@ function openNewProcessModal() {
   closeBtn.addEventListener("click", closeForm);
   cancelBtn.addEventListener("click", closeForm);
 
-  const minInput = /** @type {HTMLInputElement | null} */ (form.querySelector('input[name="salary_min"]'));
-  const maxInput = /** @type {HTMLInputElement | null} */ (form.querySelector('input[name="salary_max"]'));
-  const salaryTypeSelect = /** @type {HTMLSelectElement | null} */ (form.querySelector('select[name="salary_type"]'));
-  const updateSalaryTypeFromInputs = () => {
-    const minVal = minInput?.value ? parseInt(minInput.value, 10) : null;
-    const maxVal = maxInput?.value ? parseInt(maxInput.value, 10) : null;
-    const salaryType = resolveSalaryType(minVal, maxVal);
-    if (salaryType && salaryTypeSelect) salaryTypeSelect.value = salaryType;
-  };
-  minInput?.addEventListener("input", updateSalaryTypeFromInputs);
-  maxInput?.addEventListener("input", updateSalaryTypeFromInputs);
+  bindSalaryTypeSync(form);
   const jobImport = bindJobImport(form);
   form.addEventListener("submit", (event) => submitNewJobForm(event, form, closeForm, jobImport.technologyIds));
 }
@@ -2338,7 +2685,7 @@ function clearPostingSalaryFilter() {
   if (processFilterCurrency) processFilterCurrency.value = "";
 }
 
-processFilterClear?.addEventListener("click", (event) => {
+processFilterClear?.addEventListener("click", () => {
   currentFilter = "all";
   currentStatusFilter = "all";
   try {

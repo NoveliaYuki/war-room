@@ -267,7 +267,16 @@ func TestRelatedSavedChangesResetJobActivity(t *testing.T) {
 	}
 }
 
-func TestJobActivityTriggersCoverSavedCardAndRelatedChanges(t *testing.T) {
+// activityFixture holds the rows that the job activity trigger test changes.
+type activityFixture struct {
+	repo                 *Repository
+	job, other           *models.Job
+	stageA, stageB       *models.Stage
+	questionA, questionB *models.Question
+}
+
+func newActivityFixture(t *testing.T) *activityFixture {
+	t.Helper()
 	repo := newImportRepositoryFixture(t)
 	job := &models.Job{ID: "activity-all", CompanyName: "Example", PositionTitle: "Engineer", Status: models.StatusWaiting,
 		SalaryType: models.SalaryUnknown, SalaryCurrency: "EUR", RecruiterType: models.RecruiterNone}
@@ -286,11 +295,18 @@ func TestJobActivityTriggersCoverSavedCardAndRelatedChanges(t *testing.T) {
 	insertActivityQuestion(t, repo, questionA)
 	insertActivityQuestion(t, repo, questionB)
 	createActivityTechnology(t, repo)
+	return &activityFixture{repo: repo, job: job, other: other, stageA: stageA, stageB: stageB, questionA: questionA, questionB: questionB}
+}
 
-	actions := []struct {
-		name string
-		run  func() error
-	}{
+type activityAction struct {
+	name string
+	run  func() error
+}
+
+// activityActions lists the changes that must reset the job's last activity, in the order the test applies them.
+func activityActions(f *activityFixture) []activityAction {
+	repo, job, other, stageA, stageB, questionA, questionB := f.repo, f.job, f.other, f.stageA, f.stageB, f.questionA, f.questionB
+	return []activityAction{
 		{name: "job edit", run: func() error {
 			return repo.UpdateJob(testUserID, job.ID, map[string]interface{}{"description": "Updated role"})
 		}},
@@ -324,9 +340,13 @@ func TestJobActivityTriggersCoverSavedCardAndRelatedChanges(t *testing.T) {
 		{name: "question delete", run: func() error { return repo.DeleteQuestion(testUserID, questionA.ID) }},
 		{name: "stage delete", run: func() error { return repo.DeleteStage(testUserID, stageB.ID) }},
 	}
-	for _, action := range actions {
+}
+
+func TestJobActivityTriggersCoverSavedCardAndRelatedChanges(t *testing.T) {
+	f := newActivityFixture(t)
+	for _, action := range activityActions(f) {
 		t.Run(action.name, func(t *testing.T) {
-			assertActivityAction(t, repo, job.ID, action.run)
+			assertActivityAction(t, f.repo, f.job.ID, action.run)
 		})
 	}
 }

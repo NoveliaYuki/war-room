@@ -1,8 +1,9 @@
 /**
- * Shows the saved sample records in the interface language.
+ * @fileoverview Shows the saved sample records in the interface language.
  * Sample text is saved in English; a field is translated only while it still holds that seeded text,
  * so anything the visitor typed stays exactly as written.
  */
+
 import { buildDemoJobs, buildHistoricalDemoJobs } from "./jobs.js";
 import { textFor } from "./text.js";
 
@@ -27,7 +28,11 @@ const seedCache = new Map();
 
 const interviewerKey = (stageId, index) => `${stageId}#interviewer-${index}`;
 
-/** Collects every seeded text field in one language, keyed by record ID and field name. */
+/**
+ * Collects every seeded text field in one language.
+ * @param {string} language - Interface language code.
+ * @returns {Map<string, string>} Seed text keyed by `recordId|field`.
+ */
 function seedText(language) {
   if (seedCache.has(language)) return seedCache.get(language);
   const values = new Map();
@@ -49,7 +54,15 @@ function seedText(language) {
   return values;
 }
 
-/** Replaces each field still holding its `from` seed text with the `to` seed text. */
+/**
+ * Replaces each field still holding its `from` seed text with the `to` seed text.
+ * @param {Record<string, any> | null | undefined} record - The record to change in place.
+ * @param {string} key - Identifier that prefixes the record's seed keys.
+ * @param {string[]} fields - Names of the fields that may hold seed text.
+ * @param {Map<string, string>} from - Seed text the record currently shows.
+ * @param {Map<string, string>} to - Seed text to show instead.
+ * @returns {Record<string, any> | null | undefined} The same record.
+ */
 function swapFields(record, key, fields, from, to) {
   if (!record) return record;
   for (const field of fields) {
@@ -59,6 +72,13 @@ function swapFields(record, key, fields, from, to) {
   return record;
 }
 
+/**
+ * Swaps the seed text of a stage, its interviewers, and its questions.
+ * @param {Record<string, any>} stage - The stage to change in place.
+ * @param {Map<string, string>} from - Seed text the stage currently shows.
+ * @param {Map<string, string>} to - Seed text to show instead.
+ * @returns {Record<string, any>} The same stage.
+ */
 function swapStage(stage, from, to) {
   swapFields(stage, stage.id, STAGE_FIELDS, from, to);
   if (Array.isArray(stage.interviewers)) {
@@ -71,12 +91,20 @@ function swapStage(stage, from, to) {
   return stage;
 }
 
-/** Returns the seed maps for showing English records in `language`, or null for English. */
+/**
+ * Pairs the seed text maps for showing English records in another language.
+ * @param {string} language - Interface language code.
+ * @returns {[Map<string, string>, Map<string, string>] | null} English and target seed text, or null for English.
+ */
 function toLanguage(language) {
   return language && language !== "en" ? [seedText("en"), seedText(language)] : null;
 }
 
-/** Returns the seed maps for saving `language` text as English, or null for English. */
+/**
+ * Pairs the seed text maps for saving text shown in another language as English.
+ * @param {string} language - Interface language code.
+ * @returns {[Map<string, string>, Map<string, string>] | null} Target and English seed text, or null for English.
+ */
 function toEnglish(language) {
   return language && language !== "en" ? [seedText(language), seedText("en")] : null;
 }
@@ -95,25 +123,47 @@ export function localizeDemoJob(job, language) {
   return job;
 }
 
-/** Translates a copy of a saved sample stage, changing it in place. */
+/**
+ * Translates a copy of a saved sample stage.
+ * @param {Record<string, any>} stage - A copy the caller owns; it is changed in place.
+ * @param {string} language - Interface language code.
+ * @returns {Record<string, any>} The same stage.
+ */
 export function localizeDemoStage(stage, language) {
   const maps = toLanguage(language);
   return maps ? swapStage(stage, ...maps) : stage;
 }
 
-/** Translates a copy of a saved sample question, changing it in place. */
+/**
+ * Translates a copy of a saved sample question.
+ * @param {Record<string, any>} question - A copy the caller owns; it is changed in place.
+ * @param {string} language - Interface language code.
+ * @returns {Record<string, any>} The same question.
+ */
 export function localizeDemoQuestion(question, language) {
   const maps = toLanguage(language);
   return maps ? swapFields(question, question.id, QUESTION_FIELDS, ...maps) : question;
 }
 
-/** Returns a job update whose untouched sample text is stored in English again. */
+/**
+ * Prepares a job update for saving by restoring untouched sample text to English.
+ * @param {string} id - Identifier of the job.
+ * @param {Record<string, any>} payload - The fields the visitor changed.
+ * @param {string} language - Interface language code.
+ * @returns {Record<string, any>} The update to save.
+ */
 export function canonicalDemoJobPayload(id, payload, language) {
   const maps = toEnglish(language);
   return maps ? swapFields({ ...payload }, id, JOB_FIELDS, ...maps) : payload;
 }
 
-/** Returns a stage update whose untouched sample text is stored in English again. */
+/**
+ * Prepares a stage update for saving by restoring untouched sample text to English.
+ * @param {string} id - Identifier of the stage.
+ * @param {Record<string, any>} payload - The fields the visitor changed.
+ * @param {string} language - Interface language code.
+ * @returns {Record<string, any>} The update to save.
+ */
 export function canonicalDemoStagePayload(id, payload, language) {
   const maps = toEnglish(language);
   if (!maps) return payload;
@@ -122,19 +172,36 @@ export function canonicalDemoStagePayload(id, payload, language) {
   return fields;
 }
 
-/** Returns a question update whose untouched sample text is stored in English again. */
+/**
+ * Prepares a question update for saving by restoring untouched sample text to English.
+ * @param {string} id - Identifier of the question.
+ * @param {Record<string, any>} payload - The fields the visitor changed.
+ * @param {string} language - Interface language code.
+ * @returns {Record<string, any>} The update to save.
+ */
 export function canonicalDemoQuestionPayload(id, payload, language) {
   const maps = toEnglish(language);
   return maps ? swapFields({ ...payload }, id, QUESTION_FIELDS, ...maps) : payload;
 }
 
-/** Returns the name to show for a sample search period that still has its seeded name. */
+/**
+ * Names a sample search period in the interface language while it still has its seeded name.
+ * @param {Record<string, any>} period - The saved search period.
+ * @param {string} language - Interface language code.
+ * @returns {string} The name to show.
+ */
 export function localizeDemoPeriodName(period, language) {
   const key = PERIOD_NAMES[period.id];
   return key && period.name === textFor("en").periods[key] ? textFor(language).periods[key] : period.name;
 }
 
-/** Returns the name to save for a sample search period, keeping its seeded English name when unchanged. */
+/**
+ * Names a sample search period for saving, keeping its seeded English name when the visitor left it unchanged.
+ * @param {string} id - Identifier of the search period.
+ * @param {string} name - The name shown in the interface.
+ * @param {string} language - Interface language code.
+ * @returns {string} The name to save.
+ */
 export function canonicalDemoPeriodName(id, name, language) {
   const key = PERIOD_NAMES[id];
   return key && name === textFor(language).periods[key] ? textFor("en").periods[key] : name;

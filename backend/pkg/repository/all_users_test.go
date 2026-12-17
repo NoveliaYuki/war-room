@@ -10,10 +10,8 @@ import (
 	"war-room/backend/pkg/models"
 )
 
-// newAllUsersTestDB seeds two users, matching the shape of newCoverageDB in
-// tests/unit but local to this package so these *AllUsers repository
-// functions (used only by the install-wide disaster-recovery mirror) can be
-// exercised directly.
+// newAllUsersTestDB seeds two users so the install-wide *AllUsers repository
+// functions of the recovery mirror can be tested directly.
 func newAllUsersTestDB(t *testing.T) (*Repository, string, string) {
 	t.Helper()
 	dir := t.TempDir()

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the session check and the sign-in screen.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkSession, renderSignInView } from "../../public/js/auth/signInView.js";
 import { t } from "../../public/js/i18n.js";
@@ -8,7 +12,10 @@ const fullPage = `
   <div id="detail-modal"><p>loading skeleton</p></div>
   <section id="sign-in-screen" hidden><p id="sign-in-message" data-i18n="signIn.message">Sign in</p></section>`;
 
-/** @param {string} search - Query string to place on the page URL. */
+/**
+ * Puts a query string on the page URL.
+ * @param {string} search - Query string to place on the page URL.
+ */
 function visitWithSearch(search) {
   window.history.replaceState({}, "", `/${search}`);
 }

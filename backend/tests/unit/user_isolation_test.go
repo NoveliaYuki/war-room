@@ -111,13 +111,9 @@ func assertIndependentCVNumbering(t *testing.T, cvA, cvB *models.CVVersion) {
 	}
 }
 
-// TestUserDataIsolation pins the multi-user contract for Phase 4 of the
-// Google Sign-In rework: every JobService read, list, update, and delete is
-// scoped to the calling user, and a record that belongs to a different user
-// behaves exactly as if it does not exist. Two synthetic users are seeded
-// directly in the database (this predates any real multi-account sign-in,
-// which only ever allows one real account) so the test can prove isolation
-// without depending on the HTTP session layer built in later phases.
+// TestUserDataIsolation pins the multi-user contract: every JobService read, list, update, and delete
+// is scoped to the calling user, and a record that belongs to another user behaves as if it does not
+// exist. Two synthetic users are seeded directly in the database, so no HTTP session layer is involved.
 func TestUserDataIsolation(t *testing.T) {
 	fixture := newIsolationFixture(t)
 

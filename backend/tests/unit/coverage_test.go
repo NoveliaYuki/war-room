@@ -1048,10 +1048,7 @@ func TestDatabaseRestoreFromBackup(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { closeTestResource(t, db) })
-	// restoreFromBackupIfEmpty (pkg/database/db.go, out of scope) restores
-	// every row unowned (user_id NULL), exactly like a crashed/empty
-	// install; claim it for testUserID the same way the first real sign-in
-	// would, via ClaimUnownedData, before asserting with scoped queries.
+	// The restore leaves every row unowned; claim them for testUserID before asserting with scoped queries.
 	claimUnownedDataForTestUser(t, db)
 	repo := repository.New(db)
 	job, err := repo.GetJobByID(testUserID, "restore-job")
@@ -1068,11 +1065,8 @@ func TestDatabaseRestoreFromBackup(t *testing.T) {
 	}
 }
 
-// claimUnownedDataForTestUser seeds testUserID and claims every currently
-// unowned (user_id IS NULL) row for it, mirroring what the first real
-// sign-in does via AuthService. Used by tests that assert against data
-// restored from a local disaster-recovery snapshot (backup.json), which
-// pkg/database/db.go deliberately leaves unclaimed.
+// claimUnownedDataForTestUser seeds testUserID and claims every unowned (user_id IS NULL) row for it,
+// as the first real sign-in does. Restoring a local backup snapshot leaves its rows unclaimed.
 func claimUnownedDataForTestUser(t *testing.T, db *sql.DB) {
 	t.Helper()
 	tx, err := db.Begin()

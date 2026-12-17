@@ -1150,12 +1150,9 @@ func TestColumnMigrationsReturnQueryAndAlterErrors(t *testing.T) {
 	}
 }
 
-// TestRunFinalSchemaMigrationReportsUnknownVersion covers runFinalSchemaMigration's
-// own default branch. Version 13 is handled outside its switch (it goes through
-// applyOpenEndedSearchPeriodMigration at the applySchemaMigration level instead),
-// so calling runSchemaMigration directly with it reaches that default branch --
-// kept as its own test, not folded into TestSchemaMigrationDispatchReportsFailures,
-// to stay under that function's cyclomatic complexity limit.
+// TestRunFinalSchemaMigrationReportsUnknownVersion covers the default branch of
+// runFinalSchemaMigration. Version 13 is handled by applySchemaMigration, so
+// passing it to runSchemaMigration directly reaches that branch.
 func TestRunFinalSchemaMigrationReportsUnknownVersion(t *testing.T) {
 	db := openMigrationTestDB(t)
 	err := runSchemaMigration(migrationTestExecutor{db: db}, 13)
@@ -1275,10 +1272,8 @@ func TestJobActivityMigrationBackfillsGraceAndTracksStages(t *testing.T) {
 	assertJobActivityTimestamp(t, db, "legacy-job", 1)
 }
 
-// TestJobActivityMigrationSkipsTechnologyTriggersWhenCatalogAbsent covers an
-// install migrating straight through version 14 before the technology
-// catalog (job_technologies, introduced at version 8) ever existed on that
-// row's execution path within a single schemaExecutor call.
+// TestJobActivityMigrationSkipsTechnologyTriggersWhenCatalogAbsent covers
+// migrating a database that has no job_technologies table (added at version 8).
 func TestJobActivityMigrationSkipsTechnologyTriggersWhenCatalogAbsent(t *testing.T) {
 	db := openMigrationTestDB(t)
 	mustExecMigrationTest(t, db, schemaSQL)

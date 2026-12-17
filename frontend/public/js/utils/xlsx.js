@@ -34,7 +34,11 @@ export function cleanText(value) {
     .replace(INVALID_XML, "");
 }
 
-/** Cuts text to Excel's cell limit without splitting a surrogate pair. */
+/**
+ * Cuts text to Excel's cell limit without splitting a surrogate pair.
+ * @param {string} text - Cell text.
+ * @returns {string} The text, shortened when it is longer than the limit.
+ */
 function truncate(text) {
   if (text.length <= MAX_CELL_LENGTH) return text;
   const cut = text.slice(0, MAX_CELL_LENGTH);
@@ -101,12 +105,21 @@ export function sheetName(name) {
   return Array.from(cleaned).slice(0, MAX_SHEET_NAME_LENGTH).join("").trim() || "Sheet";
 }
 
-/** Returns true when a cell has nothing to write. */
+/**
+ * Returns true when a cell has nothing to write.
+ * @param {unknown} value - Cell value.
+ * @returns {boolean} Whether the value is null, undefined, or "".
+ */
 function isBlank(value) {
   return value == null || value === "";
 }
 
-/** Writes one cell, or "" for an empty cell that needs no style. */
+/**
+ * Writes one cell, or "" for an empty cell that needs no style.
+ * @param {CellSpec} cell - The cell's kind and value.
+ * @param {string} reference - The cell's address, such as "B3".
+ * @returns {string} The cell's XML; text is stored inline, and numbers or dates as numbers when the value is numeric.
+ */
 function cellXml(cell, reference) {
   const style = STYLES[cell.kind] ?? 0;
   if (isBlank(cell.value)) return cell.kind === "group" ? `<c r="${reference}" s="${style}"/>` : "";
@@ -137,7 +150,11 @@ function sheetViewXml(frozenRows) {
   return `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${frozenRows}" topLeftCell="${topLeft}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="${topLeft}" sqref="${topLeft}"/></sheetView></sheetViews>`;
 }
 
-/** Returns the autofilter range, from the filter row to the last row, across every column. */
+/**
+ * Returns the autofilter range, from the filter row to the last row, across every column.
+ * @param {WorksheetSpec} sheet - The sheet's layout and rows.
+ * @returns {string} A range such as "A2:K40", or "" when the sheet has no filter row.
+ */
 function filterRange(sheet) {
   if (!sheet.filterRow) return "";
   const lastRow = Math.max(sheet.rows.length, sheet.filterRow);
@@ -169,7 +186,12 @@ export function worksheetXml(sheet) {
   );
 }
 
-/** Returns a sheet-qualified absolute range for a defined name, quoting the sheet name. */
+/**
+ * Returns a sheet-qualified absolute range for a defined name, quoting the sheet name.
+ * @param {string} name - Sheet tab name.
+ * @param {string} range - A relative range such as "A2:K40".
+ * @returns {string} The range as written in a defined name, such as "'Board'!$A$2:$K$40".
+ */
 function absoluteRange(name, range) {
   const absolute = range.replace(/([A-Z]+)(\d+)/g, "$$$1$$$2");
   return `'${name.replaceAll("'", "''")}'!${absolute}`;
@@ -216,7 +238,7 @@ function contentTypesXml(sheets) {
 
 const ROOT_RELS = `${XML_HEADER}<Relationships xmlns="${PACKAGE_REL_NS}"><Relationship Id="rId1" Type="${REL_NS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
 
-// Order of cellXfs entries must match STYLES. fills[0] and fills[1] are the two fills Excel reserves.
+// fills[0] and fills[1] are the two fills Excel reserves.
 const STYLES_XML =
   `${XML_HEADER}<styleSheet xmlns="${MAIN_NS}">` +
   '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts>' +

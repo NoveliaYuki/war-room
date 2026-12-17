@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Unit tests for the demo store at startup: the first load, upgrades of an older saved board, blocked browser storage,
+ * and the refresh of sample meeting dates.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildHistoricalDemoJobs, initialJobs } from "../../demo/data/jobs.js";
 import { initialTechnologies } from "../../demo/data/technologies.js";
@@ -7,7 +12,6 @@ import {
   freezeClock,
   KEYS,
   loadStore,
-  localDay,
   makeJob,
   makeStage,
   NOW,
@@ -120,7 +124,11 @@ describe("demo store with browser storage unavailable", () => {
 });
 
 describe("demo store upgrade from an older saved board", () => {
-  /** Saves a board from before the current seed version. */
+  /**
+   * Saves a board from before the current seed version.
+   * @param {object[]} jobs - Saved processes.
+   * @param {string} [technologies] - Saved technology catalog text, left unsaved when undefined.
+   */
   function seedOldBoard(jobs, technologies) {
     window.localStorage.setItem(KEYS.jobs, JSON.stringify(jobs));
     window.localStorage.setItem(KEYS.seedVersion, "5");
@@ -313,19 +321,30 @@ describe("demo store waiting processes without activity", () => {
 });
 
 describe("demo store sample meeting dates", () => {
-  /** Saves a board last refreshed yesterday so the meeting dates are recalculated on load. */
+  /**
+   * Saves a board last refreshed yesterday so the meeting dates are recalculated on load.
+   * @param {object[]} jobs - Saved processes.
+   */
   function seedStaleSchedule(jobs) {
     seedSettledStorage({ jobs });
     window.localStorage.setItem(KEYS.scheduleDate, "2027-03-14");
   }
 
-  /** Returns the saved stage with the given ID. */
+  /**
+   * Returns the saved stage with the given ID.
+   * @param {string} id - Stage ID.
+   * @returns {any} The saved stage.
+   */
   const savedStage = (id) =>
     readStored(KEYS.jobs)
       .flatMap((job) => job.stages)
       .find((stage) => stage.id === id);
 
-  /** Counts the days from today to a saved meeting date. */
+  /**
+   * Counts the days from today to a saved meeting date.
+   * @param {string} date - Meeting date as `YYYY-MM-DD`.
+   * @returns {number} Whole days, negative for a past date.
+   */
   const daysFromToday = (date) => Math.round((new Date(`${date}T12:00:00`).getTime() - NOW.getTime()) / (DAY * 1000));
 
   it("puts the first sample's second stage on today and spreads the others around it", async () => {

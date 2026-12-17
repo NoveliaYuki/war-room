@@ -1,3 +1,5 @@
+/** @fileoverview Shared process helpers for the root scripts: the process starter and the entry point guard that sets the exit code. */
+
 import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";

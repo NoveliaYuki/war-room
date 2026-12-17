@@ -54,7 +54,11 @@ export function foldText(value) {
   return normalizeText(value).replace(/\s+/g, " ").toLowerCase();
 }
 
-/** Turns "70.000", "70,000", "72,5", or "85,000.40" into text Number reads: groups of three after a dot or comma are thousands. */
+/**
+ * Turns "70.000", "70,000", "72,5", or "85,000.40" into text Number reads: groups of three after a dot or comma are thousands.
+ * @param {string} digits - Digits with optional dots and commas.
+ * @returns {string} The same amount written with at most one decimal point and no thousands separators.
+ */
 function decimalText(digits) {
   if (/^\d{1,3}([.,])\d{3}(?:\1\d{3})*$/.test(digits)) return digits.replace(/[.,]/g, "");
   const point = Math.max(digits.lastIndexOf("."), digits.lastIndexOf(","));
@@ -77,7 +81,11 @@ export function amountOf(value) {
   return match[2] ? amount * 1000 : amount;
 }
 
-/** Returns the ISO date of a 1900-system serial number, or null outside Excel's date range. */
+/**
+ * Returns the ISO date of a 1900-system serial number, or null outside Excel's date range.
+ * @param {number} serial - Excel date serial number; any fraction (time of day) is ignored.
+ * @returns {string | null} The YYYY-MM-DD date, or null when the serial is not a valid date.
+ */
 function serialDate(serial) {
   const day = Math.floor(serial);
   if (!(day >= 1 && day <= MAX_DATE_SERIAL)) return null;
@@ -100,11 +108,22 @@ export function isoDateOf(value, dateOffset = 0) {
   return serialDate(dateSerial(Number(parts[1]), Number(parts[2]), Number(parts[3]))) === iso ? iso : null;
 }
 
-/** Returns a date cell as comparable text: its ISO date when it holds one, otherwise its text. */
+/**
+ * Returns a date cell as comparable text: its ISO date when it holds one, otherwise its text.
+ * @param {unknown} value - Cell value.
+ * @param {number} dateOffset - Days to add to a serial number.
+ * @returns {string} The YYYY-MM-DD date, or the cell's normalized text.
+ */
 function dateText(value, dateOffset) {
   return isoDateOf(value, dateOffset) ?? normalizeText(value);
 }
 
+/**
+ * Compares two parsed amounts, treating two empty cells as equal.
+ * @param {number | null} left - First amount.
+ * @param {number | null} right - Second amount.
+ * @returns {boolean} Whether both amounts are the same, or both are empty.
+ */
 function sameAmount(left, right) {
   return left === right || (left == null && right == null);
 }
@@ -137,6 +156,10 @@ export function sameAsExported(kind, cell, exported, dateOffset = 0) {
  * @property {Set<string>} unknownCompany - Folded names of the undisclosed company placeholder.
  */
 
+/**
+ * Adds the labels of the selected language to the lookups, along with the stored values themselves.
+ * @param {LabelIndex} index - The lookups, changed in place.
+ */
 function addLanguageLabels(index) {
   for (const [kind, keys] of Object.entries(LABEL_KEYS)) {
     for (const [stored, key] of Object.entries(keys))
@@ -168,7 +191,19 @@ export function buildLabelIndex() {
   return index;
 }
 
+/**
+ * Wraps a cell value that was read successfully.
+ * @param {unknown} value - The stored value.
+ * @returns {{ value: unknown }} The accepted result.
+ */
 const accept = (value) => ({ value });
+
+/**
+ * Describes a cell that cannot be read.
+ * @param {string} problem - Message key of what is wrong with the cell.
+ * @param {Record<string, string>} [params] - Values to put into the message.
+ * @returns {{ problem: string, params: Record<string, string> }} The rejected result.
+ */
 const reject = (problem, params = {}) => ({ problem, params });
 
 /**
@@ -212,7 +247,13 @@ function readYesNo(cell, context) {
   return value === undefined ? reject("invalidValue", { value: normalizeText(cell) }) : accept(value);
 }
 
-/** Reads a "; "-separated tech stack. Any name missing from the catalog leaves the whole cell unread, so a typo never drops a technology. */
+/**
+ * Reads a "; "-separated tech stack. Any name missing from the catalog leaves the whole cell unread, so a typo never drops a technology.
+ * @param {unknown} cell - Value read from the file.
+ * @param {ImportContext} context - Supplies the saved technologies by folded name.
+ * @returns {{value: unknown}|{problem: string, params: Record<string, string>}} The technology IDs without repeats, or
+ *   the names that are not saved.
+ */
 function readTechnologies(cell, context) {
   const names = normalizeText(cell)
     .split(/[;\n]/)

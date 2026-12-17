@@ -22,11 +22,27 @@ import (
 // maxRequestBytes matches the 1MB bound on the JSON API's job payloads.
 const maxRequestBytes = 1 << 20
 
-const instructions = `War Room tracks the signed-in user's job selection processes.
+// instructions tells the agent how to use the server. The limits come from the
+// service package, which enforces them for the API and the tools alike.
+var instructions = fmt.Sprintf(`War Room tracks the signed-in user's job selection processes.
 Read AGENTS.md in the war-room repository for the rules on creating and reviewing job cards.
 Look up existing processes with list_jobs before creating one. Technologies are a per-user
 catalog: reuse an existing entry or alias before creating a new technology. Deleting
-records, uploading files, and arranging the board stay user actions in the app.`
+records, uploading files, and arranging the board stay user actions in the app.
+Input limits: %s A refused value comes back as an error that names the field.`, limitsText)
+
+// limitsText states the input limits the service enforces for every tool.
+var limitsText = fmt.Sprintf("one-line text (names, titles, agencies, contacts) at most %d characters; descriptions, overviews, "+
+	"notes, and question text at most %d; links (job_post_url, application_url, meeting_url) are http or https addresses of "+
+	"at most %d characters; company_domain is a plain hostname; identifiers are at most %d printable ASCII characters "+
+	"without spaces or slashes; the list_jobs search is at most %d characters and status is waiting, ongoing, accepted, rejected, or all; "+
+	"at most %d interviewers per process or stage and %d technology_ids per process; technology names and aliases at most 80 "+
+	"characters with at most 20 aliases; search period names at most 100; text cannot contain control characters "+
+	"other than tab and line breaks.", service.MaxShortTextRunes, service.MaxLongTextRunes, service.MaxURLRunes,
+	service.MaxIDRunes, service.MaxQueryRunes, service.MaxInterviewers, service.MaxTechnologyIDs)
+
+// limitsNote closes the description of every tool that writes text.
+const limitsNote = " The text, link, and identifier limits are listed in the server instructions."
 
 // JobService is the subset of service.JobService the tools call.
 type JobService interface {
@@ -131,7 +147,8 @@ var errInvalidOrdering = errors.New("invalid ordering: every ID must exist once 
 func optionalFieldsSchema[T any](required ...string) *jsonschema.Schema {
 	schema, err := jsonschema.For[T](nil)
 	if err != nil {
-		panic(err) // the input types are static, so this is a programming error
+		// The input types are static, so this is a programming error.
+		panic(err)
 	}
 	clearRequired(schema)
 	schema.Required = required
@@ -186,7 +203,7 @@ type tools struct {
 
 func (t tools) registerJobTools(server *sdk.Server) {
 	addTool(server, t, &sdk.Tool{Name: "list_jobs",
-		Description: "List job processes, optionally filtered by status or search text. Use get_job for stages and full details."},
+		Description: "List job processes, optionally filtered by status or search text. Use get_job for stages and full details." + limitsNote},
 		func(input listJobsInput) (any, error) {
 			jobs, err := t.jobs.GetAllJobs(t.userID, input.Status, input.Search)
 			if jobs == nil {
@@ -198,10 +215,10 @@ func (t tools) registerJobTools(server *sdk.Server) {
 		Description: "Get one job process with its stages, interviewers, technologies, CV version, and history."},
 		func(input idInput) (any, error) { return t.jobs.GetFullJobDetails(t.userID, input.ID) })
 	addTool(server, t, &sdk.Tool{Name: "create_job", InputSchema: createJobSchema,
-		Description: "Create a job process. Omitted fields take the app's defaults; a non-referral process gets the latest CV version. Set create_default_stages to add the standard interview stages."},
+		Description: "Create a job process. Omitted fields take the app's defaults; a non-referral process gets the latest CV version. Set create_default_stages to add the standard interview stages." + limitsNote},
 		func(input models.CreateJobInput) (any, error) { return t.jobs.CreateJob(t.userID, input) })
 	addTool(server, t, &sdk.Tool{Name: "update_job", InputSchema: updateJobSchema,
-		Description: "Update a job process. Only fields present in changes are modified; technology_ids, when present, replaces the whole Tech Stack."},
+		Description: "Update a job process. Only fields present in changes are modified; technology_ids, when present, replaces the whole Tech Stack." + limitsNote},
 		func(input updateJobInput) (any, error) { return t.jobs.UpdateJob(t.userID, input.ID, input.Changes) })
 	addTool(server, t, &sdk.Tool{Name: "count_jobs",
 		Description: "Count job processes in total and by status (waiting, ongoing, accepted, rejected)."},
@@ -227,12 +244,12 @@ func (t tools) registerCatalogTools(server *sdk.Server) {
 			return map[string]any{"technologies": technologies}, err
 		})
 	addTool(server, t, &sdk.Tool{Name: "create_technology",
-		Description: "Add a technology to the catalog with its known alternate names as aliases."},
+		Description: "Add a technology to the catalog with its known alternate names as aliases." + limitsNote},
 		func(input createTechnologyInput) (any, error) {
 			return t.jobs.CreateTechnology(t.userID, input.Name, input.Aliases)
 		})
 	addTool(server, t, &sdk.Tool{Name: "update_technology",
-		Description: "Rename a technology and replace its aliases."},
+		Description: "Rename a technology and replace its aliases." + limitsNote},
 		func(input updateTechnologyInput) (any, error) {
 			return t.jobs.UpdateTechnology(t.userID, input.ID, input.Name, input.Aliases)
 		})
@@ -249,10 +266,10 @@ func (t tools) registerCatalogTools(server *sdk.Server) {
 
 func (t tools) registerStageTools(server *sdk.Server) {
 	addTool(server, t, &sdk.Tool{Name: "create_stage", InputSchema: createStageSchema,
-		Description: "Add an interview stage to a job process. stage_type is HR, Technical, Cultural, or Offer & Decision."},
+		Description: "Add an interview stage to a job process. stage_type is HR, Technical, Cultural, or Offer & Decision." + limitsNote},
 		func(input models.CreateStageInput) (any, error) { return t.jobs.CreateStage(t.userID, input) })
 	addTool(server, t, &sdk.Tool{Name: "update_stage", InputSchema: updateStageSchema,
-		Description: "Update an interview stage. Only fields present in changes are modified; interviewers, when present, replaces the panel."},
+		Description: "Update an interview stage. Only fields present in changes are modified; interviewers, when present, replaces the panel." + limitsNote},
 		func(input updateStageInput) (any, error) {
 			return t.jobs.UpdateStage(t.userID, input.ID, input.Changes)
 		})
@@ -280,10 +297,10 @@ func (t tools) registerStageTools(server *sdk.Server) {
 
 func (t tools) registerQuestionTools(server *sdk.Server) {
 	addTool(server, t, &sdk.Tool{Name: "create_question",
-		Description: "Add a question to prepare for an interview stage, with optional answer notes. New questions go last."},
+		Description: "Add a question to prepare for an interview stage, with optional answer notes. New questions go last." + limitsNote},
 		func(input models.CreateQuestionInput) (any, error) { return t.jobs.CreateQuestion(t.userID, input) })
 	addTool(server, t, &sdk.Tool{Name: "update_question", InputSchema: updateQuestionSchema,
-		Description: "Update an interview question. Only fields present in changes are modified; set is_asked once it came up in the interview."},
+		Description: "Update an interview question. Only fields present in changes are modified; set is_asked once it came up in the interview." + limitsNote},
 		func(input updateQuestionInput) (any, error) {
 			question, err := t.jobs.UpdateQuestion(t.userID, input.ID, input.Changes)
 			if err == nil && question == nil {
@@ -317,10 +334,10 @@ func (t tools) registerSearchPeriodTools(server *sdk.Server) {
 			return map[string]any{"search_periods": periods}, err
 		})
 	addTool(server, t, &sdk.Tool{Name: "create_search_period", InputSchema: createSearchPeriodSchema,
-		Description: "Start a job search period. Dates are YYYY-MM-DD; omit end_date while the search is still open. Periods may not overlap, and unassigned processes created within its dates join it."},
+		Description: "Start a job search period. Dates are YYYY-MM-DD; omit end_date while the search is still open. Periods may not overlap, and unassigned processes created within its dates join it." + limitsNote},
 		func(input models.SearchPeriodInput) (any, error) { return t.jobs.CreateSearchPeriod(t.userID, input) })
 	addTool(server, t, &sdk.Tool{Name: "update_search_period",
-		Description: "Replace a search period's name and dates; an omitted end_date reopens it. Periods may not overlap; processes already in it stay, and unassigned ones created within the new dates join it."},
+		Description: "Replace a search period's name and dates; an omitted end_date reopens it. Periods may not overlap; processes already in it stay, and unassigned ones created within the new dates join it." + limitsNote},
 		func(input updateSearchPeriodInput) (any, error) {
 			period := models.SearchPeriodInput{Name: input.Name, StartDate: input.StartDate, EndDate: input.EndDate}
 			if err := t.jobs.UpdateSearchPeriod(t.userID, input.ID, period); err != nil {

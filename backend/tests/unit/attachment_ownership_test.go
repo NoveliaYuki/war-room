@@ -9,7 +9,6 @@ import (
 	"war-room/backend/pkg/models"
 )
 
-// TestStoreAttachmentRejectsStageFromAnotherJob protects attachment ownership integrity.
 func TestStoreAttachmentRejectsStageFromAnotherJob(t *testing.T) {
 	_, jobs, _, cfg, db := newCoverageDB(t)
 	firstJob, err := jobs.CreateJob(testUserID, models.CreateJobInput{

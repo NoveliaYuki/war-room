@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Test helper that creates temporary directory trees from a map of files and removes them afterwards.
+ */
+
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";

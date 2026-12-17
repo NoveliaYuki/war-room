@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -33,6 +34,9 @@ func (s *JobService) CreateSearchPeriod(userID string, input models.SearchPeriod
 
 // UpdateSearchPeriod changes a period while retaining all job assignments, if owned by userID.
 func (s *JobService) UpdateSearchPeriod(userID, id string, input models.SearchPeriodInput) error {
+	if err := ValidateID("id", id); err != nil {
+		return err
+	}
 	period, err := normalizeSearchPeriod(input)
 	if err != nil {
 		return err
@@ -57,7 +61,7 @@ func (s *JobService) DeleteSearchPeriod(userID, id string) error {
 
 func normalizeSearchPeriod(input models.SearchPeriodInput) (*models.SearchPeriod, error) {
 	name := strings.TrimSpace(input.Name)
-	if name == "" || len(name) > 100 {
+	if name == "" || utf8.RuneCountInString(name) > 100 || hasForbiddenChars(name) {
 		return nil, fmt.Errorf("%w: period name must contain 1 to 100 characters", ErrInvalidField)
 	}
 	start, err := parseSearchPeriodDate(input.StartDate)

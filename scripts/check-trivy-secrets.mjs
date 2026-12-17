@@ -1,3 +1,5 @@
+/** @fileoverview Reads a Trivy secret scan JSON report on standard input and fails when it lists any secret. */
+
 let input = "";
 
 for await (const chunk of process.stdin) input += chunk;

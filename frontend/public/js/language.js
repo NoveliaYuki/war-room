@@ -2,6 +2,7 @@
  * Sets the page language before the first paint. When it is not English, the page
  * stays hidden until boot.js translates it, so English text never flashes first.
  * Mirrors resolveLanguage in i18n.js: saved choice, then browser languages, then English.
+ * @fileoverview Classic script, loaded by a `<script>` tag, so it must not use `import` or `export`.
  */
 (() => {
   const supported = ["en", "es", "ca"];

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for toast notifications.
+ */
+
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { showToast } from "../../public/js/utils/toast.js";
 

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the spreadsheet helpers: column names, Excel dates, XML escaping, sheet names, and worksheet XML.
+ */
+
 import { describe, expect, it } from "vitest";
 import {
   buildWorkbook,

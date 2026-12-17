@@ -1,6 +1,14 @@
+/**
+ * @fileoverview Unit tests for translating the messages the server returns.
+ */
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-/** Imports a fresh message module with the given interface language saved. */
+/**
+ * Imports a fresh message module with the given interface language saved.
+ * @param {string} language - Language code to save before importing.
+ * @returns {Promise<typeof import("../../public/js/utils/serverMessages.js")>} The freshly loaded module.
+ */
 async function loadMessages(language) {
   vi.resetModules();
   window.localStorage.clear();
@@ -39,6 +47,44 @@ describe("server messages", () => {
     expect(serverMessage('request contains an invalid field value: invalid status "x"', "fallback")).toBe(
       "Un dels valors no és vàlid. Revisa el formulari i torna-ho a provar.",
     );
+  });
+
+  it("translates the input limit details the server names with a field and its limit", async () => {
+    const prefix = "request contains an invalid field value: ";
+    const details = {
+      "text is too long (company_name, at most 200 characters)":
+        "Un campo de texto es demasiado largo. Acórtalo e inténtalo de nuevo.",
+      "text contains characters that are not allowed (description)":
+        "Un campo de texto contiene caracteres no permitidos.",
+      "link must start with http:// or https:// (job_post_url)":
+        "Introduce una dirección web que empiece por http:// o https://.",
+      "company domain must be a plain hostname (company_domain)":
+        "Introduce el dominio de la empresa como un nombre de host, como example.com.",
+      "identifier is not valid (id)":
+        "La referencia de este elemento no es válida. Recarga la página e inténtalo de nuevo.",
+      "too many items (technology_ids, at most 200 items)": "Una lista tiene demasiados elementos.",
+      "number is out of range (salary_min, at most 1000000000000 units)":
+        "Un número está fuera del intervalo permitido.",
+    };
+    const { serverMessage } = await loadMessages("es");
+    for (const [detail, expected] of Object.entries(details)) {
+      expect(serverMessage(prefix + detail, "fallback"), detail).toBe(expected);
+    }
+  });
+
+  it("translates the upload refusals in every language", async () => {
+    const refusals = [
+      "file name must be 255 bytes or fewer and contain no control characters",
+      "CV must be a PDF file",
+      "program and script files cannot be attached",
+    ];
+    for (const language of ["en", "es", "ca"]) {
+      const { serverMessage } = await loadMessages(language);
+      const shown = refusals.map((message) => serverMessage(message, "fallback"));
+      expect(new Set(shown).size, language).toBe(refusals.length);
+      expect(shown, language).not.toContain("fallback");
+      expect(shown.join(" "), language).not.toMatch(/[a-z]+_[a-z]+/);
+    }
   });
 
   it("shows the fallback for unknown messages outside English", async () => {

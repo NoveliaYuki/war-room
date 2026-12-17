@@ -8,6 +8,7 @@ import (
 	"war-room/backend/pkg/jobimport"
 	"war-room/backend/pkg/middleware"
 	"war-room/backend/pkg/models"
+	"war-room/backend/pkg/service"
 )
 
 // maxImportPreviewBytes bounds one posting pasted into the preview request.
@@ -81,7 +82,32 @@ func (h *Handler) previewDraft(r *http.Request, userID, rawURL string) (*jobimpo
 	if !h.cfg.JobImportEnabled {
 		return nil, &jobimport.Error{Code: jobimport.CodeBusy, Message: "Job import is disabled."}
 	}
-	return h.imports.Preview(r.Context(), userID, rawURL)
+	draft, err := h.imports.Preview(r.Context(), userID, rawURL)
+	if err != nil {
+		return nil, err
+	}
+	return sanitizeDraft(draft), nil
+}
+
+// sanitizeDraft makes the text read from a third-party page fit the limits the
+// saved record enforces, so the user can save the draft: control characters are
+// removed, over-long text is cut, and a link or domain that would be refused is dropped.
+func sanitizeDraft(draft *jobimport.Posting) *jobimport.Posting {
+	clean := *draft
+	clean.PositionTitle = service.SanitizeText(clean.PositionTitle, service.MaxShortTextRunes)
+	clean.CompanyName = service.SanitizeText(clean.CompanyName, service.MaxShortTextRunes)
+	clean.CompanyOverview = service.SanitizeText(clean.CompanyOverview, service.MaxLongTextRunes)
+	clean.KeywordNote = service.SanitizeText(clean.KeywordNote, 100)
+	if !service.ValidWebURL(clean.JobPostURL) {
+		clean.JobPostURL = ""
+	}
+	if !service.ValidWebURL(clean.ApplicationURL) {
+		clean.ApplicationURL = ""
+	}
+	if !service.ValidCompanyDomain(clean.CompanyDomain) {
+		clean.CompanyDomain = ""
+	}
+	return &clean
 }
 
 // writeJobImportError still reports a duplicate, because a paste-only link can

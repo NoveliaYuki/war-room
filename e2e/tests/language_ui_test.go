@@ -197,6 +197,13 @@ func captureLanguageState(t *testing.T, page playwright.Page) renderedState {
 
 // languageScreens lists every main screen; each must open in every language.
 func languageScreens() []languageScreen {
+	screens := menuScreens()
+	screens = append(screens, jobScreens()...)
+	return append(screens, libraryScreens()...)
+}
+
+// menuScreens lists the board, its menus, the data and backup dialog, the schedule, and the new process dialog.
+func menuScreens() []languageScreen {
 	return []languageScreen{
 		{"board", func(t *testing.T, run *languageRun, capture func(string)) {
 			capture("")
@@ -216,22 +223,7 @@ func languageScreens() []languageScreen {
 			openAccountMenu(t, run)
 			capture("")
 		}},
-		{"data and backups", func(t *testing.T, run *languageRun, capture func(string)) {
-			openAccountMenu(t, run)
-			requireClick(t, run, "#btn-data-management-menu")
-			waitForLocator(t, run.page.Locator(".backup-schedule[data-ready=true]"), "backup schedule")
-			capture("")
-			previewSpreadsheetImport(t, run)
-			capture("spreadsheet import preview")
-			chooseBackupImport(t, run)
-			capture("encrypted backup import")
-			if run.mode.signedIn {
-				requireClick(t, run, "label.data-format-option:has(input[value=backup])")
-				capture("encrypted backup format")
-				requireClick(t, run, "#backup-schedule-form label:has(input[value=weekly])")
-				capture("weekly backup schedule")
-			}
-		}},
+		{"data and backups", openDataAndBackups},
 		{"schedule", func(t *testing.T, run *languageRun, capture func(string)) {
 			requireClick(t, run, "#tab-schedule")
 			capture("")
@@ -242,20 +234,31 @@ func languageScreens() []languageScreen {
 			capture("")
 			assertValidationLanguage(t, run)
 		}},
-		{"job details", func(t *testing.T, run *languageRun, capture func(string)) {
-			openFixtureDetails(t, run, 0)
-			capture("overview")
-			openFixtureDetails(t, run, 1)
-			tabs := run.page.Locator(".stage-tab-item")
-			count, err := tabs.Count()
-			if err != nil || count == 0 {
-				t.Fatalf("job details show no stage tabs (%s, %dpx, err=%v)", run.language, run.width, err)
-			}
-			for index := 0; index < count; index++ {
-				clickLocator(t, tabs.Nth(index), "open stage tab")
-				capture(fmt.Sprintf("stage %d", index+1))
-			}
-		}},
+	}
+}
+
+// openDataAndBackups opens the data and backups dialog and captures each of its import and backup states.
+func openDataAndBackups(t *testing.T, run *languageRun, capture func(string)) {
+	openAccountMenu(t, run)
+	requireClick(t, run, "#btn-data-management-menu")
+	waitForLocator(t, run.page.Locator(".backup-schedule[data-ready=true]"), "backup schedule")
+	capture("")
+	previewSpreadsheetImport(t, run)
+	capture("spreadsheet import preview")
+	chooseBackupImport(t, run)
+	capture("encrypted backup import")
+	if run.mode.signedIn {
+		requireClick(t, run, "label.data-format-option:has(input[value=backup])")
+		capture("encrypted backup format")
+		requireClick(t, run, "#backup-schedule-form label:has(input[value=weekly])")
+		capture("weekly backup schedule")
+	}
+}
+
+// jobScreens lists the job details and the dialogs that edit them.
+func jobScreens() []languageScreen {
+	return []languageScreen{
+		{"job details", openJobDetails},
 		{"edit details", func(t *testing.T, run *languageRun, capture func(string)) {
 			openFixtureDetails(t, run, 0)
 			requireClick(t, run, ".btn-edit-details")
@@ -271,6 +274,28 @@ func languageScreens() []languageScreen {
 			requireClick(t, run, ".btn-add-stage-interviewer")
 			capture("")
 		}},
+	}
+}
+
+// openJobDetails captures the overview and every stage tab of the fixture job.
+func openJobDetails(t *testing.T, run *languageRun, capture func(string)) {
+	openFixtureDetails(t, run, 0)
+	capture("overview")
+	openFixtureDetails(t, run, 1)
+	tabs := run.page.Locator(".stage-tab-item")
+	count, err := tabs.Count()
+	if err != nil || count == 0 {
+		t.Fatalf("job details show no stage tabs (%s, %dpx, err=%v)", run.language, run.width, err)
+	}
+	for index := 0; index < count; index++ {
+		clickLocator(t, tabs.Nth(index), "open stage tab")
+		capture(fmt.Sprintf("stage %d", index+1))
+	}
+}
+
+// libraryScreens lists the libraries, the language switch while a screen is open, and the delete confirmation.
+func libraryScreens() []languageScreen {
+	return []languageScreen{
 		{"technology library", func(t *testing.T, run *languageRun, capture func(string)) {
 			requireClick(t, run, "#process-filter-trigger")
 			requireClick(t, run, "#btn-technology-library")

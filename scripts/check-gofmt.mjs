@@ -1,3 +1,5 @@
+/** @fileoverview Fails when any Go file of the backend or end-to-end module is not formatted as gofmt prints it. */
+
 import { fileURLToPath } from "node:url";
 import { dirname, relative, resolve } from "node:path";
 import { collectModuleGoFiles } from "./go-files.mjs";

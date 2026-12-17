@@ -852,11 +852,8 @@ func fakeDriveStoreFailureAPI(db *sql.DB, userID string, requests *[]string) htt
 	}
 }
 
-// respondToFailedStoreUpload drops the google_drive_accounts row entirely so
-// the subsequent commit-time saveAccount UPSERT still succeeds (there's no
-// row-level way to make a single UPDATE fail in SQLite the way a corrupt
-// JSON file could before); instead this test's real signal is the delete
-// race asserted via requests, which is unaffected by this helper no-op.
+// respondToFailedStoreUpload drops the google_drive_accounts table so storing
+// the uploaded file ID fails after Drive accepted the upload.
 func respondToFailedStoreUpload(w http.ResponseWriter, db *sql.DB, userID string) {
 	if _, err := db.Exec(`DROP TABLE google_drive_accounts`); err != nil {
 		http.Error(w, "could not break test store", http.StatusInternalServerError)

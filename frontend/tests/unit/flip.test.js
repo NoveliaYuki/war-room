@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for showing and closing the modal immediately when card transitions are not used.
+ */
+
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { openWithFlip, closeWithFlip, cancelPendingFlipClose } from "../../public/js/flip.js";
 

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the labels shown for stored values.
+ */
+
 import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage, t } from "../../public/js/i18n.js";
 import {

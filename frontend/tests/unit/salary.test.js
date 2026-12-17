@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for formatting a salary range.
+ */
+
 import { describe, expect, it } from "vitest";
 import { formatSalary } from "../../public/js/utils/salary.js";
 
