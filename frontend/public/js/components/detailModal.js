@@ -2864,7 +2864,10 @@ function syncSalaryType(minInput, maxInput, salaryTypeSelect) {
 async function openEditDetailsForm(modalEl, backdropEl, job, onSaved) {
   try {
     const periods = await api.getSearchPeriods();
-    modalEl.innerHTML = renderEditDetailsMarkup(job, periods);
+    modalEl.innerHTML = renderEditDetailsMarkup(
+      job,
+      /** @type {Array<{id: string, name: string, start_date: string, end_date?: string}>} */ (periods),
+    );
   } catch (error) {
     showToast(error.message, "error");
     return;

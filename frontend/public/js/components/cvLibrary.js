@@ -227,7 +227,7 @@ export async function openCvLibrary(modalEl, onClose) {
     modalEl.innerHTML = renderLibraryShell();
     modalEl.querySelector("#btn-close-cv-library").addEventListener("click", onClose);
     bindUpload(modalEl, load);
-    activateModal(modalEl, focusSelector);
+    activateModal(/** @type {HTMLElement} */ (modalEl), focusSelector);
     await refreshList(modalEl);
   };
   await load();

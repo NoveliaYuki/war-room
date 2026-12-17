@@ -299,7 +299,7 @@ async function removeAssignmentsAndDelete(lib, id) {
 export async function openTechnologyLibrary(modalEl, onClose) {
   const lib = /** @type {Library} */ ({ modalEl, editingID: "", pendingRemovalID: "", technologies: [] });
   modalEl.innerHTML = renderLibraryShell();
-  activateModal(modalEl, "#btn-close-technology-library");
+  activateModal(/** @type {HTMLElement} */ (modalEl), "#btn-close-technology-library");
   lib.modalEl.querySelector("#btn-close-technology-library").addEventListener("click", onClose);
   lib.modalEl.querySelector("#technology-cancel-edit").addEventListener("click", () => resetForm(lib));
   lib.modalEl.querySelector("#technology-form").addEventListener("submit", (event) => saveTechnology(lib, event));

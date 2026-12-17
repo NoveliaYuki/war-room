@@ -343,7 +343,7 @@ async function importBackup(view, state, onImported, allowEmpty = false) {
   setBusy(view, true);
   view.status.textContent = t("data.importing");
   try {
-    await api.importBackup(file, allowEmpty);
+    await api.importBackup(/** @type {File} */ (file), allowEmpty);
     view.status.textContent = "";
     showToast(t("data.imported"), "success");
     await onImported({ close: view.section.isConnected });
