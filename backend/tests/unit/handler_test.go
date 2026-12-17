@@ -47,7 +47,6 @@ func TestHealthCheck(t *testing.T) {
 func TestJobHandlers(t *testing.T) {
 	mux, _ := setupTestApp(t)
 
-	// Create Job invalid JSON
 	req := httptest.NewRequest(http.MethodPost, "/api/jobs", bytes.NewBufferString("invalid"))
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, withUserID(req, testUserID))
@@ -55,7 +54,6 @@ func TestJobHandlers(t *testing.T) {
 		t.Errorf("Expected 400 Bad Request, got %d", rec.Code)
 	}
 
-	// Create Job valid
 	payload := `{"company_name":"Test","position_title":"Developer","status":"ongoing"}`
 	req = httptest.NewRequest(http.MethodPost, "/api/jobs", bytes.NewBufferString(payload))
 	req.Header.Set("Content-Type", "application/json")
@@ -71,7 +69,6 @@ func TestJobHandlers(t *testing.T) {
 	}
 	id, _ := res["id"].(string)
 
-	// Get Job
 	req = httptest.NewRequest(http.MethodGet, "/api/jobs/"+id, nil)
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, withUserID(req, testUserID))
@@ -79,7 +76,6 @@ func TestJobHandlers(t *testing.T) {
 		t.Errorf("Expected 200 OK, got %d", rec.Code)
 	}
 
-	// List Jobs
 	req = httptest.NewRequest(http.MethodGet, "/api/jobs", nil)
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, withUserID(req, testUserID))

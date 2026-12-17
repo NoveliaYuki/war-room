@@ -22,7 +22,6 @@ func TestCVVersionSnapshotRoundTrip(t *testing.T) {
 	}
 }
 
-// TestForeignKeysApplyToEveryPooledConnection verifies per-connection SQLite integrity.
 func TestForeignKeysApplyToEveryPooledConnection(t *testing.T) {
 	cfg := &config.Config{DBPath: filepath.Join(t.TempDir(), "integrity.db")}
 	db, err := database.InitDB(cfg)

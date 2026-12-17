@@ -11,7 +11,6 @@ import (
 	"war-room/backend/pkg/service"
 )
 
-// TestMeetingTypeServiceValidationRejectsUnknownValues protects API meeting data.
 func TestMeetingTypeServiceValidationRejectsUnknownValues(t *testing.T) {
 	jobs, jobID, stage := newMeetingTypeServiceFixture(t)
 	assertAcceptedMeetingTypes(t, jobs, stage.ID)

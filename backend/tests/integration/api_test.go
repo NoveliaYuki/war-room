@@ -96,10 +96,8 @@ func newIntegrationStack(t *testing.T) integrationStack {
 
 	server := httptest.NewServer(handler)
 
-	// Every protected /api/* route now requires a signed-in session. Mint
-	// one via the test-mode endpoint (bypassing real Google OAuth) and give
-	// the server's own client a cookie jar so it carries that session on
-	// every subsequent request made through ts.Client().
+	// Every protected /api/* route needs a session: mint one through the test-mode endpoint
+	// and give the server's client a cookie jar so every request carries it.
 	jar, err := cookiejar.New(nil)
 	if err != nil {
 		t.Fatalf("create cookie jar: %v", err)
@@ -626,7 +624,6 @@ func TestAPI_JobSearchAndFiltering(t *testing.T) {
 		closeIntegrationResource(t, res.Body)
 	}
 
-	// Filter by ongoing
 	resp, err := client.Get(ts.URL + "/api/jobs?status=ongoing")
 	if err != nil {
 		t.Fatalf("Filter ongoing failed: %v", err)
@@ -640,7 +637,6 @@ func TestAPI_JobSearchAndFiltering(t *testing.T) {
 		t.Errorf("Expected 2 ongoing jobs, got %d", len(ongoingJobs))
 	}
 
-	// Search for 'Security'
 	resp, err = client.Get(ts.URL + "/api/jobs?search=Security")
 	if err != nil {
 		t.Fatalf("Search failed: %v", err)

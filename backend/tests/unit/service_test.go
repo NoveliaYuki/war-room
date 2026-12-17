@@ -86,7 +86,6 @@ func TestMiddleware_CORS(t *testing.T) {
 	corsMw := middleware.CORS("*")
 	handler := corsMw(nextHandler)
 
-	// Preflight OPTIONS test
 	req := httptest.NewRequest("OPTIONS", "/api/jobs", nil)
 	req.Header.Set("Origin", "http://localhost:3000")
 	rec := httptest.NewRecorder()
