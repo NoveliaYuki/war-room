@@ -335,32 +335,7 @@
       "frontend/tests/unit/components.test.js": 1
     }
   },
-  "stylelint": {
-    "declaration-block-no-duplicate-properties": {
-      "frontend/public/css/card.css": 1,
-      "frontend/public/css/modal.css": 1,
-      "frontend/public/css/stages.css": 1
-    },
-    "declaration-property-value-keyword-no-deprecated": {
-      "frontend/public/css/modal.css": 1
-    },
-    "no-descending-specificity": {
-      "frontend/public/css/base.css": 2,
-      "frontend/public/css/card.css": 26,
-      "frontend/public/css/layout.css": 4,
-      "frontend/public/css/modal.css": 45,
-      "frontend/public/css/schedule.css": 7
-    },
-    "no-duplicate-selectors": {
-      "frontend/public/css/card.css": 2,
-      "frontend/public/css/layout.css": 1,
-      "frontend/public/css/modal.css": 3
-    },
-    "property-no-deprecated": {
-      "frontend/public/css/base.css": 1,
-      "frontend/public/css/modal.css": 2
-    }
-  },
+  "stylelint": {},
   "html-validate": {},
   "quality": {
     "complexity": {

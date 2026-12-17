@@ -101,14 +101,6 @@
     color var(--duration-fast);
 }
 
-.theme-toggle:hover {
-  background: var(--bg-surface-elevated);
-  border-color: var(--border-medium);
-}
-.theme-toggle:focus-visible {
-  outline: 2px solid var(--accent-blue);
-  outline-offset: 2px;
-}
 .theme-icon-moon {
   display: none;
 }
@@ -333,7 +325,6 @@
   color: var(--text-muted);
 }
 
-.filter-tab.active .tab-count,
 .filter-current .tab-count {
   background: var(--accent-blue-subtle);
   color: var(--accent-blue);
@@ -354,6 +345,7 @@
   background: var(--bg-subtle-hover);
   color: var(--text-primary);
 }
+.filter-tab.active .tab-count,
 .schedule-trigger.active .tab-count {
   background: var(--accent-blue-subtle);
   color: var(--accent-blue);
@@ -597,6 +589,8 @@
 
   .brand-section {
     align-self: center;
+    grid-column: 2;
+    grid-row: 1;
   }
   .menu-toggle {
     display: inline-flex;
@@ -604,10 +598,6 @@
     grid-row: 1;
     width: 44px;
     height: 44px;
-  }
-  .brand-section {
-    grid-column: 2;
-    grid-row: 1;
   }
   .theme-toggle {
     grid-column: 3;
@@ -710,9 +700,6 @@
     min-width: 0;
     flex: none;
   }
-  .header-controls:not(.is-open) .view-controls {
-    display: flex;
-  }
   .header-search-actions {
     display: contents;
   }
@@ -721,6 +708,9 @@
   .header-search-actions #btn-new-process,
   .header-search-actions .theme-toggle {
     flex: 0 0 auto;
+  }
+  .header-controls:not(.is-open) .view-controls {
+    display: flex;
   }
   .filter-tabs {
     width: auto;
@@ -748,6 +738,15 @@
   box-sizing: border-box;
   height: 44px;
   min-height: 44px;
+}
+
+.theme-toggle:hover {
+  background: var(--bg-surface-elevated);
+  border-color: var(--border-medium);
+}
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
 }
 
 /* Account menu (top-right): Google account, Drive folder, theme */
