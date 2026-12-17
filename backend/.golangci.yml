@@ -48,15 +48,6 @@ linters:
       - path: pkg/repository/repository_internal_test\.go
         linters: [funlen]
         text: TestJobActivityTriggersCoverSavedCardAndRelatedChanges
-      - path: tests/integration/api_test\.go
-        linters: [funlen]
-        text: TestAPI_JSONMutationEndpointsRejectTrailingValues
-      - path: tests/language_ui_test\.go
-        linters: [funlen]
-        text: languageScreens
-      - path: tests/server_text_parse_test\.go
-        linters: [funlen]
-        text: TestParseTranslationKeys
       - path: cmd/server/api_token\.go
         linters: [revive]
         text: package-comments

@@ -338,17 +338,13 @@ func TestAPI_UpdatesRejectBlankRequiredTextWithoutChangingRecords(t *testing.T) 
 	client := ts.Client()
 	job := createLifecycleJob(t, client, ts.URL)
 	stageID := job.Stages[0].ID
-	questionResponse := mustRequest(t, client, http.MethodPost, ts.URL+"/api/questions", encodeJSON(t, models.CreateQuestionInput{
-		StageID: stageID, Question: "Existing question",
-	}))
-	t.Cleanup(func() { closeIntegrationResource(t, questionResponse.Body) })
-	requireStatus(t, questionResponse, http.StatusCreated)
+	questionID := createExistingQuestion(t, client, ts.URL, stageID)
 
 	for _, testCase := range []struct {
 		name, path, body string
 	}{
 		{"job title", "/api/jobs/" + job.ID, `{"position_title":" \t "}`},
-		{"question text", "/api/questions/" + readQuestionID(t, questionResponse), `{"question":" \t "}`},
+		{"question text", "/api/questions/" + questionID, `{"question":" \t "}`},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			response := mustRequest(t, client, http.MethodPut, ts.URL+testCase.path, testCase.body)
@@ -369,8 +365,15 @@ func TestAPI_UpdatesRejectBlankRequiredTextWithoutChangingRecords(t *testing.T) 
 	}
 }
 
-func readQuestionID(t *testing.T, response *http.Response) string {
+// createExistingQuestion adds the question "Existing question" to a stage and returns its ID.
+func createExistingQuestion(t *testing.T, client *http.Client, serverURL, stageID string) string {
 	t.Helper()
+	response := mustRequest(t, client, http.MethodPost, serverURL+"/api/questions", encodeJSON(t, models.CreateQuestionInput{
+		StageID:  stageID,
+		Question: "Existing question",
+	}))
+	t.Cleanup(func() { closeIntegrationResource(t, response.Body) })
+	requireStatus(t, response, http.StatusCreated)
 	var question models.Question
 	mustDecode(t, response, &question)
 	if question.ID == "" {
@@ -385,40 +388,9 @@ func TestAPI_JSONMutationEndpointsRejectTrailingValues(t *testing.T) {
 	client := ts.Client()
 	job := createLifecycleJob(t, client, ts.URL)
 	stageID := job.Stages[0].ID
+	questionID := createExistingQuestion(t, client, ts.URL, stageID)
 
-	questionResponse := mustRequest(t, client, http.MethodPost, ts.URL+"/api/questions", encodeJSON(t, models.CreateQuestionInput{
-		StageID:  stageID,
-		Question: "Existing question",
-	}))
-	t.Cleanup(func() { closeIntegrationResource(t, questionResponse.Body) })
-	requireStatus(t, questionResponse, http.StatusCreated)
-	var question struct {
-		ID string `json:"id"`
-	}
-	mustDecode(t, questionResponse, &question)
-	if question.ID == "" {
-		t.Fatal("create question response has no ID")
-	}
-
-	requests := []struct {
-		name   string
-		method string
-		path   string
-		body   string
-	}{
-		{"create job", http.MethodPost, "/api/jobs", `{"company_name":"Trailing","position_title":"Payload"}`},
-		{"update job", http.MethodPut, "/api/jobs/" + job.ID, `{"position_title":"Changed"}`},
-		{"reorder jobs", http.MethodPut, "/api/jobs/reorder", `{"job_ids":["` + job.ID + `"]}`},
-		{"create stage", http.MethodPost, "/api/stages", `{"job_id":"` + job.ID + `","stage_type":"Technical"}`},
-		{"reorder stages", http.MethodPut, "/api/stages/reorder", `{"job_id":"` + job.ID + `","stage_ids":["` + stageID + `"]}`},
-		{"schedule stage", http.MethodPut, "/api/stages/" + stageID + "/schedule", `{}`},
-		{"update stage", http.MethodPut, "/api/stages/" + stageID, `{"meeting_type":"video"}`},
-		{"create question", http.MethodPost, "/api/questions", `{"stage_id":"` + stageID + `","question":"Trailing"}`},
-		{"reorder questions", http.MethodPut, "/api/questions/reorder", `{"stage_id":"` + stageID + `","question_ids":["` + question.ID + `"]}`},
-		{"update question", http.MethodPut, "/api/questions/" + question.ID, `{"question":"Changed"}`},
-	}
-
-	for _, testCase := range requests {
+	for _, testCase := range trailingValueRequests(job.ID, stageID, questionID) {
 		for _, trailing := range []struct {
 			name string
 			data string
@@ -431,24 +403,46 @@ func TestAPI_JSONMutationEndpointsRejectTrailingValues(t *testing.T) {
 		}
 	}
 
-	unchanged := mustRequest(t, client, http.MethodGet, ts.URL+"/api/jobs/"+job.ID, "")
+	assertTrailingValuesChangedNothing(t, client, ts.URL, job)
+
+	whitespace := mustRequest(t, client, http.MethodPost, ts.URL+"/api/jobs", "{\"company_name\":\"Whitespace\",\"position_title\":\"Accepted\"} \n\t")
+	t.Cleanup(func() { closeIntegrationResource(t, whitespace.Body) })
+	requireStatus(t, whitespace, http.StatusCreated)
+}
+
+// trailingValueRequests lists one valid JSON mutation request for each endpoint that reads a JSON body.
+func trailingValueRequests(jobID, stageID, questionID string) []struct{ name, method, path, body string } {
+	return []struct{ name, method, path, body string }{
+		{"create job", http.MethodPost, "/api/jobs", `{"company_name":"Trailing","position_title":"Payload"}`},
+		{"update job", http.MethodPut, "/api/jobs/" + jobID, `{"position_title":"Changed"}`},
+		{"reorder jobs", http.MethodPut, "/api/jobs/reorder", `{"job_ids":["` + jobID + `"]}`},
+		{"create stage", http.MethodPost, "/api/stages", `{"job_id":"` + jobID + `","stage_type":"Technical"}`},
+		{"reorder stages", http.MethodPut, "/api/stages/reorder", `{"job_id":"` + jobID + `","stage_ids":["` + stageID + `"]}`},
+		{"schedule stage", http.MethodPut, "/api/stages/" + stageID + "/schedule", `{}`},
+		{"update stage", http.MethodPut, "/api/stages/" + stageID, `{"meeting_type":"video"}`},
+		{"create question", http.MethodPost, "/api/questions", `{"stage_id":"` + stageID + `","question":"Trailing"}`},
+		{"reorder questions", http.MethodPut, "/api/questions/reorder", `{"stage_id":"` + stageID + `","question_ids":["` + questionID + `"]}`},
+		{"update question", http.MethodPut, "/api/questions/" + questionID, `{"question":"Changed"}`},
+	}
+}
+
+// assertTrailingValuesChangedNothing checks that the rejected requests neither renamed the job nor created another one.
+func assertTrailingValuesChangedNothing(t *testing.T, client *http.Client, serverURL string, job models.Job) {
+	t.Helper()
+	unchanged := mustRequest(t, client, http.MethodGet, serverURL+"/api/jobs/"+job.ID, "")
 	t.Cleanup(func() { closeIntegrationResource(t, unchanged.Body) })
 	var unchangedJob models.Job
 	mustDecode(t, unchanged, &unchangedJob)
 	if unchangedJob.PositionTitle != job.PositionTitle {
 		t.Fatalf("trailing JSON changed the job title to %q", unchangedJob.PositionTitle)
 	}
-	jobs := mustRequest(t, client, http.MethodGet, ts.URL+"/api/jobs", "")
+	jobs := mustRequest(t, client, http.MethodGet, serverURL+"/api/jobs", "")
 	t.Cleanup(func() { closeIntegrationResource(t, jobs.Body) })
 	var allJobs []models.Job
 	mustDecode(t, jobs, &allJobs)
 	if len(allJobs) != 1 {
 		t.Fatalf("trailing JSON created a job; count=%d", len(allJobs))
 	}
-
-	whitespace := mustRequest(t, client, http.MethodPost, ts.URL+"/api/jobs", "{\"company_name\":\"Whitespace\",\"position_title\":\"Accepted\"} \n\t")
-	t.Cleanup(func() { closeIntegrationResource(t, whitespace.Body) })
-	requireStatus(t, whitespace, http.StatusCreated)
 }
 
 func assertEmptyJobCounts(t *testing.T, client *http.Client, serverURL string) {
