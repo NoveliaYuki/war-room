@@ -1,3 +1,4 @@
+// Package database opens the SQLite database, applies the versioned schema migrations, and restores stored data.
 package database
 
 import (
@@ -1031,22 +1032,8 @@ BEGIN
 END`, "track job status changes")
 }
 
-func migrateJobWaitingStatus(executor schemaExecutor) error {
-	hasStatus, err := hasColumn(executor, "jobs", "status")
-	if err != nil {
-		return fmt.Errorf("inspect jobs.status: %w", err)
-	}
-	if !hasStatus {
-		return executeMigrationSQL(executor, `ALTER TABLE jobs ADD COLUMN status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'ongoing', 'accepted', 'rejected'))`, "add waiting job status")
-	}
-	statements := []string{
-		`DROP TRIGGER IF EXISTS validate_employment_type_insert`,
-		`DROP TRIGGER IF EXISTS validate_employment_type_update`,
-		`DROP TRIGGER IF EXISTS validate_work_arrangement_insert`,
-		`DROP TRIGGER IF EXISTS validate_work_arrangement_update`,
-		`DROP TRIGGER IF EXISTS validate_jobs_insert`,
-		`DROP TRIGGER IF EXISTS validate_jobs_update`,
-		`CREATE TABLE jobs_with_waiting (
+// jobsWithWaitingTableSQL creates the replacement jobs table whose status check allows 'waiting'.
+const jobsWithWaitingTableSQL = `CREATE TABLE jobs_with_waiting (
 			id TEXT PRIMARY KEY,
 			company_name TEXT NOT NULL DEFAULT 'Unknown',
 			position_title TEXT NOT NULL,
@@ -1081,8 +1068,10 @@ func migrateJobWaitingStatus(executor schemaExecutor) error {
 			updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
 			cv_version_id TEXT NULL REFERENCES cv_versions(id) ON DELETE RESTRICT,
 			CHECK (salary_min IS NULL OR salary_max IS NULL OR salary_min <= salary_max)
-		)`,
-		`INSERT INTO jobs_with_waiting (
+		)`
+
+// copyJobsToWaitingTableSQL copies every job row into the replacement table.
+const copyJobsToWaitingTableSQL = `INSERT INTO jobs_with_waiting (
 			id, company_name, position_title, status, salary_type, salary_min, salary_max,
 			salary_currency, recruiter_type, recruiter_name, recruiter_agency, recruiter_contact,
 			interviewers_json, job_post_url, avatar_seed, keyword_note, description, company_overview,
@@ -1096,16 +1085,37 @@ func migrateJobWaitingStatus(executor schemaExecutor) error {
 			company_domain, interview_notes, reasons_to_change, experience_notes, expected_salary,
 			work_arrangement, employment_type, is_referral, order_index, status_changed_at,
 			application_sent_date, recruiter_first_contact_date, created_at, updated_at, cv_version_id
-		FROM jobs`,
-		`DROP TABLE jobs`,
-		`ALTER TABLE jobs_with_waiting RENAME TO jobs`,
-		employmentTypeConstraintsSQL,
-		workArrangementConstraintsSQL,
-		schemaIndexesSQL,
-		`CREATE INDEX IF NOT EXISTS idx_jobs_status_order ON jobs(status, order_index, updated_at DESC, created_at DESC)`,
-		`CREATE INDEX IF NOT EXISTS idx_jobs_order_updated ON jobs(order_index, updated_at DESC, created_at DESC)`,
+		FROM jobs`
+
+// jobWaitingStatusRebuildStatements rebuilds the jobs table so its status check allows 'waiting', then restores the
+// triggers and indexes that the rebuild drops.
+var jobWaitingStatusRebuildStatements = []string{
+	`DROP TRIGGER IF EXISTS validate_employment_type_insert`,
+	`DROP TRIGGER IF EXISTS validate_employment_type_update`,
+	`DROP TRIGGER IF EXISTS validate_work_arrangement_insert`,
+	`DROP TRIGGER IF EXISTS validate_work_arrangement_update`,
+	`DROP TRIGGER IF EXISTS validate_jobs_insert`,
+	`DROP TRIGGER IF EXISTS validate_jobs_update`,
+	jobsWithWaitingTableSQL,
+	copyJobsToWaitingTableSQL,
+	`DROP TABLE jobs`,
+	`ALTER TABLE jobs_with_waiting RENAME TO jobs`,
+	employmentTypeConstraintsSQL,
+	workArrangementConstraintsSQL,
+	schemaIndexesSQL,
+	`CREATE INDEX IF NOT EXISTS idx_jobs_status_order ON jobs(status, order_index, updated_at DESC, created_at DESC)`,
+	`CREATE INDEX IF NOT EXISTS idx_jobs_order_updated ON jobs(order_index, updated_at DESC, created_at DESC)`,
+}
+
+func migrateJobWaitingStatus(executor schemaExecutor) error {
+	hasStatus, err := hasColumn(executor, "jobs", "status")
+	if err != nil {
+		return fmt.Errorf("inspect jobs.status: %w", err)
 	}
-	for _, statement := range statements {
+	if !hasStatus {
+		return executeMigrationSQL(executor, `ALTER TABLE jobs ADD COLUMN status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'ongoing', 'accepted', 'rejected'))`, "add waiting job status")
+	}
+	for _, statement := range jobWaitingStatusRebuildStatements {
 		if err := executeMigrationSQL(executor, statement, "allow waiting job status"); err != nil {
 			return err
 		}
@@ -1496,13 +1506,11 @@ func normalizeTechnologyName(value string) string {
 	return strings.ToLower(strings.Join(strings.Fields(strings.TrimSpace(value)), " "))
 }
 
-// restoreCVSnapshot restores CV version rows with no owning user (this runs
-// only to repopulate an empty database from a local disaster-recovery
-// snapshot, before any account has ever signed in). cv_version_sequence is
-// keyed per user_id, so there is no row to seed here: ClaimUnownedData
-// advances the first signed-in user's sequence past these versions' numbers
-// when it adopts them, which is also why nextVersion (the snapshot's recorded
-// counter) is accepted but not applied directly.
+// restoreCVSnapshot restores CV version rows with no owning user, which only
+// happens when repopulating an empty database from the recovery snapshot before
+// any account exists. cv_version_sequence is keyed per user, so nothing is seeded
+// here: ClaimUnownedData advances the first user's sequence past these versions,
+// which is why nextVersion is accepted but not applied.
 func restoreCVSnapshot(statements *restoreStatements, versions []models.CVVersionSnapshot, cvDirectory string) error {
 	for _, version := range versions {
 		if err := verifyRecoveryCVBlob(version, cvDirectory); err != nil {
@@ -1549,8 +1557,8 @@ type restoreStatements struct {
 	attachment    *sql.Stmt
 }
 
-func prepareRestoreStatements(tx *sql.Tx) (*restoreStatements, error) {
-	job, err := tx.Prepare(`
+const (
+	restoreJobSQL = `
 		INSERT INTO jobs (
 			id, company_name, position_title, status, salary_type, salary_min, salary_max,
 			salary_currency, recruiter_type, recruiter_name, recruiter_agency, recruiter_contact,
@@ -1559,71 +1567,64 @@ func prepareRestoreStatements(tx *sql.Tx) (*restoreStatements, error) {
 		is_referral, order_index, status_changed_at, application_sent_date, recruiter_first_contact_date,
 			created_at, updated_at, last_activity_at, cv_version_id, search_period_id
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`)
-	if err != nil {
-		return nil, err
-	}
-	jobTechnology, err := tx.Prepare(`INSERT INTO job_technologies (job_id, technology_id) VALUES (?, ?)`)
-	if err != nil {
-		_ = job.Close()
-		return nil, err
-	}
-	cvVersion, err := tx.Prepare(`INSERT INTO cv_versions (id, version, original_name, stored_filename, file_size, mime_type, sha256, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-	if err != nil {
-		_ = job.Close()
-		_ = jobTechnology.Close()
-		return nil, err
-	}
-
-	stageStmt, err := tx.Prepare(`
+	`
+	restoreJobTechnologySQL = `INSERT INTO job_technologies (job_id, technology_id) VALUES (?, ?)`
+	restoreCVVersionSQL     = `INSERT INTO cv_versions (id, version, original_name, stored_filename, file_size, mime_type, sha256, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+	restoreStageSQL         = `
 		INSERT INTO stages (
 			id, job_id, order_index, stage_type, custom_title, description, status,
 			scheduled_at, meeting_date, meeting_time, meeting_url, meeting_type, notes,
 			recruiter_name, recruiter_type, recruiter_agency, recruiter_contact, interviewers_json, created_at
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`)
-	if err != nil {
-		_ = job.Close()
-		_ = jobTechnology.Close()
-		_ = cvVersion.Close()
-		return nil, err
-	}
-
-	qStmt, err := tx.Prepare(`
+	`
+	restoreQuestionSQL = `
 		INSERT INTO stage_questions (
 			id, stage_id, order_index, question, answer_notes, is_asked, created_at
 		) VALUES (?, ?, ?, ?, ?, ?, ?)
-	`)
-	if err != nil {
-		_ = job.Close()
-		_ = jobTechnology.Close()
-		_ = cvVersion.Close()
-		_ = stageStmt.Close()
-		return nil, err
-	}
-	attachmentStmt, err := tx.Prepare(`
+	`
+	restoreAttachmentSQL = `
 		INSERT INTO attachments (
 			id, job_id, stage_id, original_name, stored_filename, absolute_path,
 			file_size, mime_type, created_at
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`)
-	if err != nil {
-		_ = job.Close()
-		_ = jobTechnology.Close()
-		_ = stageStmt.Close()
-		_ = qStmt.Close()
-		return nil, err
+	`
+)
+
+// prepareRestoreStatements prepares every restore insert on tx and closes the ones already prepared when one fails.
+func prepareRestoreStatements(tx *sql.Tx) (*restoreStatements, error) {
+	statements := &restoreStatements{}
+	targets := []struct {
+		statement **sql.Stmt
+		query     string
+	}{
+		{&statements.job, restoreJobSQL},
+		{&statements.jobTechnology, restoreJobTechnologySQL},
+		{&statements.cvVersion, restoreCVVersionSQL},
+		{&statements.stage, restoreStageSQL},
+		{&statements.question, restoreQuestionSQL},
+		{&statements.attachment, restoreAttachmentSQL},
 	}
-	return &restoreStatements{job: job, jobTechnology: jobTechnology, cvVersion: cvVersion, stage: stageStmt, question: qStmt, attachment: attachmentStmt}, nil
+	for _, target := range targets {
+		statement, err := tx.Prepare(target.query)
+		if err != nil {
+			statements.close()
+			return nil, err
+		}
+		*target.statement = statement
+	}
+	return statements, nil
 }
 
+// close releases the statements that were prepared.
 func (statements *restoreStatements) close() {
-	_ = statements.job.Close()
-	_ = statements.jobTechnology.Close()
-	_ = statements.cvVersion.Close()
-	_ = statements.stage.Close()
-	_ = statements.question.Close()
-	_ = statements.attachment.Close()
+	for _, statement := range []*sql.Stmt{
+		statements.job, statements.jobTechnology, statements.cvVersion,
+		statements.stage, statements.question, statements.attachment,
+	} {
+		if statement != nil {
+			_ = statement.Close()
+		}
+	}
 }
 
 func restoreJob(statements *restoreStatements, job models.Job, attachmentsDir string) error {

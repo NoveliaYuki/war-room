@@ -39,15 +39,6 @@ linters:
       - path: pkg/handlers/handlers\.go
         linters: [funlen]
         text: RegisterRoutes
-      - path: pkg/database/db\.go
-        linters: [funlen]
-        text: migrateJobWaitingStatus
-      - path: pkg/database/db\.go
-        linters: [funlen]
-        text: prepareRestoreStatements
-      - path: pkg/repository/repository_internal_test\.go
-        linters: [funlen]
-        text: TestJobActivityTriggersCoverSavedCardAndRelatedChanges
       - path: tests/integration/api_test\.go
         linters: [funlen]
         text: TestAPI_JSONMutationEndpointsRejectTrailingValues
@@ -58,9 +49,6 @@ linters:
         linters: [funlen]
         text: TestParseTranslationKeys
       - path: cmd/server/api_token\.go
-        linters: [revive]
-        text: package-comments
-      - path: pkg/database/backup_schedule_migration_test\.go
         linters: [revive]
         text: package-comments
         # baseline-end
