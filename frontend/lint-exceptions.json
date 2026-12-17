@@ -168,7 +168,6 @@
       "frontend/demo/fileStore.js": 5,
       "frontend/demo/logoStore.js": 4,
       "frontend/public/js/api.js": 47,
-      "frontend/public/js/app.js": 46,
       "frontend/public/js/avatar.js": 4,
       "frontend/public/js/components/backupSchedule.js": 7,
       "frontend/public/js/components/cardGrid.js": 45,
@@ -250,7 +249,6 @@
       "frontend/demo/fileStore.js": 4,
       "frontend/demo/logoStore.js": 2,
       "frontend/public/js/api.js": 46,
-      "frontend/public/js/app.js": 18,
       "frontend/public/js/auth/signInView.js": 1,
       "frontend/public/js/avatar.js": 2,
       "frontend/public/js/components/backupSchedule.js": 3,
@@ -322,7 +320,6 @@
       "frontend/tests/unit/jobImport.test.js": 1
     },
     "no-unused-vars": {
-      "frontend/public/js/app.js": 1,
       "frontend/public/js/components/detailModal.js": 42,
       "frontend/public/js/components/scheduleView.js": 1,
       "frontend/public/js/flip.js": 1,
@@ -398,8 +395,6 @@
       "frontend/demo/data/jobs.js:buildDemoJob": 71,
       "frontend/demo/data/jobs.js:makeStage": 61,
       "frontend/demo/demoStore.js:makeJob": 65,
-      "frontend/public/js/app.js:openNewProcessModal": 245,
-      "frontend/public/js/app.js:openSearchPeriodsModal": 169,
       "frontend/public/js/components/cardGrid.js:enableHoldToDrag": 291,
       "frontend/public/js/components/cvLibrary.js:openCvLibrary": 129,
       "frontend/public/js/components/cvLibrary.js:refreshList": 81,
