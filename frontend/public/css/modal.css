@@ -2738,9 +2738,6 @@ body.is-resizing-split * {
   flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
-}
-
-.stage-schedule-metadata {
   flex: 0 1 auto;
 }
 .stage-meeting-date {

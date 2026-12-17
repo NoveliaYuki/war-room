@@ -1222,18 +1222,13 @@ body[data-demo="true"] .demo-inactivity-note {
   width: 100%;
   min-width: 0;
   height: 38px;
-  padding: 7px 10px;
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-xs);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font: 12px var(--font-sans);
-}
-.process-filter-single input[type="text"] {
-  min-height: 38px;
   padding: 8px 11px;
+  border: 1px solid var(--border-medium);
   border-radius: var(--radius-sm);
   background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  font: 12px var(--font-sans);
+  min-height: 38px;
   font-size: 12px;
   transition:
     border-color var(--duration-fast),
