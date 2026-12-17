@@ -2,6 +2,9 @@ package service
 
 import (
 	"bytes"
+	"crypto/rand"
+	"errors"
+	"strings"
 	"testing"
 
 	"war-room/backend/pkg/config"
@@ -52,5 +55,23 @@ func TestDriveCipherRejectsInvalidKeySizes(t *testing.T) {
 	}
 	if _, err := openDriveData([]byte("short"), backupEnvelopeMagic, "backup", nil); err == nil {
 		t.Fatal("open must reject an invalid AES key size")
+	}
+}
+
+func TestEncryptBackupRequiresAValidKey(t *testing.T) {
+	drive := NewDriveBackupService(nil, &config.Config{GoogleBackupEncryptionKey: "not base64"}, nil)
+	sealed, err := drive.EncryptBackup([]byte("portable archive"))
+	if !errors.Is(err, ErrGoogleBackupKeyMissing) || sealed != nil {
+		t.Fatalf("sealed=%q error=%v", sealed, err)
+	}
+}
+
+func TestSealDriveDataSurfacesRandomReadFailure(t *testing.T) {
+	original := rand.Reader
+	rand.Reader = bytes.NewReader(nil)
+	defer func() { rand.Reader = original }()
+	sealed, err := sealDriveData([]byte("0123456789abcdef0123456789abcdef"), backupEnvelopeMagic, backupEnvelopeAAD, []byte("data"))
+	if err == nil || sealed != nil || !strings.Contains(err.Error(), "create backup nonce") {
+		t.Fatalf("sealed=%q error=%v", sealed, err)
 	}
 }
