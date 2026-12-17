@@ -2139,18 +2139,6 @@
   cursor: pointer;
 }
 
-.work-arrangement-setting {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  padding: 9px 12px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface-elevated);
-}
-
 .work-arrangement-select {
   width: 118px;
   max-width: 100%;
@@ -2744,8 +2732,7 @@ body.is-resizing-split * {
   gap: 8px 12px;
 }
 
-.stage-schedule-metadata,
-.stage-schedule-actions {
+.stage-schedule-metadata {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -2754,9 +2741,6 @@ body.is-resizing-split * {
 }
 
 .stage-schedule-metadata {
-  flex: 0 1 auto;
-}
-.stage-schedule-actions {
   flex: 0 1 auto;
 }
 .stage-meeting-date {
@@ -2769,12 +2753,8 @@ body.is-resizing-split * {
     align-items: flex-start;
     flex-direction: column;
   }
-  .stage-schedule-metadata,
-  .stage-schedule-actions {
+  .stage-schedule-metadata {
     width: 100%;
-  }
-  .stage-schedule-actions {
-    gap: 6px;
   }
 }
 
@@ -2868,8 +2848,7 @@ body.is-resizing-split * {
   width: 10px;
   height: 10px;
 }
-.btn-join-meeting-inline .svg-icon,
-.stage-schedule-actions > .btn-edit-meeting-schedule .svg-icon {
+.btn-join-meeting-inline .svg-icon {
   width: 10px;
   height: 10px;
 }
@@ -3153,8 +3132,7 @@ body.is-resizing-split * {
   .questions-workspace .question-answer-box {
     font-size: 16px;
   }
-  .stage-schedule-metadata > .btn-join-meeting-inline,
-  .stage-schedule-actions > .btn-edit-meeting-schedule {
+  .stage-schedule-metadata > .btn-join-meeting-inline {
     min-height: 44px;
   }
 }
@@ -3619,8 +3597,7 @@ body.is-resizing-split * {
     font-size: 16px;
   }
   #detail-modal .stage-schedule-metadata > .btn-join-meeting-inline,
-  #detail-modal .stage-schedule-metadata > .btn-add-maps-link,
-  #detail-modal .stage-schedule-actions > .btn-edit-meeting-schedule {
+  #detail-modal .stage-schedule-metadata > .btn-add-maps-link {
     min-height: 44px;
   }
   #detail-modal .btn-add-stage-tab {
@@ -3732,10 +3709,6 @@ body.is-resizing-split * {
   }
   .data-transfer-content {
     padding: 20px 16px 28px;
-  }
-  .cv-library-entry {
-    align-items: flex-start;
-    flex-direction: column;
   }
   .cv-version-row {
     align-items: flex-start;
