@@ -67,7 +67,31 @@ The server offers these tools, each acting only on the token owner's records:
 - Search periods: `list_search_periods`, `create_search_period`, and `update_search_period`.
 - Technologies and CVs: `list_technologies`, `create_technology`, `update_technology`, and `list_cv_versions`.
 
-Deleting records, uploading files, Google Drive setup, backups, and arranging the board stay in the browser. `TestEveryAPIRouteIsCoveredOrExplained` fails when an API route has neither a tool nor a recorded reason, and a deferral such as "not available to agents yet" does not count as a reason.
+Every tool checks its input with the same rules as the API (see [Input limits](#input-limits)); a refused value comes back as an error that names the field, and the server instructions an agent reads state the limits. Deleting records, uploading files, Google Drive setup, backups, and arranging the board stay in the browser. `TestEveryAPIRouteIsCoveredOrExplained` fails when an API route has neither a tool nor a recorded reason, and a deferral such as "not available to agents yet" does not count as a reason.
+
+## Input limits
+
+The API and the MCP tools refuse oversized or malformed input with a `400` (or `413` for a body that is too large) and store nothing. The numbers live in one place, the constants at the top of [`backend/pkg/service/validate.go`](backend/pkg/service/validate.go); the form limits in `frontend/public/js/utils/inputLimits.js` repeat them and a test keeps the two equal.
+
+| Input                                                                         | Limit                                                                               |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Names, titles, agencies, contacts, expected salary, meeting time              | 200 characters                                                                      |
+| Descriptions, overviews, notes, question text and answers                     | 100000 characters                                                                   |
+| Links (`job_post_url`, `application_url`, `meeting_url`)                      | `http` or `https` (or no scheme), 2048 characters                                   |
+| `company_domain`                                                              | A plain hostname, 253 characters                                                    |
+| Record identifiers                                                            | 1 to 64 letters, digits, dots, dashes, or underscores                               |
+| Technology name and aliases, search period name                               | 80 characters (at most 20 aliases), 100 characters                                  |
+| Interviewers, technologies on a process, identifiers in a reorder request     | 50, 200, 20000                                                                      |
+| Salary bounds                                                                 | 0 to 1000000000000                                                                  |
+| Job list `status` and `search`, logo `company` and `domain`, Drive folder `q` | A known status or `all`; 200 characters                                             |
+| File names                                                                    | 255 bytes, no control characters                                                    |
+| CV upload                                                                     | `.pdf`, 50 MiB                                                                      |
+| Attachment                                                                    | Any type except programs and scripts (`.exe`, `.sh`, `.ps1`, ...), 50 MiB           |
+| Profile photo                                                                 | PNG or JPEG by content, 5 MiB                                                       |
+| JSON request body                                                             | 1 MiB (16 KiB for technologies and the Drive folder, 4 KiB for the backup schedule) |
+| Request headers                                                               | 64 KiB (`MaxHeaderBytes`)                                                           |
+
+Text may contain tabs and line breaks but no other control characters. Backups restore as they were saved: the limits apply when a record is created or edited, not when an archive is restored. `backend/tests/integration/hostile_input_test.go` sends hostile input to every route and every MCP tool, and fails when a new route or tool has neither a case nor a recorded reason.
 
 ## Static browser demo
 
