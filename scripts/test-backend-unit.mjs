@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runIfEntryPoint, spawnProcess } from './main-module.mjs';
 
+/** The minimum share of backend statements that must run, in percent. */
 export const requiredCoverage = 95;
 const backendDirectory = fileURLToPath(new URL('../backend/', import.meta.url));
 const profilePath = fileURLToPath(new URL('../backend/coverage/backend.out', import.meta.url));
