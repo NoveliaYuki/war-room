@@ -486,6 +486,7 @@ func (h *Handler) handleAssignCVVersion(w http.ResponseWriter, r *http.Request) 
 	var request struct {
 		VersionID *string `json:"version_id"`
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	if err := decodeJSONBody(r.Body, &request); err != nil {
 		ErrorJSON(w, http.StatusBadRequest, "Invalid CV version assignment")
 		return
