@@ -1,23 +1,31 @@
-import { spawnSync } from 'node:child_process';
+import { runIfEntryPoint, spawnProcess } from './main-module.mjs';
 
-const compose = ['compose', '--project-name', 'war-room-precommit'];
-const run = spawnSync('docker', [
-  ...compose,
-  'up', '--build', '--abort-on-container-exit', '--exit-code-from', 'test', 'test',
-], { stdio: 'inherit', env: process.env });
-const cleanup = spawnSync('docker', [...compose, 'down'], {
-  stdio: 'inherit',
-  env: process.env,
-});
+/**
+ * Runs the Docker test stack and tears it down afterwards.
+ * @param {{ spawn?: import('./main-module.mjs').SpawnFunction, error?: (message: string) => void }} [deps] - Overridable inputs and outputs.
+ * @returns {number} The process exit code.
+ */
+export function runDockerTest({ spawn = spawnProcess, error = console.error } = {}) {
+  const compose = ['compose', '--project-name', 'war-room-precommit'];
+  const options = { stdio: 'inherit' };
+  const run = spawn('docker', [
+    ...compose,
+    'up', '--build', '--abort-on-container-exit', '--exit-code-from', 'test', 'test',
+  ], options);
+  const cleanup = spawn('docker', [...compose, 'down'], options);
 
-if (run.error) {
-  console.error(`Could not start Docker test stack: ${run.error.message}`);
-  process.exitCode = 1;
-} else {
-  process.exitCode = run.status ?? 1;
+  let code = 1;
+  if (run.error) {
+    error(`Could not start Docker test stack: ${run.error.message}`);
+  } else {
+    code = run.status ?? 1;
+  }
+
+  if (cleanup.error || cleanup.status !== 0) {
+    if (cleanup.error) error(`Could not clean up Docker test stack: ${cleanup.error.message}`);
+    if (code === 0) code = 1;
+  }
+  return code;
 }
 
-if (cleanup.error || cleanup.status !== 0) {
-  if (cleanup.error) console.error(`Could not clean up Docker test stack: ${cleanup.error.message}`);
-  if (process.exitCode === 0) process.exitCode = 1;
-}
+await runIfEntryPoint(import.meta.url, runDockerTest);
