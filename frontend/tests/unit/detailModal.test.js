@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+/**
+ * The api methods this suite stubs. The proxy below creates each mock on first access.
+ * @typedef {Record<'createQuestion' | 'createStage' | 'deleteAttachment' | 'deleteJob' | 'deleteQuestion' | 'deleteStage' | 'getCvVersions' | 'getJob' | 'getSearchPeriods' | 'getTechnologies' | 'reorderStages' | 'scheduleMeeting' | 'setCurrentStage' | 'setJobCvVersion' | 'updateJob' | 'updateQuestion' | 'updateStage' | 'uploadAttachment', import('vitest').Mock>} ApiMock
+ */
+
 const { api, calls } = vi.hoisted(() => {
+  /** @type {Record<string, import('vitest').Mock>} */
   const calls = {};
-  const api = new Proxy({}, { get: (_, key) => (calls[key] ||= vi.fn().mockResolvedValue({})) });
+  const api = /** @type {ApiMock} */ (new Proxy({}, { get: (_, key) => (calls[/** @type {string} */ (key)] ||= vi.fn().mockResolvedValue({})) }));
   return { api, calls };
 });
 const toast = vi.hoisted(() => vi.fn());
@@ -65,7 +71,7 @@ beforeEach(() => {
   window.localStorage.removeItem('war-room-detail-split-ratio');
   toast.mockClear();
   confirmAction.mockReset().mockImplementation(async ({ title, message }) => window.confirm(`${title} ${message}`));
-  closeWithFlip.mockClear();
+  vi.mocked(closeWithFlip).mockClear();
   Object.values(calls).forEach((fn) => fn.mockReset().mockResolvedValue({}));
   api.getSearchPeriods.mockResolvedValue([]);
 });
@@ -90,12 +96,12 @@ describe('detail modal', () => {
 
     await openDetailModal('job-1');
     expect(modal.querySelector('.modal-close-btn').getAttribute('aria-label')).toBe('Close dialog');
-    modal.querySelector('.modal-close-btn').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.modal-close-btn')).click();
     expect(closeWithFlip).toHaveBeenCalledTimes(1);
 
-    closeWithFlip.mockClear();
+    vi.mocked(closeWithFlip).mockClear();
     await openDetailModal('job-1');
-    modal.querySelector('.btn-close-modal').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-close-modal')).click();
     expect(closeWithFlip).toHaveBeenCalledTimes(1);
   });
 
@@ -126,7 +132,7 @@ describe('detail modal', () => {
     const modal = document.querySelector('#detail-modal');
     await openDetailModal('job-1');
 
-    const history = modal.querySelector('.card-history-section');
+    const history = /** @type {HTMLDetailsElement} */ (modal.querySelector('.card-history-section'));
     expect(history.open).toBe(false);
     expect(history.querySelector('.card-history-toggle').textContent).toContain('5');
     expect(history.querySelectorAll('.card-history-item')).toHaveLength(5);
@@ -177,11 +183,11 @@ describe('detail modal', () => {
     expect(modal.querySelector('.job-cv-row').textContent).toContain('No CV version selected');
     expect(modal.querySelector('.job-cv-row').textContent).toContain('Select');
     expect(modal.querySelector('.job-cv-row input')).toBeNull();
-    modal.querySelector('.job-cv-change').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.job-cv-change')).click();
     await tick();
-    expect(modal.querySelector('#job-cv-version-select').options[1].textContent).toContain('CV v2');
-    modal.querySelector('#job-cv-version-select').value = 'cv-v2';
-    modal.querySelector('.job-cv-save').click();
+    expect(/** @type {HTMLSelectElement} */ (modal.querySelector('#job-cv-version-select')).options[1].textContent).toContain('CV v2');
+    /** @type {HTMLSelectElement} */ (modal.querySelector('#job-cv-version-select')).value = 'cv-v2';
+    /** @type {HTMLElement} */ (modal.querySelector('.job-cv-save')).click();
     await tick();
 
     expect(api.setJobCvVersion).toHaveBeenCalledWith('job-1', 'cv-v2');
@@ -194,18 +200,18 @@ describe('detail modal', () => {
     api.updateJob.mockResolvedValue({ technologies: [{ id: 'kubernetes', name: 'Kubernetes' }] });
     const modal = document.querySelector('#detail-modal');
     await openDetailModal('job-1');
-    const input = modal.querySelector('#technology-assignment-search');
+    const input = /** @type {HTMLInputElement} */ (modal.querySelector('#technology-assignment-search'));
     input.value = 'K8s';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await tick();
     expect(modal.querySelector('#technology-assignment-options').textContent).toContain('Kubernetes');
-    modal.querySelector('[data-technology-id="kubernetes"]').click();
+    /** @type {HTMLElement} */ (modal.querySelector('[data-technology-id="kubernetes"]')).click();
     await tick();
     expect(api.updateJob).toHaveBeenCalledWith('job-1', { technology_ids: ['kubernetes'] });
     expect(modal.querySelector('.technology-assigned-chip').textContent).toContain('Kubernetes');
     expect(modal.querySelector('#technology-assignment-search')).toBe(input);
     api.updateJob.mockResolvedValueOnce({ technologies: [] });
-    modal.querySelector('[data-remove-technology="kubernetes"]').click();
+    /** @type {HTMLElement} */ (modal.querySelector('[data-remove-technology="kubernetes"]')).click();
     await tick();
     expect(api.updateJob).toHaveBeenLastCalledWith('job-1', { technology_ids: [] });
     expect(modal.querySelector('.technology-assigned-list').textContent).toContain('No technologies assigned');
@@ -217,10 +223,10 @@ describe('detail modal', () => {
     api.updateJob.mockRejectedValue(new Error('save failed'));
     const modal = document.querySelector('#detail-modal');
     await openDetailModal('job-1');
-    const input = modal.querySelector('#technology-assignment-search');
+    const input = /** @type {HTMLElement} */ (modal.querySelector('#technology-assignment-search'));
     input.focus();
     await tick();
-    modal.querySelector('[data-technology-id="react"]').click();
+    /** @type {HTMLElement} */ (modal.querySelector('[data-technology-id="react"]')).click();
     await tick();
     expect(modal.querySelector('.technology-assigned-list').textContent).toContain('No technologies assigned');
     expect(modal.querySelector('.technology-option').textContent).toContain('Add');
@@ -250,7 +256,7 @@ describe('detail modal', () => {
     handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     expect(handle.getAttribute('aria-valuenow')).toBe('80');
 
-    layout.getBoundingClientRect = () => ({ left: 0, width: 1000 });
+    layout.getBoundingClientRect = () => /** @type {DOMRect} */ (/** @type {unknown} */ ({ left: 0, width: 1000 })); // partial DOMRect: only the fields the resizer reads
     const secondaryPointerDown = new Event('pointerdown', { bubbles: true, cancelable: true });
     Object.defineProperty(secondaryPointerDown, 'button', { value: 2 });
     handle.dispatchEvent(secondaryPointerDown);
@@ -293,7 +299,7 @@ describe('detail modal', () => {
 
     const tinyLayoutPointerDown = new Event('pointerdown', { bubbles: true, cancelable: true });
     Object.defineProperty(tinyLayoutPointerDown, 'button', { value: 0 });
-    layout.getBoundingClientRect = () => ({ left: 0, width: 10 });
+    layout.getBoundingClientRect = () => /** @type {DOMRect} */ (/** @type {unknown} */ ({ left: 0, width: 10 }));
     handle.dispatchEvent(tinyLayoutPointerDown);
     const tinyPointerMove = new Event('pointermove');
     Object.defineProperty(tinyPointerMove, 'clientX', { value: 300 });
@@ -335,7 +341,7 @@ describe('detail modal', () => {
 
     modal.querySelector('.modal-split-layout').scrollTop = 2166;
     modal.querySelector('.questions-list').scrollTop = 24;
-    modal.querySelector('.editable-job-status').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.editable-job-status')).click();
     await tick();
 
     expect(api.updateJob).toHaveBeenCalledWith('job-1', { status: 'rejected' });
@@ -349,8 +355,8 @@ describe('detail modal', () => {
     await openDetailModal('job-1');
 
     const layout = modal.querySelector('.modal-split-layout');
-    const overviewButton = modal.querySelector('[data-mobile-pane="overview"]');
-    const stagesButton = modal.querySelector('[data-mobile-pane="stages"]');
+    const overviewButton = /** @type {HTMLElement} */ (modal.querySelector('[data-mobile-pane="overview"]'));
+    const stagesButton = /** @type {HTMLElement} */ (modal.querySelector('[data-mobile-pane="stages"]'));
     const statusButton = modal.querySelector('.editable-job-status');
 
     expect(statusButton.querySelector('.status-pill').textContent).toBe('Ongoing');
@@ -425,11 +431,11 @@ describe('detail modal', () => {
     expect(modal.querySelector('.editable-expected-salary').textContent).toBe('€85k base, flexible');
     expect(modal.querySelector('.editable-interview-notes').textContent).toBe('Notes');
 
-    modal.querySelector('.work-arrangement-tag').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.work-arrangement-tag')).click();
     await tick();
     expect(api.updateJob).toHaveBeenCalledWith('job-1', { work_arrangement: 'remote' });
 
-    modal.querySelector('.employment-type-tag').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.employment-type-tag')).click();
     await tick();
     expect(api.updateJob).toHaveBeenCalledWith('job-1', { employment_type: 'permanent' });
   });
@@ -441,12 +447,12 @@ describe('detail modal', () => {
     await openDetailModal('job-1');
     expect(document.querySelector('.employment-type-tag').textContent).toBe('Permanent / B2B');
     expect(document.querySelector('.work-arrangement-tag').textContent).toBe('Remote');
-    document.querySelector('.employment-type-tag').click();
+    /** @type {HTMLElement} */ (document.querySelector('.employment-type-tag')).click();
     await tick();
     expect(api.updateJob).toHaveBeenCalledWith('job-1', { employment_type: 'permanent' });
 
     for (const arrangement of ['hybrid', 'on_site', 'remote']) {
-      document.querySelector('.work-arrangement-tag').click();
+      /** @type {HTMLElement} */ (document.querySelector('.work-arrangement-tag')).click();
       await tick();
       expect(fixture.work_arrangement).toBe(arrangement);
     }
@@ -462,10 +468,10 @@ describe('detail modal', () => {
     const modal = document.querySelector('#detail-modal');
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), 'job-1', vi.fn());
     expect(modal.querySelector('.stage-hero-title').textContent).toBe('Technical');
-    modal.querySelector('.stage-tab-item[data-idx="0"]').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.stage-tab-item[data-idx="0"]')).click();
     expect(modal.querySelector('.stage-hero-title').textContent).toBe('Screen');
-    modal.querySelector('.btn-toggle-reachout')?.click();
-    const questionInput = modal.querySelector('#active-add-question-form .add-question-input');
+    /** @type {HTMLElement | null} */ (modal.querySelector('.btn-toggle-reachout'))?.click();
+    const questionInput = /** @type {HTMLInputElement} */ (modal.querySelector('#active-add-question-form .add-question-input'));
     questionInput.value = '  Ask about on-call  ';
     modal.querySelector('#active-add-question-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -507,7 +513,7 @@ describe('detail modal', () => {
     const modal = document.querySelector('#detail-modal');
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), 'job-1');
 
-    const firstTab = modal.querySelector('#stage-tab-0');
+    const firstTab = /** @type {HTMLElement} */ (modal.querySelector('#stage-tab-0'));
     firstTab.focus();
     const previousAtStart = new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true });
     firstTab.dispatchEvent(previousAtStart);
@@ -538,7 +544,7 @@ describe('detail modal', () => {
     ];
     api.getJob.mockResolvedValue(job(stages));
     const originalRect = HTMLElement.prototype.getBoundingClientRect;
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(/** @this {HTMLElement} */ function () {
       if (this.classList?.contains('stages-tab-bar')) {
         if (!this.dataset.testScrollSetup) {
           Object.defineProperties(this, {
@@ -548,11 +554,11 @@ describe('detail modal', () => {
           });
           this.dataset.testScrollSetup = 'true';
         }
-        return { left: 10, right: 300, width: 290, top: 0, bottom: 40, height: 40 };
+        return /** @type {DOMRect} */ (/** @type {unknown} */ ({ left: 10, right: 300, width: 290, top: 0, bottom: 40, height: 40 }));
       }
       if (this.classList?.contains('stage-tab-item') && this.classList.contains('active')) {
         const scrollLeft = this.closest('.stages-tab-bar')?.scrollLeft || 0;
-        return { left: 150 - scrollLeft, right: 390 - scrollLeft, width: 240, top: 0, bottom: 36, height: 36 };
+        return /** @type {DOMRect} */ (/** @type {unknown} */ ({ left: 150 - scrollLeft, right: 390 - scrollLeft, width: 240, top: 0, bottom: 36, height: 36 }));
       }
       return originalRect.call(this);
     });
@@ -568,7 +574,7 @@ describe('detail modal', () => {
     expect(modal.querySelector('.stages-tab-bar').scrollLeft).toBe(90);
 
     vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })));
-    modal.querySelector('.stage-tab-item.active').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.stage-tab-item.active')).click();
     expect(modal.querySelector('.stages-tab-bar').scrollLeft).toBe(90);
     modal.querySelector('.stages-tab-bar').scrollLeft = 210;
     resizeCallbacks.forEach((callback) => callback());
@@ -581,10 +587,10 @@ describe('detail modal', () => {
     api.getJob.mockResolvedValue(job());
     const modal = document.querySelector('#detail-modal');
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), 'job-1');
-    modal.querySelector('.btn-edit-details').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-edit-details')).click();
     await tick();
     expect(modal.querySelector('.edit-process-form')).not.toBeNull();
-    modal.querySelector('.btn-cancel-edit').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-cancel-edit')).click();
     expect(api.getJob).toHaveBeenCalledWith('job-1');
   });
 
@@ -594,14 +600,14 @@ describe('detail modal', () => {
     const modal = document.querySelector('#detail-modal');
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), fixture.id);
 
-    const sentDate = modal.querySelector('[data-process-date="application_sent_date"]');
+    const sentDate = /** @type {HTMLInputElement} */ (modal.querySelector('[data-process-date="application_sent_date"]'));
     expect(sentDate.value).toBe('2026-10-10');
     sentDate.value = '2026-10-11';
     sentDate.dispatchEvent(new Event('change', { bubbles: true }));
     await tick();
     expect(api.updateJob).toHaveBeenCalledWith(fixture.id, { application_sent_date: '2026-10-11' });
 
-    const contactDate = modal.querySelector('[data-process-date="recruiter_first_contact_date"]');
+    const contactDate = /** @type {HTMLInputElement} */ (modal.querySelector('[data-process-date="recruiter_first_contact_date"]'));
     contactDate.value = '2026-10-12';
     api.updateJob.mockRejectedValueOnce(new Error('Could not save process date'));
     contactDate.dispatchEvent(new Event('change', { bubbles: true }));
@@ -616,10 +622,10 @@ describe('detail modal', () => {
     api.getSearchPeriods.mockResolvedValue([{ id: 'period-1', name: 'March 2026', start_date: '2026-03-01', end_date: '' }]);
     const modal = document.querySelector('#detail-modal');
     await openDetailModal('job-1');
-    modal.querySelector('.btn-edit-details').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-edit-details')).click();
     await tick();
     expect(modal.querySelector('[name="search_period_id"] option[value="period-1"]').textContent).toContain('Present');
-    modal.querySelector('[name="search_period_id"]').value = 'period-1';
+    /** @type {HTMLSelectElement} */ (modal.querySelector('[name="search_period_id"]')).value = 'period-1';
     modal.querySelector('.edit-process-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await tick();
     expect(api.updateJob).toHaveBeenCalledWith('job-1', expect.objectContaining({ search_period_id: 'period-1' }));
@@ -686,7 +692,7 @@ describe('detail modal', () => {
     let resolvePendingRequest;
     api.getJob.mockImplementationOnce(() => new Promise((resolve) => { resolvePendingRequest = resolve; }));
     const pendingRequest = openDetailModal('next');
-    modal.querySelector('.modal-close-btn').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.modal-close-btn')).click();
     resolvePendingRequest({ ...job(), position_title: 'Closed pending selection' });
     await pendingRequest;
 
@@ -704,16 +710,16 @@ describe('detail modal', () => {
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), fixture.id, refreshed);
 
     for (const [label, value] of [['Rejected', 'rejected'], ['Approved', 'accepted'], ['Waiting', 'waiting'], ['Ongoing', 'ongoing']]) {
-      modal.querySelector('.editable-job-status').click();
+      /** @type {HTMLElement} */ (modal.querySelector('.editable-job-status')).click();
       await tick();
       expect(modal.querySelector('.editable-job-status').textContent).toBe(label);
       expect(fixture.status).toBe(value);
     }
     expect(api.updateJob).toHaveBeenCalledWith(fixture.id, { status: 'accepted' });
-    modal.querySelector('.btn-delete-job').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-delete-job')).click();
     await tick();
     expect(api.deleteJob).not.toHaveBeenCalled();
-    modal.querySelector('.btn-delete-job').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-delete-job')).click();
     await tick();
     expect(api.deleteJob).toHaveBeenCalledWith(fixture.id);
     expect(refreshed).toHaveBeenCalled();
@@ -739,29 +745,29 @@ describe('detail modal', () => {
     expect(api.updateJob).toHaveBeenCalledWith(fixture.id, { interview_notes: 'Hiring team is 8' });
     await editMarkdown(modal, 'description', '## Updated role');
     expect(api.updateJob).toHaveBeenCalledWith(fixture.id, { description: '## Updated role' });
-    modal.querySelector('[data-markdown-field="company_overview"]').click();
-    const overviewInput = modal.querySelector('.markdown-field-input');
+    /** @type {HTMLElement} */ (modal.querySelector('[data-markdown-field="company_overview"]')).click();
+    const overviewInput = /** @type {HTMLTextAreaElement} */ (modal.querySelector('.markdown-field-input'));
     overviewInput.value = '## New overview';
     overviewInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await tick();
     expect(api.updateJob).toHaveBeenCalledWith(fixture.id, { company_overview: '## New overview' });
-    modal.querySelector('.btn-toggle-reachout').click();
-    expect(modal.querySelector('#reachout-text-container').style.display).toBe('block');
-    modal.querySelector('.btn-toggle-reachout').click();
-    expect(modal.querySelector('#reachout-text-container').style.display).toBe('none');
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-toggle-reachout')).click();
+    expect(/** @type {HTMLElement} */ (modal.querySelector('#reachout-text-container')).style.display).toBe('block');
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-toggle-reachout')).click();
+    expect(/** @type {HTMLElement} */ (modal.querySelector('#reachout-text-container')).style.display).toBe('none');
   });
 
   it('previews Markdown and discards overview edits on outside clicks', async () => {
     api.getJob.mockResolvedValue(job());
     const modal = document.querySelector('#detail-modal');
     await openDetailModal('job-1');
-    modal.querySelector('[data-markdown-field="company_overview"]').click();
-    const input = modal.querySelector('.markdown-field-input');
+    /** @type {HTMLElement} */ (modal.querySelector('[data-markdown-field="company_overview"]')).click();
+    const input = /** @type {HTMLTextAreaElement} */ (modal.querySelector('.markdown-field-input'));
     input.value = '# Draft';
-    modal.querySelectorAll('.markdown-editor-tab')[1].click();
+    /** @type {HTMLElement} */ (modal.querySelectorAll('.markdown-editor-tab')[1]).click();
     expect(modal.querySelector('.markdown-field-preview h1').textContent).toBe('Draft');
     document.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
-    modal.querySelector('.btn-edit-details').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-edit-details')).click();
     await tick();
     await tick();
     expect(api.updateJob).not.toHaveBeenCalledWith('job-1', expect.objectContaining({ company_overview: '# Draft' }));
@@ -772,13 +778,13 @@ describe('detail modal', () => {
     api.updateJob.mockRejectedValueOnce(new Error('offline'));
     const modal = document.querySelector('#detail-modal');
     await openDetailModal('job-1');
-    modal.querySelector('[data-markdown-field="company_overview"]').click();
-    modal.querySelector('[data-markdown-field="company_overview"]').click();
-    const input = modal.querySelector('.markdown-field-input');
+    /** @type {HTMLElement} */ (modal.querySelector('[data-markdown-field="company_overview"]')).click();
+    /** @type {HTMLElement} */ (modal.querySelector('[data-markdown-field="company_overview"]')).click();
+    const input = /** @type {HTMLTextAreaElement} */ (modal.querySelector('.markdown-field-input'));
     input.value = '# Draft';
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }));
     expect(modal.querySelector('.markdown-field-editor')).not.toBeNull();
-    modal.querySelector('.markdown-editor-save').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.markdown-editor-save')).click();
     await tick();
     expect(modal.querySelector('.markdown-field-input')).not.toBeNull();
     expect(toast).toHaveBeenCalledWith('offline', 'error');
@@ -791,10 +797,10 @@ describe('detail modal', () => {
     api.getJob.mockResolvedValue({ ...job(), company_overview: '' });
     const modal = document.querySelector('#detail-modal');
     await openDetailModal('job-1');
-    modal.querySelector('[data-markdown-field="company_overview"]').click();
-    modal.querySelectorAll('.markdown-editor-tab')[1].click();
+    /** @type {HTMLElement} */ (modal.querySelector('[data-markdown-field="company_overview"]')).click();
+    /** @type {HTMLElement} */ (modal.querySelectorAll('.markdown-editor-tab')[1]).click();
     expect(modal.querySelector('.markdown-field-preview').textContent).toBe('Nothing to preview yet.');
-    modal.querySelector('.markdown-editor-cancel').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.markdown-editor-cancel')).click();
     expect(modal.querySelector('.editable-overview').textContent).toContain('Summarize what the company does');
   });
 
@@ -803,16 +809,16 @@ describe('detail modal', () => {
     api.getJob.mockResolvedValue(fixture);
     const modal = document.querySelector('#detail-modal');
     await openDetailModal('job-1');
-    modal.querySelector('.btn-toggle-reachout').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-toggle-reachout')).click();
     expect(modal.querySelector('.editable-description h2').textContent).toBe('Responsibilities');
     expect(modal.querySelectorAll('.editable-description li')).toHaveLength(2);
 
     api.getJob.mockResolvedValue({ ...fixture, description: '' });
     await openDetailModal('job-1');
-    modal.querySelector('[data-markdown-field="description"]').click();
+    /** @type {HTMLElement} */ (modal.querySelector('[data-markdown-field="description"]')).click();
     expect(modal.querySelector('.markdown-field-input')).not.toBeNull();
-    expect(modal.querySelector('#reachout-text-container').style.display).toBe('block');
-    modal.querySelector('.markdown-editor-cancel').click();
+    expect(/** @type {HTMLElement} */ (modal.querySelector('#reachout-text-container')).style.display).toBe('block');
+    /** @type {HTMLElement} */ (modal.querySelector('.markdown-editor-cancel')).click();
   });
 
   it('shows unknown job statuses safely and restarts the status cycle at waiting', async () => {
@@ -823,7 +829,7 @@ describe('detail modal', () => {
     const modal = document.querySelector('#detail-modal');
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), fixture.id);
 
-    const statusButton = modal.querySelector('.editable-job-status');
+    const statusButton = /** @type {HTMLElement} */ (modal.querySelector('.editable-job-status'));
     expect(statusButton.textContent).toBe('archived');
     expect(statusButton.getAttribute('aria-label')).toContain('Job status: archived');
     statusButton.click();
@@ -845,7 +851,7 @@ describe('detail modal', () => {
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), fixture.id);
     expect(modal.querySelector('.editable-stage-notes').textContent).toBe('Discuss platform ownership');
 
-    const recruiterSelect = modal.querySelector('.stage-recruiter-source-select');
+    const recruiterSelect = /** @type {HTMLSelectElement} */ (modal.querySelector('.stage-recruiter-source-select'));
     expect(recruiterSelect.getAttribute('aria-label')).toBe('Relationship / Role');
     recruiterSelect.value = 'internal';
     recruiterSelect.dispatchEvent(new Event('change'));
@@ -867,22 +873,22 @@ describe('detail modal', () => {
     expect(api.updateStage).toHaveBeenCalledWith('s2', { interviewers: [{ name: 'Alex', role: 'Director', notes: 'Staff' }] });
     await editInline(modal, '.editable-stage-interviewer-note', 'Hiring manager');
     expect(api.updateStage).toHaveBeenCalledWith('s2', { interviewers: [{ name: 'Alex', role: 'Engineer', notes: 'Hiring manager' }] });
-    modal.querySelector('.btn-add-stage-interviewer').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-add-stage-interviewer')).click();
     const addInterviewerForm = modal.querySelector('.stage-interviewer-form');
-    addInterviewerForm.querySelector('[name="name"]').value = 'Sam';
-    addInterviewerForm.querySelector('[name="role"]').value = 'Lead';
-    addInterviewerForm.querySelector('[name="notes"]').value = 'Panelist';
+    /** @type {HTMLInputElement} */ (addInterviewerForm.querySelector('[name="name"]')).value = 'Sam';
+    /** @type {HTMLInputElement} */ (addInterviewerForm.querySelector('[name="role"]')).value = 'Lead';
+    /** @type {HTMLTextAreaElement} */ (addInterviewerForm.querySelector('[name="notes"]')).value = 'Panelist';
     addInterviewerForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await tick();
     expect(api.updateStage).toHaveBeenCalledWith('s2', { interviewers: [{ name: 'Alex', role: 'Engineer', notes: 'Staff' }, { name: 'Sam', role: 'Lead', notes: 'Panelist' }] });
-    modal.querySelector('.btn-del-stage-interviewer').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-del-stage-interviewer')).click();
     await tick();
     expect(api.updateStage).toHaveBeenCalledWith('s2', { interviewers: [] });
 
-    modal.querySelector('.q-notes').value = 'Discuss failure domains';
+    /** @type {HTMLTextAreaElement} */ (modal.querySelector('.q-notes')).value = 'Discuss failure domains';
     modal.querySelector('.q-notes').dispatchEvent(new Event('change'));
-    modal.querySelector('.q-del').click();
-    modal.querySelector('#active-add-question-form .add-question-input').value = '   ';
+    /** @type {HTMLElement} */ (modal.querySelector('.q-del')).click();
+    /** @type {HTMLInputElement} */ (modal.querySelector('#active-add-question-form .add-question-input')).value = '   ';
     modal.querySelector('#active-add-question-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await tick();
     expect(api.updateQuestion).toHaveBeenCalledWith('q1', { answer_notes: 'Discuss failure domains' });
@@ -905,11 +911,11 @@ describe('detail modal', () => {
     expect(api.updateQuestion).toHaveBeenCalledTimes(questionUpdatesBeforeEmptyText);
     modal.querySelector('#file-upload-stage-input').dispatchEvent(new Event('change'));
 
-    modal.querySelector('#btn-toggle-current-stage').click();
-    modal.querySelector('#stage-tab-0').click();
+    /** @type {HTMLElement} */ (modal.querySelector('#btn-toggle-current-stage')).click();
+    /** @type {HTMLElement} */ (modal.querySelector('#stage-tab-0')).click();
     await tick();
-    modal.querySelector('#btn-move-stage-down').click();
-    modal.querySelector('#btn-delete-stage').click();
+    /** @type {HTMLElement} */ (modal.querySelector('#btn-move-stage-down')).click();
+    /** @type {HTMLElement} */ (modal.querySelector('#btn-delete-stage')).click();
     await tick();
     expect(api.setCurrentStage).toHaveBeenCalledWith('s2');
     expect(api.reorderStages).toHaveBeenCalledWith(fixture.id, ['s2', 's1']);
@@ -923,10 +929,10 @@ describe('detail modal', () => {
     const modal = document.querySelector('#detail-modal');
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), fixture.id);
 
-    const trigger = modal.querySelector('.btn-add-stage-interviewer');
+    const trigger = /** @type {HTMLElement} */ (modal.querySelector('.btn-add-stage-interviewer'));
     trigger.click();
-    const form = modal.querySelector('.stage-interviewer-form');
-    const name = form.querySelector('[name="name"]');
+    const form = /** @type {HTMLFormElement} */ (modal.querySelector('.stage-interviewer-form'));
+    const name = /** @type {HTMLInputElement} */ (form.querySelector('[name="name"]'));
     expect(form.hidden).toBe(false);
     expect(document.activeElement).toBe(name);
     expect(form.checkValidity()).toBe(false);
@@ -937,13 +943,13 @@ describe('detail modal', () => {
     expect(api.updateStage).not.toHaveBeenCalled();
 
     name.value = 'Sam';
-    form.querySelector('[name="role"]').value = 'Lead';
-    form.querySelector('[name="notes"]').value = 'Panelist';
+    /** @type {HTMLInputElement} */ (form.querySelector('[name="role"]')).value = 'Lead';
+    /** @type {HTMLTextAreaElement} */ (form.querySelector('[name="notes"]')).value = 'Panelist';
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await tick();
     expect(api.updateStage).toHaveBeenCalledWith('s1', { interviewers: [{ name: 'Sam', role: 'Lead', notes: 'Panelist' }] });
     expect(form.hidden).toBe(false);
-    expect(form.querySelector('[type="submit"]').disabled).toBe(false);
+    expect(/** @type {HTMLButtonElement} */ (form.querySelector('[type="submit"]')).disabled).toBe(false);
     expect(toast).toHaveBeenCalledWith('Could not save interviewer', 'error');
   });
 
@@ -954,36 +960,36 @@ describe('detail modal', () => {
     vi.stubGlobal('confirm', vi.fn(() => true));
     const modal = document.querySelector('#detail-modal');
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), fixture.id);
-    modal.querySelector('#btn-add-stage-tab').click();
+    /** @type {HTMLElement} */ (modal.querySelector('#btn-add-stage-tab')).click();
     await submitStageForm(modal, { title: 'Culture', type: 'Cultural', description: 'Leadership values' });
     expect(api.createStage).toHaveBeenCalledWith({ job_id: fixture.id, stage_type: 'Cultural', custom_title: 'Culture', description: 'Leadership values', status: 'pending' });
     const createdStages = api.createStage.mock.calls.length;
-    modal.querySelector('#btn-add-stage-tab').click();
-    modal.querySelector('.stage-create-cancel').click();
+    /** @type {HTMLElement} */ (modal.querySelector('#btn-add-stage-tab')).click();
+    /** @type {HTMLElement} */ (modal.querySelector('.stage-create-cancel')).click();
     expect(api.createStage).toHaveBeenCalledTimes(createdStages);
 
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), fixture.id);
-    modal.querySelector('.btn-edit-meeting-schedule').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-edit-meeting-schedule')).click();
     const form = modal.querySelector('#schedule-stage-form');
-    expect(form.querySelector('[name="meeting_date"]').value).toBe(new Date().toISOString().slice(0, 10));
-    expect(form.querySelector('[name="meeting_type"]').value).toBe('video');
-    form.querySelector('[name="meeting_date"]').value = '2026-10-01';
-    form.querySelector('[name="meeting_time"]').value = '11:00';
-    form.querySelector('[name="meeting_type"]').value = 'onsite';
-    form.querySelector('[name="meeting_url"]').value = '';
-    form.querySelector('[name="notes"]').value = 'Bring portfolio';
+    expect(/** @type {HTMLInputElement} */ (form.querySelector('[name="meeting_date"]')).value).toBe(new Date().toISOString().slice(0, 10));
+    expect(/** @type {HTMLSelectElement} */ (form.querySelector('[name="meeting_type"]')).value).toBe('video');
+    /** @type {HTMLInputElement} */ (form.querySelector('[name="meeting_date"]')).value = '2026-10-01';
+    /** @type {HTMLInputElement} */ (form.querySelector('[name="meeting_time"]')).value = '11:00';
+    /** @type {HTMLSelectElement} */ (form.querySelector('[name="meeting_type"]')).value = 'onsite';
+    /** @type {HTMLInputElement} */ (form.querySelector('[name="meeting_url"]')).value = '';
+    /** @type {HTMLTextAreaElement} */ (form.querySelector('[name="notes"]')).value = 'Bring portfolio';
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await tick();
     expect(api.scheduleMeeting).toHaveBeenCalledWith('s1', expect.objectContaining({ meeting_date: '2026-10-01', meeting_time: '11:00', meeting_type: 'onsite', notes: 'Bring portfolio' }));
     Object.assign(fixture.stages[0], { meeting_date: '2026-10-01', meeting_time: '11:00', meeting_type: 'onsite', notes: 'Bring portfolio' });
 
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), fixture.id);
-    modal.querySelector('.btn-edit-meeting-schedule').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-edit-meeting-schedule')).click();
     vi.stubGlobal('confirm', vi.fn(() => false));
-    modal.querySelector('.btn-clear-schedule').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-clear-schedule')).click();
     expect(api.scheduleMeeting).toHaveBeenCalledTimes(1);
     vi.stubGlobal('confirm', vi.fn(() => true));
-    modal.querySelector('.btn-clear-schedule').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-clear-schedule')).click();
     await tick();
     expect(api.scheduleMeeting).toHaveBeenLastCalledWith('s1', { meeting_date: null, meeting_time: null, meeting_url: null, meeting_type: 'onsite' });
 
@@ -998,16 +1004,16 @@ describe('detail modal', () => {
     const modal = document.querySelector('#detail-modal');
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), fixture.id);
     expect(modal.querySelector('.btn-join-meeting-inline').textContent).toContain('Join Call');
-    modal.querySelector('.btn-edit-meeting-schedule').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-edit-meeting-schedule')).click();
     const form = modal.querySelector('#schedule-stage-form');
-    const type = form.querySelector('[name="meeting_type"]');
-    const url = form.querySelector('[name="meeting_url"]');
+    const type = /** @type {HTMLSelectElement} */ (form.querySelector('[name="meeting_type"]'));
+    const url = /** @type {HTMLInputElement} */ (form.querySelector('[name="meeting_url"]'));
     expect(form.querySelector('#schedule-meeting-url-label').textContent).toContain('Meeting Video URL');
 
     type.value = 'onsite';
     type.dispatchEvent(new Event('change'));
     expect(form.querySelector('#schedule-meeting-url-label').textContent).toBe('Google Maps Link');
-    expect(form.querySelector('#video-link-row').hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (form.querySelector('#video-link-row')).hidden).toBe(false);
     expect(url.value).toBe('');
 
     type.value = 'video';
@@ -1016,7 +1022,7 @@ describe('detail modal', () => {
 
     type.value = 'phone';
     type.dispatchEvent(new Event('change'));
-    expect(form.querySelector('#video-link-row').hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (form.querySelector('#video-link-row')).hidden).toBe(true);
 
     type.value = 'onsite';
     type.dispatchEvent(new Event('change'));
@@ -1042,7 +1048,7 @@ describe('detail modal', () => {
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), fixture.id);
     expect(modal.querySelector('.btn-join-meeting-inline')).toBeNull();
 
-    modal.querySelector('.btn-add-maps-link').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-add-maps-link')).click();
     const url = modal.querySelector('#schedule-meeting-url');
     expect(modal.querySelector('#sel-meeting-type option[value="onsite"]').hasAttribute('selected')).toBe(true);
     expect(document.activeElement).toBe(url);
@@ -1065,7 +1071,7 @@ describe('detail modal', () => {
       { id: 's2', stage_type: 'Technical', status: 'current', questions: [], interviewers: [] },
     ]);
     api.getJob.mockResolvedValue(fixture);
-    const modal = document.querySelector('#detail-modal');
+    const modal = /** @type {HTMLElement} */ (document.querySelector('#detail-modal'));
     const backdrop = document.querySelector('#modal-backdrop');
     modal.dataset.mobileDetailPane = 'overview';
     await openDetailModal(modal, backdrop, fixture.id, undefined, { stageId: 's1' });
@@ -1080,8 +1086,8 @@ describe('detail modal', () => {
     const modal = document.querySelector('#detail-modal');
     api.getJob.mockResolvedValue(job([{ id: 's1', stage_type: 'HR', status: 'current', meeting_type: 'phone', questions: [] }]));
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), 'job-1');
-    modal.querySelector('.btn-edit-meeting-schedule').click();
-    expect(modal.querySelector('#schedule-stage-form [name="meeting_type"]').value).toBe('phone');
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-edit-meeting-schedule')).click();
+    expect(/** @type {HTMLSelectElement} */ (modal.querySelector('#schedule-stage-form [name="meeting_type"]')).value).toBe('phone');
   });
 
   it('renders stage-level data, inherited interviewer data, and safe meeting fallbacks', async () => {
@@ -1119,18 +1125,18 @@ describe('detail modal', () => {
     expect(rightPane.querySelector('.stage-focus-group').compareDocumentPosition(rightPane.querySelector('.questions-workspace')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     vi.stubGlobal('confirm', vi.fn(() => false));
-    modal.querySelector('.btn-del-attachment').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-del-attachment')).click();
     await tick();
     expect(api.deleteAttachment).not.toHaveBeenCalled();
 
     vi.stubGlobal('confirm', vi.fn(() => true));
-    modal.querySelector('.btn-del-attachment').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-del-attachment')).click();
     await tick();
     expect(api.deleteAttachment).toHaveBeenCalledWith('general-file');
 
-    modal.querySelector('.stage-tab-item[data-idx="0"]').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.stage-tab-item[data-idx="0"]')).click();
     expect(modal.querySelector('.interviewer-name')).toBeNull();
-    expect(modal.querySelector('.stage-recruiter-source-select').value).toBe('internal');
+    expect(/** @type {HTMLSelectElement} */ (modal.querySelector('.stage-recruiter-source-select')).value).toBe('internal');
 
     api.getJob.mockResolvedValue({ ...fixture, company_name: 'Unknown', description: '', attachments: [], stages: [] });
     await openDetailModal('job-1');
@@ -1152,7 +1158,7 @@ describe('detail modal', () => {
     const modal = document.querySelector('#detail-modal');
     await openDetailModal('job-1');
 
-    const recruiterType = modal.querySelector('.stage-recruiter-source-select');
+    const recruiterType = /** @type {HTMLSelectElement} */ (modal.querySelector('.stage-recruiter-source-select'));
     recruiterType.value = 'internal';
     recruiterType.dispatchEvent(new Event('change'));
     await tick();
@@ -1185,23 +1191,23 @@ describe('detail modal', () => {
     expect(api.uploadAttachment).toHaveBeenCalledTimes(2);
     expect(api.uploadAttachment.mock.calls[1][0].get('job_id')).toBe('job-1');
 
-    modal.querySelector('.stage-tab-item[data-idx="1"]').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.stage-tab-item[data-idx="1"]')).click();
     const stageUpload = modal.querySelector('#file-upload-stage-input');
     Object.defineProperty(stageUpload, 'files', { configurable: true, value: [file] });
     stageUpload.dispatchEvent(new Event('change'));
     await tick();
     expect(api.uploadAttachment.mock.calls[2][0].get('stage_id')).toBe('s2');
 
-    modal.querySelector('.stage-tab-item[data-idx="0"]').click();
-    modal.querySelector('.btn-add-stage-interviewer').click();
-    const addInterviewerForm = modal.querySelector('.stage-interviewer-form');
+    /** @type {HTMLElement} */ (modal.querySelector('.stage-tab-item[data-idx="0"]')).click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-add-stage-interviewer')).click();
+    const addInterviewerForm = /** @type {HTMLElement} */ (modal.querySelector('.stage-interviewer-form'));
     expect(addInterviewerForm.hidden).toBe(false);
-    addInterviewerForm.querySelector('[data-cancel-interviewer]').click();
+    /** @type {HTMLElement} */ (addInterviewerForm.querySelector('[data-cancel-interviewer]')).click();
     await tick();
     expect(api.updateStage).not.toHaveBeenCalledWith('s1', expect.objectContaining({ interviewers: expect.any(Array) }));
 
-    modal.querySelector('.btn-add-stage-interviewer').click();
-    addInterviewerForm.querySelector('[name="name"]').value = 'New panelist';
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-add-stage-interviewer')).click();
+    /** @type {HTMLInputElement} */ (addInterviewerForm.querySelector('[name="name"]')).value = 'New panelist';
     addInterviewerForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await tick();
     expect(api.updateStage).toHaveBeenCalledWith('s1', {
@@ -1210,7 +1216,7 @@ describe('detail modal', () => {
         { name: 'New panelist', role: '', notes: '' },
       ],
     });
-    modal.querySelector('.btn-del-stage-interviewer').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-del-stage-interviewer')).click();
     await tick();
     expect(api.updateStage).toHaveBeenCalledWith('s1', { interviewers: [] });
   });
@@ -1242,7 +1248,7 @@ describe('detail modal', () => {
     expect(modal.querySelector('.modal-meta-pills .recruiter-badge')).toBeNull();
     expect(modal.querySelector('.editable-stage-recruiter-name').textContent).toContain('Stage Contact');
     expect(modal.querySelector('.editable-job-post-url').textContent).toContain('No LinkedIn post link recorded');
-    expect(modal.querySelector('#reachout-text-container').style.display).toBe('none');
+    expect(/** @type {HTMLElement} */ (modal.querySelector('#reachout-text-container')).style.display).toBe('none');
     expect(modal.querySelector('[data-markdown-field="description"]')).not.toBeNull();
     expect(modal.querySelector('.editable-keywords').textContent).toContain('No keywords');
     expect(modal.querySelector('#company-overview-display').textContent).toContain('Summarize what the company does');
@@ -1261,13 +1267,13 @@ describe('detail modal', () => {
     expect(modal.querySelector('#file-upload-stage-input')).toBeNull();
 
     modal.querySelector('.editable-position-title').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
-    const titleEditor = modal.querySelector('.editable-position-title').parentElement.querySelector('.inline-edit-input');
+    const titleEditor = /** @type {HTMLInputElement} */ (modal.querySelector('.editable-position-title').parentElement.querySelector('.inline-edit-input'));
     titleEditor.value = '   ';
     titleEditor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await tick();
     expect(api.updateJob).not.toHaveBeenCalledWith('job-1', { position_title: '' });
 
-    modal.querySelector('.editable-modal-referral').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.editable-modal-referral')).click();
     await tick();
     expect(api.updateJob).toHaveBeenCalledWith('job-1', { is_referral: false });
     expect(inlineToast).toHaveBeenCalledWith('Marked as Non-referral', 'success', 1200);
@@ -1302,13 +1308,13 @@ describe('detail modal', () => {
     expect(modal.querySelector('.interview-mode-tag')).toBeNull();
 
     vi.stubGlobal('confirm', vi.fn(() => false));
-    modal.querySelector('.btn-delete-job').click();
-    modal.querySelector('#btn-delete-stage').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-delete-job')).click();
+    /** @type {HTMLElement} */ (modal.querySelector('#btn-delete-stage')).click();
     await tick();
     expect(api.deleteJob).not.toHaveBeenCalled();
     expect(api.deleteStage).not.toHaveBeenCalled();
 
-    modal.querySelector('#btn-add-stage-tab').click();
+    /** @type {HTMLElement} */ (modal.querySelector('#btn-add-stage-tab')).click();
     await submitStageForm(modal, { title: 'Reference Check', type: 'Technical' });
     expect(api.createStage).toHaveBeenCalledWith({
       job_id: 'job-1', stage_type: 'Technical', custom_title: 'Reference Check', description: '', status: 'pending',
@@ -1320,7 +1326,7 @@ describe('detail modal', () => {
     api.getJob.mockResolvedValue(job());
     vi.stubGlobal('confirm', vi.fn(() => true));
     await openDetailModal('job-1');
-    document.querySelector('#detail-modal .btn-delete-job').click();
+    /** @type {HTMLElement} */ (document.querySelector('#detail-modal .btn-delete-job')).click();
     await tick();
     expect(api.deleteJob).toHaveBeenCalledWith('job-1');
     expect(document.querySelector('#modal-backdrop').classList.contains('active')).toBe(false);
@@ -1338,27 +1344,27 @@ describe('detail modal', () => {
     await openDetailModal('job-1');
 
     api.updateJob.mockRejectedValueOnce(new Error('status failed'));
-    modal.querySelector('.editable-job-status').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.editable-job-status')).click();
     api.deleteJob.mockRejectedValueOnce(new Error('delete job failed'));
-    modal.querySelector('.btn-delete-job').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-delete-job')).click();
     api.updateJob.mockRejectedValueOnce(new Error('referral failed'));
-    modal.querySelector('.editable-modal-referral').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.editable-modal-referral')).click();
     api.updateJob.mockRejectedValueOnce(new Error('employment type failed'));
-    modal.querySelector('.employment-type-tag').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.employment-type-tag')).click();
     api.setCurrentStage.mockRejectedValueOnce(new Error('current stage failed'));
-    modal.querySelector('#btn-toggle-current-stage').click();
+    /** @type {HTMLElement} */ (modal.querySelector('#btn-toggle-current-stage')).click();
     api.reorderStages.mockRejectedValueOnce(new Error('reorder failed'));
-    modal.querySelector('#stage-tab-0').click();
+    /** @type {HTMLElement} */ (modal.querySelector('#stage-tab-0')).click();
     await tick();
-    modal.querySelector('#btn-move-stage-down').click();
-    modal.querySelector('#stage-tab-1').click();
+    /** @type {HTMLElement} */ (modal.querySelector('#btn-move-stage-down')).click();
+    /** @type {HTMLElement} */ (modal.querySelector('#stage-tab-1')).click();
     await tick();
     api.updateQuestion.mockRejectedValueOnce(new Error('question notes failed'));
     modal.querySelector('.q-notes').dispatchEvent(new Event('change'));
     api.deleteQuestion.mockRejectedValueOnce(new Error('question delete failed'));
-    modal.querySelector('.q-del').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.q-del')).click();
     api.deleteStage.mockRejectedValueOnce(new Error('delete stage failed'));
-    modal.querySelector('#btn-delete-stage').click();
+    /** @type {HTMLElement} */ (modal.querySelector('#btn-delete-stage')).click();
     await tick();
     expect(toast).toHaveBeenCalledWith('employment type failed', 'error');
     expect(toast).toHaveBeenCalledWith('status failed', 'error');
@@ -1371,14 +1377,14 @@ describe('detail modal', () => {
     expect(toast).toHaveBeenCalledWith('question delete failed', 'error');
 
     await openDetailModal('job-1');
-    modal.querySelector('.btn-edit-meeting-schedule').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-edit-meeting-schedule')).click();
     api.scheduleMeeting.mockRejectedValueOnce(new Error('meeting save failed'));
     modal.querySelector('#schedule-stage-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await tick();
     expect(toast).toHaveBeenCalledWith('meeting save failed', 'error');
 
     await openDetailModal('job-1');
-    modal.querySelector('.btn-edit-details').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-edit-details')).click();
     await tick();
     api.updateJob.mockRejectedValueOnce(new Error('job update failed'));
     modal.querySelector('.edit-process-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -1390,21 +1396,21 @@ describe('detail modal', () => {
     api.getJob.mockResolvedValue(job());
     const modal = document.querySelector('#detail-modal');
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), 'job-1');
-    modal.querySelector('.btn-edit-details').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-edit-details')).click();
     await tick();
     const form = modal.querySelector('.edit-process-form');
-    form.querySelector('[name="salary_max"]').value = '';
+    /** @type {HTMLInputElement} */ (form.querySelector('[name="salary_max"]')).value = '';
     form.querySelector('[name="salary_max"]').dispatchEvent(new Event('input'));
-    form.querySelector('[name="salary_min"]').value = '70000';
+    /** @type {HTMLInputElement} */ (form.querySelector('[name="salary_min"]')).value = '70000';
     form.querySelector('[name="salary_min"]').dispatchEvent(new Event('input'));
-    expect(form.querySelector('[name="salary_type"]').value).toBe('no_max');
-    form.querySelector('[name="salary_max"]').value = '90000';
+    expect(/** @type {HTMLSelectElement} */ (form.querySelector('[name="salary_type"]')).value).toBe('no_max');
+    /** @type {HTMLInputElement} */ (form.querySelector('[name="salary_max"]')).value = '90000';
     form.querySelector('[name="salary_max"]').dispatchEvent(new Event('input'));
-    expect(form.querySelector('[name="salary_type"]').value).toBe('limited');
-    form.querySelector('[name="position_title"]').value = 'Staff Engineer';
-    form.querySelector('[name="experience_notes"]').value = 'Distributed systems';
-    form.querySelector('[name="expected_salary"]').value = '€95k depending on scope';
-    form.querySelector('[name="application_url"]').value = 'https://example.com/apply';
+    expect(/** @type {HTMLSelectElement} */ (form.querySelector('[name="salary_type"]')).value).toBe('limited');
+    /** @type {HTMLInputElement} */ (form.querySelector('[name="position_title"]')).value = 'Staff Engineer';
+    /** @type {HTMLTextAreaElement} */ (form.querySelector('[name="experience_notes"]')).value = 'Distributed systems';
+    /** @type {HTMLInputElement} */ (form.querySelector('[name="expected_salary"]')).value = '€95k depending on scope';
+    /** @type {HTMLInputElement} */ (form.querySelector('[name="application_url"]')).value = 'https://example.com/apply';
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await tick();
     expect(api.updateJob).toHaveBeenCalledWith('job-1', expect.objectContaining({
@@ -1418,14 +1424,14 @@ describe('detail modal', () => {
     api.getJob.mockResolvedValue(original);
     const modal = document.querySelector('#detail-modal');
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), 'job-1');
-    modal.querySelector('.btn-edit-details').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-edit-details')).click();
     await tick();
     const form = modal.querySelector('.edit-process-form');
-    form.querySelector('[name="salary_min"]').value = '';
-    form.querySelector('[name="salary_max"]').value = '90000';
+    /** @type {HTMLInputElement} */ (form.querySelector('[name="salary_min"]')).value = '';
+    /** @type {HTMLInputElement} */ (form.querySelector('[name="salary_max"]')).value = '90000';
     form.querySelector('[name="salary_max"]').dispatchEvent(new Event('input'));
-    expect(form.querySelector('[name="salary_type"]').value).toBe('no_min');
-    form.querySelector('[name="position_title"]').value = 'Maximum-only role';
+    expect(/** @type {HTMLSelectElement} */ (form.querySelector('[name="salary_type"]')).value).toBe('no_min');
+    /** @type {HTMLInputElement} */ (form.querySelector('[name="position_title"]')).value = 'Maximum-only role';
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await tick();
     expect(api.updateJob).toHaveBeenLastCalledWith('job-1', expect.objectContaining({
@@ -1433,15 +1439,15 @@ describe('detail modal', () => {
     }));
 
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), 'job-1');
-    modal.querySelector('.btn-edit-details').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-edit-details')).click();
     await tick();
     const minimumOnlyForm = modal.querySelector('.edit-process-form');
-    minimumOnlyForm.querySelector('[name="salary_min"]').value = '70000';
+    /** @type {HTMLInputElement} */ (minimumOnlyForm.querySelector('[name="salary_min"]')).value = '70000';
     minimumOnlyForm.querySelector('[name="salary_min"]').dispatchEvent(new Event('input'));
-    minimumOnlyForm.querySelector('[name="salary_max"]').value = '';
+    /** @type {HTMLInputElement} */ (minimumOnlyForm.querySelector('[name="salary_max"]')).value = '';
     minimumOnlyForm.querySelector('[name="salary_max"]').dispatchEvent(new Event('input'));
-    expect(minimumOnlyForm.querySelector('[name="salary_type"]').value).toBe('no_max');
-    minimumOnlyForm.querySelector('[name="position_title"]').value = 'Minimum-only role';
+    expect(/** @type {HTMLSelectElement} */ (minimumOnlyForm.querySelector('[name="salary_type"]')).value).toBe('no_max');
+    /** @type {HTMLInputElement} */ (minimumOnlyForm.querySelector('[name="position_title"]')).value = 'Minimum-only role';
     minimumOnlyForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await tick();
     expect(api.updateJob).toHaveBeenLastCalledWith('job-1', expect.objectContaining({
@@ -1453,14 +1459,14 @@ describe('detail modal', () => {
       keyword_note: '', company_overview: '', reasons_to_change: '', experience_notes: '',
       expected_salary: '', interview_notes: '' });
     await openDetailModal(modal, document.querySelector('#modal-backdrop'), 'job-1');
-    modal.querySelector('.btn-edit-details').click();
+    /** @type {HTMLElement} */ (modal.querySelector('.btn-edit-details')).click();
     await tick();
     expect(modal.querySelector('[name="is_referral"]')).toHaveProperty('checked', true);
-    expect(modal.querySelector('[name="company_domain"]').value).toBe('');
+    expect(/** @type {HTMLInputElement} */ (modal.querySelector('[name="company_domain"]')).value).toBe('');
     const emptyRangeForm = modal.querySelector('.edit-process-form');
     emptyRangeForm.querySelector('[name="salary_min"]').dispatchEvent(new Event('input'));
     emptyRangeForm.querySelector('[name="salary_max"]').dispatchEvent(new Event('input'));
-    emptyRangeForm.querySelector('[name="position_title"]').value = 'Undisclosed role';
+    /** @type {HTMLInputElement} */ (emptyRangeForm.querySelector('[name="position_title"]')).value = 'Undisclosed role';
     emptyRangeForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await tick();
     expect(api.updateJob).toHaveBeenLastCalledWith('job-1', expect.objectContaining({
