@@ -13,6 +13,7 @@ Version 0.1.1 — 2026-12-17
 - Cap the body of `PUT /api/jobs/{id}/cv-version` at 1 MiB, like every other JSON route, and cap request headers at 64 KiB.
 - Count technology and search period names in characters instead of bytes, so accented names have the full length.
 - Add `maxlength` to the forms and inline editors so the interface stops typing at the same limits, and show the refusals in English, Spanish and Catalan.
+- Clean the text, links and domain read from a job posting link, so the imported draft always fits the limits and can be saved.
 - Backups restore as they were saved; the limits apply when a record is created or edited.
 - Test every API route and every MCP tool with hostile input, and fail when a new one has no case.
 
