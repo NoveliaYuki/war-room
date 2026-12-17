@@ -316,42 +316,36 @@ function shouldOpenMeeting(event) {
 }
 
 /**
- * Builds the schedule sections from one meeting snapshot.
+ * Sorts meetings into today, tomorrow, upcoming (including undated), and past.
  *
  * @param {Meeting[]} meetings - Every meeting to show.
- * @returns {string} Markup of the whole schedule.
+ * @param {string} todayStr - Today as YYYY-MM-DD.
+ * @param {string} tomorrowStr - Tomorrow as YYYY-MM-DD.
+ * @returns {{today: Meeting[], tomorrow: Meeting[], upcoming: Meeting[], past: Meeting[]}} The meetings of each group.
  */
-function renderScheduleMarkup(meetings) {
-  const todayStr = getLocalDateString(0);
-  const tomorrowStr = getLocalDateString(1);
-
-  const todayMeetings = [];
-  const tomorrowMeetings = [];
-  const upcomingMeetings = [];
-  const pastMeetings = [];
-
+function groupMeetingsByDay(meetings, todayStr, tomorrowStr) {
+  const groups = { today: [], tomorrow: [], upcoming: [], past: [] };
   meetings.forEach((m) => {
     const d = m.meeting_date;
-    if (!d) {
-      upcomingMeetings.push(m);
-      return;
-    }
-    if (d === todayStr) {
-      todayMeetings.push(m);
-    } else if (d === tomorrowStr) {
-      tomorrowMeetings.push(m);
-    } else if (d > todayStr) {
-      upcomingMeetings.push(m);
-    } else {
-      pastMeetings.push(m);
-    }
+    if (!d) groups.upcoming.push(m);
+    else if (d === todayStr) groups.today.push(m);
+    else if (d === tomorrowStr) groups.tomorrow.push(m);
+    else if (d > todayStr) groups.upcoming.push(m);
+    else groups.past.push(m);
   });
+  return groups;
+}
 
+/**
+ * Renders the banner that says whether there are meetings today, with their cards.
+ *
+ * @param {Meeting[]} todayMeetings - Meetings scheduled for today.
+ * @param {string} niceToday - Today's date, formatted for display.
+ * @returns {string} Markup of the banner.
+ */
+function renderTodayBanner(todayMeetings, niceToday) {
   const hasMeetingsToday = todayMeetings.length > 0;
-  const niceToday = formatNiceDate(todayStr);
-
   return `
-    <div class="schedule-container">
       <div class="today-banner ${hasMeetingsToday ? "has-meetings" : ""}">
         <div class="today-banner-header">
           <div class="today-status-title inline-icon-text">
@@ -379,47 +373,42 @@ function renderScheduleMarkup(meetings) {
           </div>
         `
         }
-      </div>
+      </div>`;
+}
 
-      ${
-        tomorrowMeetings.length > 0
-          ? `
+/**
+ * Renders a titled group of meeting rows, or nothing when the group is empty.
+ *
+ * @param {string} title - Translated title of the group.
+ * @param {Meeting[]} meetings - The meetings in the group.
+ * @returns {string} Markup of the group, or an empty string.
+ */
+function renderMeetingGroup(title, meetings) {
+  if (!meetings.length) return "";
+  return `
         <div class="schedule-day-group">
           <div class="day-group-header">
             <h3 class="day-group-title">
-              <span>${escapeHtml(t("schedule.tomorrow", { date: formatNiceDate(tomorrowStr) }))}</span>
+              <span>${escapeHtml(title)}</span>
             </h3>
-            <span class="day-group-count">${formatMeetingCount(tomorrowMeetings.length)}</span>
+            <span class="day-group-count">${formatMeetingCount(meetings.length)}</span>
           </div>
           <div class="meetings-list">
-            ${renderMeetingsRows(tomorrowMeetings)}
+            ${renderMeetingsRows(meetings)}
           </div>
         </div>
-      `
-          : ""
-      }
+      `;
+}
 
-      ${
-        upcomingMeetings.length > 0
-          ? `
-        <div class="schedule-day-group">
-          <div class="day-group-header">
-            <h3 class="day-group-title">
-              <span>${escapeHtml(t("schedule.upcoming"))}</span>
-            </h3>
-            <span class="day-group-count">${formatMeetingCount(upcomingMeetings.length)}</span>
-          </div>
-          <div class="meetings-list">
-            ${renderMeetingsRows(upcomingMeetings)}
-          </div>
-        </div>
-      `
-          : ""
-      }
-
-      ${
-        pastMeetings.length > 0
-          ? `
+/**
+ * Renders the collapsible group of past meetings, or nothing when there are none.
+ *
+ * @param {Meeting[]} pastMeetings - Meetings dated before today.
+ * @returns {string} Markup of the group, or an empty string.
+ */
+function renderPastMeetings(pastMeetings) {
+  if (!pastMeetings.length) return "";
+  return `
         <details class="schedule-day-group past-meetings-group">
           <summary class="day-group-header past-meetings-summary">
             <h3 class="day-group-title">
@@ -432,9 +421,26 @@ function renderScheduleMarkup(meetings) {
             ${renderMeetingsRows(pastMeetings)}
           </div>
         </details>
-      `
-          : ""
-      }
+      `;
+}
+
+/**
+ * Builds the schedule sections from one meeting snapshot.
+ *
+ * @param {Meeting[]} meetings - Every meeting to show.
+ * @returns {string} Markup of the whole schedule.
+ */
+function renderScheduleMarkup(meetings) {
+  const todayStr = getLocalDateString(0);
+  const tomorrowStr = getLocalDateString(1);
+  const groups = groupMeetingsByDay(meetings, todayStr, tomorrowStr);
+
+  return `
+    <div class="schedule-container">
+      ${renderTodayBanner(groups.today, formatNiceDate(todayStr))}
+      ${renderMeetingGroup(t("schedule.tomorrow", { date: formatNiceDate(tomorrowStr) }), groups.tomorrow)}
+      ${renderMeetingGroup(t("schedule.upcoming"), groups.upcoming)}
+      ${renderPastMeetings(groups.past)}
 
       ${
         meetings.length === 0

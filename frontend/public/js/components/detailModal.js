@@ -140,24 +140,26 @@ function readSplitRatio() {
 }
 
 /**
- * Adds a draggable, keyboard-accessible divider between the detail panes.
- *
- * @param {ModalRoot} modalEl - The detail modal element.
+ * @typedef {object} SplitRatio Reads and sets how much of the layout the left pane takes.
+ * @property {(nextRatio: number, persist?: boolean, limits?: {minimum: number, maximum: number}, preservePreference?: boolean) => void} applyRatio
+ *   Sets the left-pane percentage within the limits; persist saves it, and preservePreference keeps the user's
+ *   choice when only the limits changed.
+ * @property {() => number} getRatio - The percentage currently applied.
+ * @property {() => void} refit - Applies the user's preferred percentage again within the current limits.
  */
-function bindSplitPaneResize(modalEl) {
-  splitResizeObservers.get(modalEl)?.disconnect();
-  const layout = modalEl.querySelector(".modal-split-layout");
-  const handle = modalEl.querySelector(".split-pane-resizer");
-  if (!layout || !handle) return;
 
+/**
+ * Creates the controller that sizes the two panes of the split layout.
+ *
+ * @param {HTMLElement} layout - The split layout element.
+ * @param {HTMLElement} handle - The divider between the panes.
+ * @returns {SplitRatio} The controller.
+ */
+function createSplitRatio(layout, handle) {
   let preferredRatio = readSplitRatio();
   let ratio = preferredRatio;
-  const applyRatio = (
-    nextRatio,
-    persist = true,
-    limits = getSplitRatioLimits(layout.getBoundingClientRect().width),
-    preservePreference = false,
-  ) => {
+  const currentLimits = () => getSplitRatioLimits(layout.getBoundingClientRect().width);
+  const applyRatio = (nextRatio, persist = true, limits = currentLimits(), preservePreference = false) => {
     if (!preservePreference) preferredRatio = Math.round(nextRatio);
     ratio = Math.min(limits.maximum, Math.max(limits.minimum, Math.round(nextRatio)));
     layout.style.setProperty("--split-left-fr", `${ratio}fr`);
@@ -173,23 +175,39 @@ function bindSplitPaneResize(modalEl) {
       }
     }
   };
+  return {
+    applyRatio,
+    getRatio: () => ratio,
+    refit: () => applyRatio(preferredRatio, false, currentLimits(), true),
+  };
+}
 
-  applyRatio(preferredRatio, false, getSplitRatioLimits(layout.getBoundingClientRect().width), true);
-  const observer = new ResizeObserver(() => {
-    applyRatio(preferredRatio, false, getSplitRatioLimits(layout.getBoundingClientRect().width), true);
-  });
-  observer.observe(layout);
-  splitResizeObservers.set(modalEl, observer);
+/**
+ * Lets the arrow keys nudge the divider by two percent and Home and End move it to the limits.
+ *
+ * @param {HTMLElement} handle - The divider between the panes.
+ * @param {SplitRatio} split - The pane sizing controller.
+ */
+function bindSplitKeyboard(handle, split) {
   handle.addEventListener("keydown", (event) => {
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
-      applyRatio(ratio + (event.key === "ArrowRight" ? 2 : -2));
+      split.applyRatio(split.getRatio() + (event.key === "ArrowRight" ? 2 : -2));
     } else if (event.key === "Home" || event.key === "End") {
       event.preventDefault();
-      applyRatio(event.key === "Home" ? MIN_SPLIT_RATIO : MAX_SPLIT_RATIO);
+      split.applyRatio(event.key === "Home" ? MIN_SPLIT_RATIO : MAX_SPLIT_RATIO);
     }
   });
+}
 
+/**
+ * Lets the divider be dragged with a pointer; the new size is applied once per frame and saved on release.
+ *
+ * @param {HTMLElement} layout - The split layout element.
+ * @param {HTMLElement} handle - The divider between the panes.
+ * @param {SplitRatio} split - The pane sizing controller.
+ */
+function bindSplitPointerDrag(layout, handle, split) {
   handle.addEventListener("pointerdown", (event) => {
     if (event.button !== undefined && event.button !== 0) return;
     event.preventDefault();
@@ -203,7 +221,7 @@ function bindSplitPaneResize(modalEl) {
     let animationFrame = null;
     const applyPointerPosition = (clientX) => {
       if (usableWidth > 0) {
-        applyRatio(((clientX - bounds.left - SPLIT_GUTTER_PX / 2) / usableWidth) * 100, false, limits);
+        split.applyRatio(((clientX - bounds.left - SPLIT_GUTTER_PX / 2) / usableWidth) * 100, false, limits);
       }
     };
     const onPointerMove = (moveEvent) => {
@@ -220,7 +238,7 @@ function bindSplitPaneResize(modalEl) {
         animationFrame = null;
       }
       if (latestClientX !== null) applyPointerPosition(latestClientX);
-      applyRatio(ratio, true, limits);
+      split.applyRatio(split.getRatio(), true, limits);
       handle.classList.remove("is-dragging");
       document.body.classList.remove("is-resizing-split");
       window.removeEventListener("pointermove", onPointerMove);
@@ -232,6 +250,26 @@ function bindSplitPaneResize(modalEl) {
     window.addEventListener("pointerup", stopDragging);
     window.addEventListener("pointercancel", stopDragging);
   });
+}
+
+/**
+ * Adds a draggable, keyboard-accessible divider between the detail panes.
+ *
+ * @param {ModalRoot} modalEl - The detail modal element.
+ */
+function bindSplitPaneResize(modalEl) {
+  splitResizeObservers.get(modalEl)?.disconnect();
+  const layout = modalEl.querySelector(".modal-split-layout");
+  const handle = modalEl.querySelector(".split-pane-resizer");
+  if (!layout || !handle) return;
+
+  const split = createSplitRatio(layout, handle);
+  split.refit();
+  const observer = new ResizeObserver(() => split.refit());
+  observer.observe(layout);
+  splitResizeObservers.set(modalEl, observer);
+  bindSplitKeyboard(handle, split);
+  bindSplitPointerDrag(layout, handle, split);
 }
 
 /**
@@ -829,27 +867,13 @@ function renderJobMetadataTag(className, field, valueLabel, labels) {
 }
 
 /**
- * Renders employer and role information inside the general process section.
+ * Renders the technology chips and the search that adds technologies from the catalog.
  *
- * @param {DetailView} view - The normalized values of this render.
- * @returns {string} Markup of the job details section.
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string} Markup of the technology section.
  */
-function renderJobDetailsSection(view) {
-  const { job, generalAttachments } = view;
+function renderTechnologySection(job) {
   return `
-        <section class="process-subsection job-details-group">
-          <div class="process-subsection-header"><span class="group-title inline-icon-text">${icon("building", 13)} ${escapeHtml(t("detail.jobDetails"))}</span></div>
-
-          ${renderProcessTimeline(job)}
-          ${renderJobHistory(job)}
-
-          <div class="detail-section">
-            <div class="section-title"><span>${escapeHtml(t("detail.roleHighlights"))}</span></div>
-            <div class="keyword-note-box editable-keywords" data-raw-value="${escapeAttr(job.keyword_note || "")}">
-              ${renderOptionalText(job.keyword_note, `<span style="color: var(--text-muted); font-style: italic;">${escapeHtml(t("detail.noKeywords"))}</span>`)}
-            </div>
-          </div>
-
           <div class="detail-section technology-detail-section">
             <div class="section-title"><span class="inline-icon-text">${icon("fileText", 13)} ${escapeHtml(t("detail.techStack"))}</span><span class="technology-count">${(job.technologies || []).length}</span></div>
             <div class="technology-assigned-list">${renderTechnologyChips(job.technologies || [])}</div>
@@ -858,7 +882,17 @@ function renderJobDetailsSection(view) {
             <div id="technology-assignment-options" class="technology-assignment-options" role="listbox" aria-label="${escapeAttr(t("detail.availableTechnologies"))}" hidden></div>
             <button type="button" class="btn-secondary technology-catalog-manage">${escapeHtml(t("technologies.manageCatalog"))}</button>
           </div>
+  `;
+}
 
+/**
+ * Renders the editable job post and application links.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string} Markup of the links section.
+ */
+function renderJobLinksSection(job) {
+  return `
           <div class="detail-section">
             <div class="section-title"><span class="inline-icon-text">${icon("externalLink", 12)} ${escapeHtml(t("detail.jobLinks"))}</span></div>
             <div class="job-post-link-fields">
@@ -880,6 +914,34 @@ function renderJobDetailsSection(view) {
               </div>
             </div>
           </div>
+  `;
+}
+
+/**
+ * Renders employer and role information inside the general process section.
+ *
+ * @param {DetailView} view - The normalized values of this render.
+ * @returns {string} Markup of the job details section.
+ */
+function renderJobDetailsSection(view) {
+  const { job, generalAttachments } = view;
+  return `
+        <section class="process-subsection job-details-group">
+          <div class="process-subsection-header"><span class="group-title inline-icon-text">${icon("building", 13)} ${escapeHtml(t("detail.jobDetails"))}</span></div>
+
+          ${renderProcessTimeline(job)}
+          ${renderJobHistory(job)}
+
+          <div class="detail-section">
+            <div class="section-title"><span>${escapeHtml(t("detail.roleHighlights"))}</span></div>
+            <div class="keyword-note-box editable-keywords" data-raw-value="${escapeAttr(job.keyword_note || "")}">
+              ${renderOptionalText(job.keyword_note, `<span style="color: var(--text-muted); font-style: italic;">${escapeHtml(t("detail.noKeywords"))}</span>`)}
+            </div>
+          </div>
+
+          ${renderTechnologySection(job)}
+
+          ${renderJobLinksSection(job)}
 
           <div class="detail-section">
             <div class="section-title">
@@ -1800,17 +1862,14 @@ function bindMarkdownEditors({ modalEl, job, refreshModal }) {
 }
 
 /**
- * Opens a Markdown editor and saves only after an explicit confirmation.
+ * Renders the source and preview tabs, the input, and the save and cancel buttons of a Markdown field editor.
  *
- * @param {{element: ModalRoot, job: Job, field: string, label: string, empty: string, refreshModal: () =>
- *   Promise<void>}} options - The element that shows the field, the job, the job field to save, its translated name,
- *   the empty-state text, and the refresh action.
+ * @param {string} label - Translated name of the field.
+ * @param {string} empty - Text of the empty state, used as the input placeholder.
+ * @returns {string} Markup of the editor.
  */
-function openMarkdownFieldEditor({ element, job, field, label, empty, refreshModal }) {
-  if (element.dataset.editing === "true") return;
-  element.dataset.editing = "true";
-  const originalValue = element.dataset.rawValue || "";
-  element.innerHTML = `
+function renderMarkdownEditorMarkup(label, empty) {
+  return `
     <div class="markdown-field-editor">
       <div class="markdown-editor-tabs" role="tablist" aria-label="${escapeAttr(t("markdown.editorMode", { field: label }))}">
         <button id="markdown-tab-source" type="button" class="markdown-editor-tab is-active" role="tab" aria-selected="true" aria-controls="markdown-source-panel" tabindex="0">${escapeHtml(t("markdown.source"))}</button>
@@ -1822,11 +1881,71 @@ function openMarkdownFieldEditor({ element, job, field, label, empty, refreshMod
       <div id="markdown-field-preview" class="markdown-field-preview markdown-preview" role="tabpanel" aria-labelledby="markdown-tab-preview" tabindex="0" hidden></div>
       <div class="markdown-editor-footer"><span>${escapeHtml(t("markdown.footer"))}</span><div><button type="button" class="btn-secondary markdown-editor-cancel">${escapeHtml(t("common.cancel"))}</button><button type="button" class="btn-primary markdown-editor-save">${escapeHtml(t("common.save"))}</button></div></div>
     </div>`;
-  const editor = element.querySelector(".markdown-field-editor");
-  const input = element.querySelector(".markdown-field-input");
+}
+
+/**
+ * Finds the tab a key moves to in a tab list.
+ *
+ * @param {string} key - The pressed key.
+ * @param {number} index - Position of the focused tab.
+ * @param {number} count - Number of tabs.
+ * @returns {number} Position of the target tab, or -1 when the key does not move between tabs.
+ */
+function markdownTabTarget(key, index, count) {
+  if (key === "ArrowRight") return (index + 1) % count;
+  if (key === "ArrowLeft") return (index - 1 + count) % count;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  return -1;
+}
+
+/**
+ * Wires the source and preview tabs of a Markdown field editor, including arrow, Home, and End key navigation.
+ *
+ * @param {ModalRoot} element - The element that holds the editor.
+ * @param {HTMLTextAreaElement} input - The Markdown source input, whose text the preview renders.
+ */
+function bindMarkdownEditorTabs(element, input) {
   const sourcePanel = element.querySelector("#markdown-source-panel");
   const preview = element.querySelector(".markdown-field-preview");
   const tabs = [...element.querySelectorAll(".markdown-editor-tab")];
+  const activateTab = (index) => {
+    const isPreview = index === 1;
+    sourcePanel.hidden = isPreview;
+    preview.hidden = !isPreview;
+    if (isPreview) preview.innerHTML = renderMarkdownField(input.value, t("markdown.nothingToPreview"));
+    tabs.forEach((item, itemIndex) => {
+      item.classList.toggle("is-active", itemIndex === index);
+      item.setAttribute("aria-selected", String(itemIndex === index));
+      item.tabIndex = itemIndex === index ? 0 : -1;
+    });
+  };
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => activateTab(index));
+    tab.addEventListener("keydown", (event) => {
+      const targetIndex = markdownTabTarget(event.key, index, tabs.length);
+      if (targetIndex < 0) return;
+      event.preventDefault();
+      activateTab(targetIndex);
+      tabs[targetIndex].focus();
+    });
+  });
+}
+
+/**
+ * Opens a Markdown editor and saves only after an explicit confirmation.
+ *
+ * @param {{element: ModalRoot, job: Job, field: string, label: string, empty: string, refreshModal: () =>
+ *   Promise<void>}} options - The element that shows the field, the job, the job field to save, its translated name,
+ *   the empty-state text, and the refresh action.
+ */
+function openMarkdownFieldEditor({ element, job, field, label, empty, refreshModal }) {
+  if (element.dataset.editing === "true") return;
+  element.dataset.editing = "true";
+  const originalValue = element.dataset.rawValue || "";
+  element.innerHTML = renderMarkdownEditorMarkup(label, empty);
+  const editor = element.querySelector(".markdown-field-editor");
+  const input = element.querySelector(".markdown-field-input");
   input.value = originalValue;
 
   let finished = false;
@@ -1866,36 +1985,7 @@ function openMarkdownFieldEditor({ element, job, field, label, empty, refreshMod
     discard();
   });
 
-  const activateTab = (index) => {
-    const isPreview = index === 1;
-    sourcePanel.hidden = isPreview;
-    preview.hidden = !isPreview;
-    if (isPreview) preview.innerHTML = renderMarkdownField(input.value, t("markdown.nothingToPreview"));
-    tabs.forEach((item, itemIndex) => {
-      item.classList.toggle("is-active", itemIndex === index);
-      item.setAttribute("aria-selected", String(itemIndex === index));
-      item.tabIndex = itemIndex === index ? 0 : -1;
-    });
-  };
-  tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => activateTab(index));
-    tab.addEventListener("keydown", (event) => {
-      const targetIndex =
-        event.key === "ArrowRight"
-          ? (index + 1) % tabs.length
-          : event.key === "ArrowLeft"
-            ? (index - 1 + tabs.length) % tabs.length
-            : event.key === "Home"
-              ? 0
-              : event.key === "End"
-                ? tabs.length - 1
-                : -1;
-      if (targetIndex < 0) return;
-      event.preventDefault();
-      activateTab(targetIndex);
-      tabs[targetIndex].focus();
-    });
-  });
+  bindMarkdownEditorTabs(element, input);
   element.querySelector(".markdown-editor-save").addEventListener("click", save);
   element.querySelector(".markdown-editor-cancel").addEventListener("click", discard);
   input.addEventListener("keydown", (event) => {
@@ -2016,12 +2106,38 @@ function bindStageRecruiterFields(context) {
 }
 
 /**
+ * Wires the upload of a document to the active stage.
+ *
+ * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
+ */
+function bindStageDocumentUpload(context) {
+  const { modalEl, job, activeStage, refreshModal } = context;
+  const fileInputStage = modalEl.querySelector("#file-upload-stage-input");
+  if (!fileInputStage) return;
+  fileInputStage.addEventListener("change", async () => {
+    try {
+      if (!fileInputStage.files || fileInputStage.files.length === 0) return;
+      const file = fileInputStage.files[0];
+      const formData = new FormData();
+      formData.append("job_id", job.id);
+      formData.append("stage_id", activeStage.id);
+      formData.append("file", file);
+
+      await api.uploadAttachment(formData);
+      refreshModal();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  });
+}
+
+/**
  * Wires the editors, removal buttons, and document upload of the active stage's interviewers.
  *
  * @param {DetailHandlers} context - The values of this render plus the refresh and close actions.
  */
 function bindInterviewerActions(context) {
-  const { modalEl, job, activeStage, stageInterviewers, refreshModal } = context;
+  const { modalEl, activeStage, stageInterviewers, refreshModal } = context;
   if (activeStage) {
     bindAddStageInterviewerForm({ modalEl, activeStage, stageInterviewers, refreshModal });
     modalEl.querySelectorAll(".editable-stage-interviewer-name").forEach((el) => {
@@ -2079,24 +2195,7 @@ function bindInterviewerActions(context) {
       });
     });
 
-    const fileInputStage = modalEl.querySelector("#file-upload-stage-input");
-    if (fileInputStage) {
-      fileInputStage.addEventListener("change", async () => {
-        try {
-          if (!fileInputStage.files || fileInputStage.files.length === 0) return;
-          const file = fileInputStage.files[0];
-          const formData = new FormData();
-          formData.append("job_id", job.id);
-          formData.append("stage_id", activeStage.id);
-          formData.append("file", file);
-
-          await api.uploadAttachment(formData);
-          refreshModal();
-        } catch (err) {
-          showToast(err.message, "error");
-        }
-      });
-    }
+    bindStageDocumentUpload(context);
   }
 }
 
@@ -2499,27 +2598,13 @@ ${renderActiveStageWorkspace(view)}
 }
 
 /**
- * Renders the editable general job form.
+ * Renders the company, position, salary, and recruiter fields of the edit form.
  *
  * @param {Job} job - The process shown in the modal.
- * @param {Array<{id: string, name: string, start_date: string, end_date?: string}>} [periods=[]] - Search periods the
- *   process can belong to.
- * @returns {string} Markup of the edit form.
+ * @returns {string} Markup of the fields.
  */
-function renderEditDetailsMarkup(job, periods = []) {
-  const searchPeriodOptions = [
-    `<option value="">${escapeHtml(t("searchPeriods.none"))}</option>`,
-    ...periods.map(
-      (period) =>
-        `<option value="${escapeAttr(period.id)}" ${period.id === job.search_period_id ? "selected" : ""}>${escapeHtml(period.name)} · ${escapeHtml(period.start_date)} – ${escapeHtml(period.end_date || t("searchPeriods.present"))}</option>`,
-    ),
-  ].join("");
+function renderEditCompanyAndSalaryFields(job) {
   return `
-    <div class="modal-header">
-      <h2 class="modal-title">${escapeHtml(t("editProcess.heading"))}</h2>
-      <button class="modal-close-btn" type="button" aria-label="${escapeAttr(t("common.closeDialog"))}">&times;</button>
-    </div>
-    <form class="edit-process-form process-form">
       <h3 class="edit-section-heading">${escapeHtml(t("editProcess.jobDetails"))}</h3>
       <div class="form-grid form-grid-two">
         <div>
@@ -2571,7 +2656,17 @@ function renderEditDetailsMarkup(job, periods = []) {
           <input id="edit-recruiter-agency" type="text" name="recruiter_agency" value="${formValue(job, "recruiter_agency")}" placeholder="${escapeAttr(t("detail.agencyPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
       </div>
+  `;
+}
 
+/**
+ * Renders the job post, application, and company domain fields of the edit form.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string} Markup of the fields.
+ */
+function renderEditLinkFields(job) {
+  return `
       <div class="form-grid form-grid-two">
         <div>
           <label class="meta-label" for="edit-job-post-url">${escapeHtml(t("editProcess.linkedInUrl"))}</label>
@@ -2586,7 +2681,26 @@ function renderEditDetailsMarkup(job, periods = []) {
         <label class="meta-label" for="edit-company-domain">${escapeHtml(t("form.companyDomain"))}</label>
         <input id="edit-company-domain" type="text" name="company_domain" value="${formValue(job, "company_domain")}" placeholder="example.com" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
       </div>
+  `;
+}
 
+/**
+ * Renders the search period, referral, role highlights, and company overview fields of the edit form.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @param {Array<{id: string, name: string, start_date: string, end_date?: string}>} periods - Search periods the
+ *   process can belong to.
+ * @returns {string} Markup of the fields.
+ */
+function renderEditOptionFields(job, periods) {
+  const searchPeriodOptions = [
+    `<option value="">${escapeHtml(t("searchPeriods.none"))}</option>`,
+    ...periods.map(
+      (period) =>
+        `<option value="${escapeAttr(period.id)}" ${period.id === job.search_period_id ? "selected" : ""}>${escapeHtml(period.name)} · ${escapeHtml(period.start_date)} – ${escapeHtml(period.end_date || t("searchPeriods.present"))}</option>`,
+    ),
+  ].join("");
+  return `
       ${
         periods.length
           ? `<div>
@@ -2614,6 +2728,17 @@ function renderEditDetailsMarkup(job, periods = []) {
         <span id="edit-company-overview-help" class="process-form-helper">${escapeHtml(t("editProcess.markdownSupported"))}</span>
       </div>
 
+  `;
+}
+
+/**
+ * Renders the personal notes fields of the edit form.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @returns {string} Markup of the fields.
+ */
+function renderEditNotesFields(job) {
+  return `
       <h3 class="edit-section-heading">${escapeHtml(t("editProcess.myNotes"))}</h3>
       <div>
         <label class="meta-label inline-icon-text" for="edit-reasons-to-change">${icon("compass", 13)} ${escapeHtml(t("editProcess.reasonsToChange"))}</label>
@@ -2634,6 +2759,31 @@ function renderEditDetailsMarkup(job, periods = []) {
         <label class="meta-label inline-icon-text" for="edit-interview-notes">${icon("fileText", 13)} ${escapeHtml(t("detail.otherNotes"))}</label>
         <textarea id="edit-interview-notes" name="interview_notes" rows="4" placeholder="${escapeAttr(t("form.myNotesPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical; line-height: 1.4;">${formValue(job, "interview_notes")}</textarea>
       </div>
+  `;
+}
+
+/**
+ * Renders the editable general job form.
+ *
+ * @param {Job} job - The process shown in the modal.
+ * @param {Array<{id: string, name: string, start_date: string, end_date?: string}>} [periods=[]] - Search periods the
+ *   process can belong to.
+ * @returns {string} Markup of the edit form.
+ */
+function renderEditDetailsMarkup(job, periods = []) {
+  return `
+    <div class="modal-header">
+      <h2 class="modal-title">${escapeHtml(t("editProcess.heading"))}</h2>
+      <button class="modal-close-btn" type="button" aria-label="${escapeAttr(t("common.closeDialog"))}">&times;</button>
+    </div>
+    <form class="edit-process-form process-form">
+      ${renderEditCompanyAndSalaryFields(job)}
+
+      ${renderEditLinkFields(job)}
+
+      ${renderEditOptionFields(job, periods)}
+
+      ${renderEditNotesFields(job)}
 
       <div class="form-actions">
         <button type="button" class="btn-secondary btn-cancel-edit">${escapeHtml(t("common.cancel"))}</button>
