@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Runs the backend Go tests with coverage across every package and fails when the share of covered
+ * statements is below the required percentage.
+ */
+
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -49,7 +54,10 @@ export function statementCoverage(blocks) {
   return statements === 0 ? 100 : (covered / statements) * 100;
 }
 
-/** Reads the Go build cache directory the caller already configured. */
+/**
+ * Reads the Go build cache directory the caller already configured.
+ * @returns {string | undefined} The directory, or undefined when none is set.
+ */
 function configuredGoCache() {
   return process.env.GOCACHE;
 }

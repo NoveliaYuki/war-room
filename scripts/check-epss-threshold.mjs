@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Fails when a vulnerability in a Trivy report is on the CISA known-exploited list, has no EPSS score, or
+ * scores above the EPSS threshold. Usage: `node scripts/check-epss-threshold.mjs <trivy-report.json>...`.
+ */
+
 import { readFile } from "node:fs/promises";
 import { EPSS_THRESHOLD, evaluateVulnerabilities, resolveCVE } from "./epss-policy.mjs";
 import { runIfEntryPoint } from "./main-module.mjs";

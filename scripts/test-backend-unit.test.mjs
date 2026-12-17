@@ -1,3 +1,5 @@
+/** @fileoverview Tests for the backend coverage command, which runs against a fake Go toolchain. */
+
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -27,7 +29,11 @@ const BELOW_FLOOR_PROFILE = [
   "",
 ].join("\n");
 
-/** Creates a temporary directory removed when the test ends. */
+/**
+ * Creates a temporary directory removed when the test ends.
+ * @param {import('node:test').TestContext} t - The test context that removes the directory.
+ * @returns {string} The directory path.
+ */
 function temporaryDirectory(t) {
   const directory = mkdtempSync(join(tmpdir(), "war-room-backend-unit-test-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -36,7 +42,8 @@ function temporaryDirectory(t) {
 
 /**
  * Runs the coverage command with every dependency recorded in memory.
- * @param {{ spawnResult?: object, profile?: string | Error, cache?: string | undefined }} [options]
+ * @param {{ spawnResult?: object, profile?: string | Error, cache?: string | undefined }} [options] - What the fake process, the coverage file, and the Go cache setting return.
+ * @returns {{ code: number, events: any[], logs: string[], errors: string[] }} The exit code, the recorded events, and the output.
  */
 function run({ spawnResult = { status: 0 }, profile = COVERED_PROFILE, cache = undefined } = {}) {
   const events = [];

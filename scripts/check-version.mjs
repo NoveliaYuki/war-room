@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Checks that `VERSION` is the only place that declares the application version. When `BASE_VERSION` is
+ * set, it also checks that `VERSION` is the exact `VERSION_BUMP` (patch by default) from that version.
+ */
+
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { runIfEntryPoint } from "./main-module.mjs";

@@ -1,3 +1,5 @@
+/** @fileoverview Formats the Go sources of the backend and end-to-end modules inside the Docker test container. */
+
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";

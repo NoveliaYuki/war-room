@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Frontend quality gate. It parses every first-party JavaScript file and fails on syntax errors, local
+ * imports that do not resolve, import cycles, undocumented exported APIs, and functions over the complexity or length
+ * limit that `lint-exceptions.json` does not record.
+ */
+
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

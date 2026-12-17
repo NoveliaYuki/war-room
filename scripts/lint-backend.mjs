@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Runs golangci-lint on the backend and end-to-end modules, then audits the baseline of exceptions in
+ * `backend/.golangci.yml` so that a stale exception fails the check.
+ */
+
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";

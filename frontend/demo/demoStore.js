@@ -1,3 +1,8 @@
+/**
+ * @fileoverview The demo's in-browser replacement for the backend API. It keeps jobs, stages, questions, technologies,
+ * CV versions, and search periods in local storage, and exports `demoApi` with the same methods the real client has.
+ */
+
 import { buildHistoricalDemoJobs, initialJobs } from "./data/jobs.js";
 import { getDemoLogoUrl } from "./logoStore.js";
 import { saveFile, readFile, deleteFile } from "./fileStore.js";
@@ -39,7 +44,11 @@ const DEMO_HISTORY_ACTIONS = new Map([
   ["company_overview", "changed company and role overview"],
 ]);
 
-/** Saves an empty company name as the "Unknown" placeholder, as the API does. */
+/**
+ * Saves an empty company name as the "Unknown" placeholder, as the API does.
+ * @param {Record<string, any>} fields - The job fields being saved; changed in place.
+ * @returns {Record<string, any>} The same fields.
+ */
 function withDemoCompanyName(fields) {
   if (Object.hasOwn(fields, "company_name"))
     fields.company_name = String(fields.company_name ?? "").trim() || "Unknown";
@@ -149,22 +158,27 @@ function migrateDemoTechnologyCatalog() {
 
 function migrateDemoTimestamps(records, seededJobs) {
   const now = Math.floor(Date.now() / 1000);
-  records.forEach((job) => {
-    const seed = seededJobs.get(job.id);
-    for (const field of ["created_at", "updated_at", "status_changed_at", "last_activity_at"]) {
-      if (Number(job[field]) > 1e12) job[field] = Math.floor(Number(job[field]) / 1000);
-    }
-    if (!Number(job.last_activity_at)) {
-      job.last_activity_at = seed?.automatic_rejection_reason ? seed.last_activity_at : now;
-    }
-    if (seed?.automatic_rejection_reason) job.automatic_rejection_reason = seed.automatic_rejection_reason;
-    if (!Number(job.status_changed_at)) {
-      job.status_changed_at = seed?.status_changed_at || Number(job.created_at) || now;
-    }
-    if (job.status === "waiting" && !job.is_referral && !job.application_sent_date && seed?.application_sent_date) {
-      job.application_sent_date = seed.application_sent_date;
-    }
-  });
+  records.forEach((job) => migrateDemoJobTimestamps(job, seededJobs.get(job.id), now));
+}
+
+function migrateDemoJobTimestamps(job, seed, now) {
+  for (const field of ["created_at", "updated_at", "status_changed_at", "last_activity_at"]) {
+    if (Number(job[field]) > 1e12) job[field] = Math.floor(Number(job[field]) / 1000);
+  }
+  if (!Number(job.last_activity_at)) {
+    job.last_activity_at = seed?.automatic_rejection_reason ? seed.last_activity_at : now;
+  }
+  if (seed?.automatic_rejection_reason) job.automatic_rejection_reason = seed.automatic_rejection_reason;
+  if (!Number(job.status_changed_at)) {
+    job.status_changed_at = seed?.status_changed_at || Number(job.created_at) || now;
+  }
+  restoreSeedApplicationDate(job, seed);
+}
+
+function restoreSeedApplicationDate(job, seed) {
+  if (job.status === "waiting" && !job.is_referral && !job.application_sent_date && seed?.application_sent_date) {
+    job.application_sent_date = seed.application_sent_date;
+  }
 }
 
 let jobs = loadJobs();
@@ -311,33 +325,36 @@ function assignUnassignedJobsToPeriod(period) {
   save();
 }
 
+const CALENDAR_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function isCalendarDate(value) {
+  return (
+    CALENDAR_DATE_PATTERN.test(value) &&
+    Number.isFinite(Date.parse(`${value}T00:00:00Z`)) &&
+    new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value
+  );
+}
+
+function hasValidPeriodFields(name, startDate, endDate) {
+  if (!name || name.length > 100 || !isCalendarDate(startDate)) return false;
+  return !endDate || (isCalendarDate(endDate) && startDate <= endDate);
+}
+
+function overlapsSearchPeriod(startDate, endDate, excludeID) {
+  return searchPeriods.some(
+    (period) =>
+      period.id !== excludeID &&
+      period.start_date <= (endDate || "9999-12-31") &&
+      (period.end_date || "9999-12-31") >= startDate,
+  );
+}
+
 function validateSearchPeriod(payload, excludeID = "") {
   const name = String(payload.name || "").trim();
   const startDate = String(payload.start_date || "");
   const endDate = String(payload.end_date || "");
-  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-  const isCalendarDate = (value) =>
-    datePattern.test(value) &&
-    Number.isFinite(Date.parse(`${value}T00:00:00Z`)) &&
-    new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
-  if (
-    !name ||
-    name.length > 100 ||
-    !isCalendarDate(startDate) ||
-    (endDate && !isCalendarDate(endDate)) ||
-    (endDate && startDate > endDate)
-  )
-    throw new Error(t("errors.searchPeriodInvalid"));
-  if (
-    searchPeriods.some(
-      (period) =>
-        period.id !== excludeID &&
-        period.start_date <= (endDate || "9999-12-31") &&
-        (period.end_date || "9999-12-31") >= startDate,
-    )
-  ) {
-    throw new Error(t("errors.searchPeriodOverlap"));
-  }
+  if (!hasValidPeriodFields(name, startDate, endDate)) throw new Error(t("errors.searchPeriodInvalid"));
+  if (overlapsSearchPeriod(startDate, endDate, excludeID)) throw new Error(t("errors.searchPeriodOverlap"));
   return { name, start_date: startDate, end_date: endDate };
 }
 
@@ -416,23 +433,25 @@ function technologyKey(value) {
     .replace(/\s+/g, " ");
 }
 
+function hasValidTechnologyFields(name, aliases) {
+  return Boolean(name) && name.length <= 80 && aliases.length <= 20 && aliases.every((alias) => alias.length <= 80);
+}
+
+function technologyTermExists(terms, excludeID) {
+  return technologies.some((item) => {
+    if (item.id === excludeID) return false;
+    const existing = [item.name, ...(item.aliases || [])].map(technologyKey);
+    return terms.some((term) => existing.includes(term));
+  });
+}
+
 function validateDemoTechnology(name, aliases, excludeID = "") {
   const cleanName = String(name || "").trim();
   const cleanAliases = [...new Set((aliases || []).map((alias) => String(alias || "").trim()).filter(Boolean))];
-  if (
-    !cleanName ||
-    cleanName.length > 80 ||
-    cleanAliases.length > 20 ||
-    cleanAliases.some((alias) => alias.length > 80)
-  )
-    throw new Error(t("errors.technologyInvalid"));
+  if (!hasValidTechnologyFields(cleanName, cleanAliases)) throw new Error(t("errors.technologyInvalid"));
   const terms = [cleanName, ...cleanAliases].map(technologyKey);
   if (new Set(terms).size !== terms.length) throw new Error(t("errors.technologyTermsDuplicate"));
-  for (const item of technologies) {
-    if (item.id === excludeID) continue;
-    const existing = [item.name, ...(item.aliases || [])].map(technologyKey);
-    if (terms.some((term) => existing.includes(term))) throw new Error(t("errors.technologyExists"));
-  }
+  if (technologyTermExists(terms, excludeID)) throw new Error(t("errors.technologyExists"));
   return { name: cleanName, aliases: cleanAliases };
 }
 
@@ -446,7 +465,11 @@ function jobWithCurrentTechnologies(job) {
   };
 }
 
-/** Finds catalog technologies named in demo posting text. */
+/**
+ * Finds catalog technologies named in demo posting text.
+ * @param {string} text - The posting text to search.
+ * @returns {Array<{ id: string, name: string, aliases: string[], recommended: boolean }>} The technologies it names.
+ */
 function suggestDemoTechnologies(text) {
   const haystack = ` ${String(text).toLowerCase()} `;
   return listDemoTechnologies()
@@ -456,7 +479,11 @@ function suggestDemoTechnologies(text) {
     .map((item) => ({ id: item.id, name: item.name, aliases: item.aliases || [], recommended: true }));
 }
 
-/** Imitates link import without a backend, using a synthetic posting. */
+/**
+ * Imitates link import without a backend, using a synthetic posting.
+ * @param {{ url?: string, description?: string }} source - The link to import, or posting text to scan for technologies.
+ * @returns {Record<string, any>} The suggested technologies, with a draft job when a link was given.
+ */
 function previewDemoImport({ url, description }) {
   if (!url) return { technologies: suggestDemoTechnologies(description) };
   if (/linkedin\.com/i.test(url))
@@ -496,7 +523,12 @@ function listDemoTechnologies() {
   );
 }
 
-/** Returns a copy of a saved job, with current catalog names and sample text in the interface language unless another is given. */
+/**
+ * Returns a copy of a saved job, with current catalog names and sample text in the interface language unless another is given.
+ * @param {Record<string, any>} job - The saved job.
+ * @param {string} [language] - Language code of the sample text; defaults to the interface language.
+ * @returns {Record<string, any>} The copy to show.
+ */
 function presentJob(job, language = getLanguage()) {
   return localizeDemoJob(clone(jobWithCurrentTechnologies(job)), language);
 }
@@ -534,16 +566,7 @@ function makeStage(jobId, payload, orderIndex) {
   };
 }
 
-function makeJob(payload) {
-  const now = Date.now();
-  const nowSeconds = Math.floor(now / 1000);
-  const id = `demo-job-${createDemoID()}`;
-  const localToday = new Date();
-  const today = [
-    localToday.getFullYear(),
-    String(localToday.getMonth() + 1).padStart(2, "0"),
-    String(localToday.getDate()).padStart(2, "0"),
-  ].join("-");
+function resolveNewJobPeriod(payload, today) {
   const currentPeriod = searchPeriods.find(
     (period) => period.start_date <= today && (!period.end_date || period.end_date >= today),
   );
@@ -551,22 +574,37 @@ function makeJob(payload) {
   const requestedPeriod = suppliedPeriod || currentPeriod?.id || "";
   if (requestedPeriod && !searchPeriods.some((period) => period.id === requestedPeriod))
     throw new Error(t("errors.searchPeriodNotFound"));
-  const job = {
-    id,
-    company_name: payload.company_name || "Unknown",
-    position_title: payload.position_title,
-    status: "waiting",
+  return requestedPeriod;
+}
+
+function demoJobSalary(payload) {
+  return {
     salary_type: payload.salary_type || "unknown",
     salary_min: payload.salary_min ?? null,
     salary_max: payload.salary_max ?? null,
     salary_currency: payload.salary_currency || "EUR",
+  };
+}
+
+function demoJobRecruiter(payload) {
+  return {
     recruiter_type: payload.recruiter_type || "none",
     recruiter_name: payload.recruiter_name || null,
     recruiter_agency: payload.recruiter_agency || null,
     recruiter_contact: null,
+  };
+}
+
+function demoJobLinks(payload) {
+  return {
     job_post_url: payload.job_post_url || null,
     application_url: payload.application_url || null,
     avatar_seed: payload.company_name || "Unknown",
+  };
+}
+
+function demoJobNotes(payload) {
+  return {
     keyword_note: payload.keyword_note || "",
     description: payload.description || "",
     company_overview: payload.company_overview || "",
@@ -575,9 +613,32 @@ function makeJob(payload) {
     reasons_to_change: payload.reasons_to_change || "",
     experience_notes: payload.experience_notes || "",
     expected_salary: payload.expected_salary || "",
+  };
+}
+
+function demoJobTerms(payload) {
+  return {
     work_arrangement: payload.work_arrangement || "unknown",
     employment_type: payload.employment_type || "unknown",
-    search_period_id: requestedPeriod || null,
+  };
+}
+
+function makeJob(payload) {
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const id = `demo-job-${createDemoID()}`;
+  const today = formatLocalDate(new Date());
+  const periodId = resolveNewJobPeriod(payload, today);
+  const job = {
+    id,
+    company_name: payload.company_name || "Unknown",
+    position_title: payload.position_title,
+    status: "waiting",
+    ...demoJobSalary(payload),
+    ...demoJobRecruiter(payload),
+    ...demoJobLinks(payload),
+    ...demoJobNotes(payload),
+    ...demoJobTerms(payload),
+    search_period_id: periodId || null,
     application_sent_date: payload.is_referral ? null : today,
     is_referral: Boolean(payload.is_referral),
     order_index: jobs.length,
@@ -598,6 +659,32 @@ function makeJob(payload) {
   }
   refreshDerived(job);
   return job;
+}
+
+function moveJobToSearchPeriod(job, fields) {
+  if (!Object.hasOwn(fields, "search_period_id")) return;
+  const periodID = String(fields.search_period_id || "");
+  if (periodID && !searchPeriods.some((period) => period.id === periodID))
+    throw new Error(t("errors.searchPeriodNotFound"));
+  job.search_period_id = periodID || null;
+  delete fields.search_period_id;
+}
+
+function replaceJobTechnologies(job, fields, nowSeconds) {
+  if (!Object.hasOwn(fields, "technology_ids")) return;
+  const ids = fields.technology_ids;
+  if (
+    !Array.isArray(ids) ||
+    new Set(ids).size !== ids.length ||
+    ids.some((technologyID) => !technologies.some((item) => item.id === technologyID))
+  )
+    throw new Error(t("errors.technologyNotInCatalog"));
+  job.technologies = ids.map((technologyID) => {
+    const item = technologies.find((technology) => technology.id === technologyID);
+    return { id: item.id, name: item.name };
+  });
+  recordDemoHistory(job, "changed tech stack", nowSeconds);
+  delete fields.technology_ids;
 }
 
 function meetsSearch(job, term) {
@@ -650,8 +737,13 @@ export const demoApi = {
   async importBackup() {
     throw new Error(t("errors.demoBackupUnavailable"));
   },
-  // A spreadsheet import passes the file's language so unedited sample text matches what was exported.
-  /** @param {string} [status] @param {string} [search] @param {{language?: string}} [options] */
+  /**
+   * Lists jobs for the board. A spreadsheet import passes the file's language so unedited sample text matches what was exported.
+   * @param {string} [status] - Status to keep, or "all".
+   * @param {string} [search] - Text that must appear in the company, title, highlights, or description.
+   * @param {{language?: string}} [options] - Language of the sample text.
+   * @returns {Promise<Array<Record<string, any>>>} The matching jobs in board order.
+   */
   async getJobs(status = "all", search = "", { language } = {}) {
     return jobs
       .filter((job) => status === "all" || job.status === status)
@@ -659,7 +751,11 @@ export const demoApi = {
       .filter((job) => meetsSearch(job, search))
       .sort((a, b) => a.order_index - b.order_index);
   },
-  /** @param {{language?: string}} [options] */
+  /**
+   * Lists search periods with their job counts, newest first.
+   * @param {{language?: string}} [options] - Language of the sample period names.
+   * @returns {Promise<Array<Record<string, any>>>} The periods.
+   */
   async getSearchPeriods({ language } = {}) {
     return searchPeriods
       .map((period) => ({
@@ -708,7 +804,12 @@ export const demoApi = {
       rejected: jobs.filter((job) => job.status === "rejected").length,
     };
   },
-  /** @param {string} id @param {{language?: string}} [options] */
+  /**
+   * Returns one job with download links for its attachments.
+   * @param {string} id - Identifier of the job.
+   * @param {{language?: string}} [options] - Language of the sample text.
+   * @returns {Promise<Record<string, any>>} The job.
+   */
   async getJob(id, { language } = {}) {
     const job = presentJob(getJob(id), language);
     for (const attachment of job.attachments || []) {
@@ -720,7 +821,11 @@ export const demoApi = {
   async getCvVersions() {
     return clone(readDemoCvVersions());
   },
-  /** @param {Blob & {name?: string}} file */
+  /**
+   * Stores a CV file as a new version, reusing the stored file when its contents were uploaded before.
+   * @param {Blob & {name?: string}} file - The CV file.
+   * @returns {Promise<Record<string, any>>} The new CV version.
+   */
   async uploadCvVersion(file) {
     if (!(file instanceof Blob) || !file.size) throw new Error(t("errors.cvFileEmpty"));
     const versions = readDemoCvVersions();
@@ -831,28 +936,8 @@ export const demoApi = {
     const statusChanged = Object.hasOwn(payload, "status") && payload.status !== job.status;
     const nowSeconds = Math.floor(Date.now() / 1000);
     const fields = withDemoCompanyName(canonicalDemoJobPayload(job.id, payload, getLanguage()));
-    if (Object.hasOwn(fields, "search_period_id")) {
-      const periodID = String(fields.search_period_id || "");
-      if (periodID && !searchPeriods.some((period) => period.id === periodID))
-        throw new Error(t("errors.searchPeriodNotFound"));
-      job.search_period_id = periodID || null;
-      delete fields.search_period_id;
-    }
-    if (Object.hasOwn(fields, "technology_ids")) {
-      const ids = fields.technology_ids;
-      if (
-        !Array.isArray(ids) ||
-        new Set(ids).size !== ids.length ||
-        ids.some((technologyID) => !technologies.some((item) => item.id === technologyID))
-      )
-        throw new Error(t("errors.technologyNotInCatalog"));
-      job.technologies = ids.map((technologyID) => {
-        const item = technologies.find((technology) => technology.id === technologyID);
-        return { id: item.id, name: item.name };
-      });
-      recordDemoHistory(job, "changed tech stack", nowSeconds);
-      delete fields.technology_ids;
-    }
+    moveJobToSearchPeriod(job, fields);
+    replaceJobTechnologies(job, fields, nowSeconds);
     DEMO_HISTORY_ACTIONS.forEach((action, field) => {
       if (Object.hasOwn(fields, field) && fields[field] !== job[field]) recordDemoHistory(job, action, nowSeconds);
     });

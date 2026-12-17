@@ -1,3 +1,5 @@
+/** @fileoverview Runs every quality gate and test suite in order: `npm test`. */
+
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { runIfEntryPoint, spawnProcess } from "./main-module.mjs";
@@ -13,6 +15,18 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
  */
 
 /**
+ * Describes one quality gate.
+ * @param {string} name - Heading printed before the suite runs.
+ * @param {string} command - Executable to start.
+ * @param {string[]} args - Arguments passed to the executable.
+ * @param {string} cwd - Working directory of the suite.
+ * @returns {Suite} The suite.
+ */
+function suite(name, command, args, cwd) {
+  return { name, command, args, cwd };
+}
+
+/**
  * Lists the quality gates run by the full test command.
  * @param {string} repoRoot - The repository root.
  * @param {string} [platform] - The operating system platform, which selects the npm executable name.
@@ -20,67 +34,31 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
  */
 export function createSuites(repoRoot, platform = process.platform) {
   const npm = platform === "win32" ? "npm.cmd" : "npm";
+  const node = process.execPath;
+  const frontend = resolve(repoRoot, "frontend");
+  const backend = resolve(repoRoot, "backend");
+  const e2e = resolve(repoRoot, "e2e");
   return [
-    {
-      name: "Single version source and release bump validation",
-      command: process.execPath,
-      args: ["scripts/check-version.mjs"],
-      cwd: repoRoot,
-    },
-    {
-      name: "Root tooling script tests (90% coverage)",
-      command: npm,
-      args: ["run", "test:scripts"],
-      cwd: repoRoot,
-    },
-    {
-      name: "Frontend dependency vulnerability audit (high severity)",
-      command: npm,
-      args: ["audit", "--prefix", "frontend", "--audit-level=high"],
-      cwd: repoRoot,
-    },
-    {
-      name: "Backend and frontend quality gates",
-      command: npm,
-      args: ["run", "lint"],
-      cwd: repoRoot,
-    },
-    {
-      name: "Static demo package build",
-      command: npm,
-      args: ["run", "build:demo"],
-      cwd: resolve(repoRoot, "frontend"),
-    },
-    {
-      name: "Static demo output and security headers",
-      command: process.execPath,
-      args: ["frontend/scripts/check-demo-build.mjs"],
-      cwd: repoRoot,
-    },
-    {
-      name: "Backend unit tests (95% statement coverage)",
-      command: process.execPath,
-      args: ["scripts/test-backend-unit.mjs"],
-      cwd: repoRoot,
-    },
-    {
-      name: "Frontend unit tests (95% statements, lines, and functions; 90% branches)",
-      command: npm,
-      args: ["run", "test:unit"],
-      cwd: resolve(repoRoot, "frontend"),
-    },
-    {
-      name: "Backend integration tests",
-      command: "go",
-      args: ["test", "-count=1", "./tests/integration/..."],
-      cwd: resolve(repoRoot, "backend"),
-    },
-    {
-      name: "Playwright browser tests",
-      command: "go",
-      args: ["test", "-count=1", "./tests/..."],
-      cwd: resolve(repoRoot, "e2e"),
-    },
+    suite("Single version source and release bump validation", node, ["scripts/check-version.mjs"], repoRoot),
+    suite("Root tooling script tests (90% coverage)", npm, ["run", "test:scripts"], repoRoot),
+    suite(
+      "Frontend dependency vulnerability audit (high severity)",
+      npm,
+      ["audit", "--prefix", "frontend", "--audit-level=high"],
+      repoRoot,
+    ),
+    suite("Backend and frontend quality gates", npm, ["run", "lint"], repoRoot),
+    suite("Static demo package build", npm, ["run", "build:demo"], frontend),
+    suite("Static demo output and security headers", node, ["frontend/scripts/check-demo-build.mjs"], repoRoot),
+    suite("Backend unit tests (95% statement coverage)", node, ["scripts/test-backend-unit.mjs"], repoRoot),
+    suite(
+      "Frontend unit tests (95% statements, lines, and functions; 90% branches)",
+      npm,
+      ["run", "test:unit"],
+      frontend,
+    ),
+    suite("Backend integration tests", "go", ["test", "-count=1", "./tests/integration/..."], backend),
+    suite("Playwright browser tests", "go", ["test", "-count=1", "./tests/..."], e2e),
   ];
 }
 

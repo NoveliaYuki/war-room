@@ -1,3 +1,5 @@
+/** @fileoverview Tests for the version check against temporary repositories. */
+
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -29,7 +31,13 @@ function createRepository(t, files = {}) {
   return repoRoot;
 }
 
-/** Runs the version check with captured output. */
+/**
+ * Runs the version check with captured output.
+ * @param {string} repoRoot - The repository root to inspect.
+ * @param {string} [baseVersion] - The version the release is bumped from.
+ * @param {string} [bump] - The expected bump kind.
+ * @returns {{ code: number, log: string[], error: string[] }} The exit code and the output.
+ */
 function run(repoRoot, baseVersion, bump) {
   const output = { log: [], error: [] };
   const code = runVersionCheck({

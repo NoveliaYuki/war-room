@@ -1,3 +1,5 @@
+/** @fileoverview Finds the Go source files of the backend and end-to-end modules for the formatting checks. */
+
 import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 

@@ -1,3 +1,5 @@
+/** @fileoverview Test helpers that put fake executables on the PATH and record how they were called. */
+
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
