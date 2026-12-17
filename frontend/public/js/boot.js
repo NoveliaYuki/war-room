@@ -33,7 +33,7 @@ function showInitialLoadingView() {
     document.querySelector("#tab-schedule").setAttribute("aria-pressed", "true");
   }
   if (!savedJob) return;
-  const modal = document.querySelector("#detail-modal");
+  const modal = /** @type {HTMLElement} */ (document.querySelector("#detail-modal"));
   markLoadingStarted(modal);
   modal.innerHTML = renderDetailLoadingSkeleton();
   modal.setAttribute("aria-busy", "true");
