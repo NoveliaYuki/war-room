@@ -3,11 +3,6 @@ import { join } from "node:path";
 import test from "node:test";
 import { createSuites, runSuites } from "./test-all.mjs";
 
-/** @param {import('./test-all.mjs').Suite[]} suites */
-function names(suites) {
-  return suites.map((suite) => suite.name);
-}
-
 /** Runs suites with a fake spawn that returns one result per invocation. */
 function run(suites, results) {
   const calls = [];

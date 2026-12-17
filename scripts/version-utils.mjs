@@ -26,7 +26,7 @@ export function getReleaseVersion(repoRoot = root) {
 /** Verify that target version is exactly the requested semantic bump from base. */
 export function validateBump(baseVersion, targetVersion, bump) {
   const base = parseVersion(baseVersion, "BASE_VERSION");
-  const target = parseVersion(targetVersion, "VERSION");
+  parseVersion(targetVersion, "VERSION");
   if (!["patch", "minor", "major"].includes(bump)) {
     throw new Error(`VERSION_BUMP must be patch, minor, or major; got ${JSON.stringify(bump)}`);
   }

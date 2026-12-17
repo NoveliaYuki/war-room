@@ -21,8 +21,7 @@
       "frontend/tests/unit/jobImport.test.js": 2,
       "frontend/tests/unit/loadingTransition.test.js": 3,
       "frontend/tests/unit/questionList.test.js": 1,
-      "frontend/tests/unit/signInView.test.js": 1,
-      "scripts/test-all.test.mjs": 1
+      "frontend/tests/unit/signInView.test.js": 1
     },
     "jsdoc/require-file-overview": {
       "e2e/tests/testdata/language_check.js": 1,
@@ -238,7 +237,6 @@
       "frontend/tests/unit/cardGrid.test.js": 2,
       "frontend/tests/unit/jobImport.test.js": 2,
       "frontend/tests/unit/questionList.test.js": 4,
-      "scripts/test-all.test.mjs": 1,
       "scripts/test-backend-unit.test.mjs": 1
     },
     "jsdoc/require-returns": {
@@ -312,7 +310,7 @@
       "scripts/docker-test.test.mjs": 1,
       "scripts/epss-policy.mjs": 2,
       "scripts/main-module.test.mjs": 1,
-      "scripts/test-all.test.mjs": 2,
+      "scripts/test-all.test.mjs": 1,
       "scripts/test-backend-unit.mjs": 1,
       "scripts/test-backend-unit.test.mjs": 2,
       "scripts/version-utils.mjs": 1
@@ -327,9 +325,7 @@
       "frontend/public/js/components/scheduleView.js": 1,
       "frontend/public/js/flip.js": 1,
       "frontend/public/js/utils/importPlan.js": 1,
-      "frontend/tests/unit/demoStoreStartup.test.js": 1,
-      "scripts/test-all.test.mjs": 1,
-      "scripts/version-utils.mjs": 1
+      "frontend/tests/unit/demoStoreStartup.test.js": 1
     },
     "prefer-const": {
       "frontend/tests/unit/components.test.js": 1
@@ -420,8 +416,7 @@
       "frontend/tests/unit/googleAccount.test.js:it(\"handles OAuth return, outside clicks, and account action errors\")": 66,
       "frontend/tests/unit/importFixture.js:fixture": 100,
       "frontend/tests/unit/importPlan.test.js:it(\"adds a row without a Process ID like the New process form, then sets what creation did not\")": 64,
-      "frontend/tests/unit/processOrdering.test.js:it(\"sorts each date, progress, and manual mode while keeping ties deterministic\")": 75,
-      "scripts/test-all.mjs:createSuites": 65
+      "frontend/tests/unit/processOrdering.test.js:it(\"sorts each date, progress, and manual mode while keeping ties deterministic\")": 75
     }
   }
 }
