@@ -8,7 +8,7 @@ import { resolveLocalImport } from "./moduleResolution.js";
 const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const defaultScanDirectories = ["public/js", "tests", "scripts", "../scripts"];
 const defaultStandaloneModules = ["demo/inactiveWaiting.js", "demo/data/localize.js", "demo/data/text.js", "vitest.config.js"];
-const defaultResolutionOnlyModules = ["demo/demoStore.js", "demo/data/jobs.js", "demo/data/meetingDates.js", "demo/data/technologies.js"];
+const defaultResolutionOnlyModules = ["demo/demoStore.js", "demo/data/jobs.js", "demo/data/meetingDates.js", "demo/data/technologies.js", "demo/fileStore.js", "demo/logoStore.js"];
 const MAX_COMPLEXITY = 10;
 const FUNCTION_TYPES = new Set([
   "FunctionDeclaration",

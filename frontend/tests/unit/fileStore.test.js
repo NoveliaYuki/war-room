@@ -3,7 +3,7 @@ import { createFakeIndexedDb } from "./fakeIndexedDb.js";
 
 /** Loads the real attachment store module. */
 async function loadFileStore() {
-  return /** @type {Promise<typeof import("../../demo/fileStore.js")>} */ (vi.importActual("../../demo/fileStore.js"));
+  return /** @type {Promise<typeof import("../../demo/fileStore.js")>} */ (import("../../demo/fileStore.js"));
 }
 
 const DB_NAME = "war-room-demo-files-v1";

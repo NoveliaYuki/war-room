@@ -4,7 +4,7 @@ const STORAGE_KEY = "war-room-demo-company-logos-v1";
 
 /** Loads a fresh copy of the logo store so its in-memory cache starts empty. */
 async function loadLogoStore() {
-  return /** @type {Promise<typeof import("../../demo/logoStore.js")>} */ (vi.importActual("../../demo/logoStore.js"));
+  return /** @type {Promise<typeof import("../../demo/logoStore.js")>} */ (import("../../demo/logoStore.js"));
 }
 
 describe("demo company logos", () => {
