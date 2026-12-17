@@ -84,23 +84,6 @@
   flex-wrap: wrap;
 }
 
-.theme-toggle {
-  flex: 0 0 42px;
-  width: 42px;
-  height: 42px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  background: var(--bg-surface);
-  transition:
-    background-color var(--duration-fast),
-    border-color var(--duration-fast),
-    color var(--duration-fast);
-}
-
 .theme-icon-moon {
   display: none;
 }
@@ -171,17 +154,6 @@
   gap: 8px;
 }
 
-.brand-badge {
-  font-size: 11px;
-  padding: 2px 7px;
-  border-radius: var(--radius-full);
-  background: var(--accent-blue-subtle);
-  color: var(--accent-blue);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 /* Controls: Search & Tabs */
 .header-controls {
   display: flex;
@@ -190,128 +162,6 @@
   flex-wrap: wrap;
   flex: 1 1 0;
   min-width: 0;
-}
-
-.header-search-actions {
-  display: contents;
-}
-
-.view-controls {
-  display: flex;
-  align-items: center;
-  flex: 0 0 auto;
-  gap: 6px;
-  min-width: 0;
-}
-
-.filter-tabs {
-  position: relative;
-  display: block;
-  flex: 0 0 auto;
-}
-
-.filter-current-group {
-  display: inline-flex;
-  align-items: stretch;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  transition: border-color var(--duration-fast);
-}
-
-.filter-current-group:hover {
-  border-color: var(--border-medium);
-}
-
-.filter-current {
-  display: inline-flex;
-  align-items: center;
-  height: 40px;
-  min-height: 40px;
-  border: 0;
-  color: var(--text-primary);
-  background: transparent;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--duration-fast);
-}
-
-.filter-current-action {
-  gap: 9px;
-  padding: 0 8px 0 12px;
-  border-radius: var(--radius-md) 0 0 var(--radius-md);
-}
-.filter-current-dropdown {
-  justify-content: center;
-  width: 34px;
-  padding: 0 9px;
-  border-left: 1px solid var(--border-subtle);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
-}
-.filter-current-action:hover,
-.filter-current-dropdown:hover {
-  background: var(--bg-subtle-hover);
-}
-.filter-current-chevron {
-  color: var(--text-muted);
-  transition: transform var(--duration-fast);
-}
-.filter-current-dropdown[aria-expanded="true"] .filter-current-chevron {
-  transform: rotate(180deg);
-}
-
-.filter-menu {
-  position: absolute;
-  z-index: 60;
-  top: calc(100% + 8px);
-  left: 0;
-  display: grid;
-  width: 220px;
-  padding: 6px;
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-lg);
-}
-
-.filter-menu[hidden] {
-  display: none;
-}
-
-.filter-tab {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 40px;
-  padding: 7px 10px;
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    color var(--duration-fast),
-    background-color var(--duration-fast);
-}
-
-.filter-tab:hover,
-.filter-tab.active {
-  color: var(--text-primary);
-  background: var(--bg-subtle-hover);
-}
-
-.filter-tab.active {
-  font-weight: 600;
-}
-.filter-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .tab-count {
@@ -323,32 +173,6 @@
   border-radius: var(--radius-full);
   background: var(--bg-subtle);
   color: var(--text-muted);
-}
-
-.filter-current .tab-count {
-  background: var(--accent-blue-subtle);
-  color: var(--accent-blue);
-}
-
-.schedule-trigger {
-  flex: 0 0 auto;
-  min-height: 42px;
-  gap: 8px;
-  white-space: nowrap;
-}
-.schedule-trigger .tab-count {
-  background: var(--bg-subtle);
-  color: var(--text-muted);
-}
-.schedule-trigger.active {
-  border-color: var(--border-medium);
-  background: var(--bg-subtle-hover);
-  color: var(--text-primary);
-}
-.filter-tab.active .tab-count,
-.schedule-trigger.active .tab-count {
-  background: var(--accent-blue-subtle);
-  color: var(--accent-blue);
 }
 
 /* Search Bar */
@@ -453,12 +277,6 @@
 
 .btn-primary:active {
   transform: translateY(0);
-}
-
-.btn-shortcut {
-  font-size: 11px;
-  opacity: 0.75;
-  font-family: var(--font-mono);
 }
 
 .btn-secondary {
@@ -595,23 +413,9 @@
     width: 44px;
     height: 44px;
   }
-  .theme-toggle {
-    grid-column: 3;
-    grid-row: 1;
-    flex-basis: 44px;
-    width: 44px;
-    height: 44px;
-  }
-  .filter-current {
-    height: 44px;
-    min-height: 44px;
-  }
   #filter-current-action,
   #filter-menu-trigger {
     height: 44px;
-    min-height: 44px;
-  }
-  .filter-tab {
     min-height: 44px;
   }
   .header-controls {
@@ -625,21 +429,8 @@
     padding-top: 10px;
     border-top: 1px solid var(--border-subtle);
   }
-  .header-search-actions {
-    display: contents;
-  }
-  .filter-tabs {
-    width: fit-content;
-    max-width: 100%;
-  }
-  .schedule-trigger {
-    min-height: 44px;
-  }
   #btn-data-management-menu {
     min-height: 44px;
-  }
-  .filter-menu {
-    width: min(260px, calc(100vw - 28px));
   }
   .search-input {
     width: 100%;
@@ -653,14 +444,6 @@
 @media (min-width: 801px) and (max-width: 1360px) {
   .header-controls {
     gap: 6px;
-  }
-  .view-controls {
-    gap: 6px;
-  }
-  .filter-tabs {
-    flex: 0 0 auto;
-    min-width: 0;
-    max-width: none;
   }
   .search-input {
     padding-right: 36px;
@@ -696,29 +479,6 @@
     min-width: 0;
     flex: none;
   }
-  .header-search-actions {
-    display: contents;
-  }
-  .view-controls,
-  .filter-tabs,
-  .header-search-actions #btn-new-process,
-  .header-search-actions .theme-toggle {
-    flex: 0 0 auto;
-  }
-  .header-controls:not(.is-open) .view-controls {
-    display: flex;
-  }
-  .filter-tabs {
-    width: auto;
-  }
-  .header-search-actions .theme-toggle {
-    order: 1;
-    margin-left: auto;
-  }
-  .header-search-actions #btn-new-process {
-    order: 2;
-    margin-left: 0;
-  }
 }
 
 /* Keep the header and its controls at one height across responsive layouts. */
@@ -727,22 +487,11 @@
   height: 42px;
   min-height: 42px;
 }
-.schedule-trigger,
-.theme-toggle,
 .menu-toggle,
 #btn-new-process {
   box-sizing: border-box;
   height: 44px;
   min-height: 44px;
-}
-
-.theme-toggle:hover {
-  background: var(--bg-surface-elevated);
-  border-color: var(--border-medium);
-}
-.theme-toggle:focus-visible {
-  outline: 2px solid var(--accent-blue);
-  outline-offset: 2px;
 }
 
 /* Account menu (top-right): Google account, Drive folder, theme */
