@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
+/**
+ * Loads a fresh copy of the app module, named by a query so each test gets its own instance.
+ * @param {string} tag - Query that makes the module specifier unique.
+ * @returns {Promise<unknown>} The module namespace.
+ */
+const importFreshApp = (tag) => import(/* @vite-ignore */ `../../public/js/app.js?${tag}`);
+
 function accountDom() {
   return `
       <header class="app-header"></header>
@@ -71,8 +78,7 @@ describe('google account menu', () => {
     mocks.api.getGoogleStatus.mockClear();
     mocks.api.getAuthMe.mockClear();
     window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
-    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
-    await import('../../public/js/app.js?demo-backup-transfer');
+    await importFreshApp('demo-backup-transfer');
     await flush();
     expect(/** @type {HTMLElement} */ (document.querySelector('#btn-sign-out')).hidden).toBe(true);
     /** @type {HTMLElement} */ (document.querySelector('#btn-account-menu')).click();
@@ -325,8 +331,7 @@ describe('google account menu', () => {
     document.body.innerHTML = accountDom();
     window.history.replaceState(null, '', '/board');
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: false });
-    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
-    await import('../../public/js/app.js?drive-backup-connect');
+    await importFreshApp('drive-backup-connect');
     /** @type {HTMLElement} */ (document.querySelector('#btn-data-management-menu')).click();
     await flush();
     const connectLink = document.querySelector('#btn-google-drive-backup');
@@ -361,8 +366,7 @@ describe('account identity block', () => {
     });
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: false });
     window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
-    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
-    await import('../../public/js/app.js?identity-basic');
+    await importFreshApp('identity-basic');
     await flush();
 
     expect(document.querySelector('#account-menu-label').textContent).toBe('Jordan');
@@ -381,8 +385,7 @@ describe('account identity block', () => {
     mocks.api.getAuthMe.mockResolvedValue({ id: 'u6', email: 'no-name@example.com', picture_url: 'https://google.example/broken.jpg' });
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: false });
     window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
-    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
-    await import('../../public/js/app.js?identity-fallback');
+    await importFreshApp('identity-fallback');
     await flush();
 
     expect(document.querySelector('#account-menu-label').textContent).toBe('no-name');
@@ -405,8 +408,7 @@ describe('account identity block', () => {
     mocks.api.getAuthMe.mockRejectedValueOnce(new Error('network down'));
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: false });
     window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
-    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
-    await import('../../public/js/app.js?identity-fetch-fails');
+    await importFreshApp('identity-fetch-fails');
     await flush();
 
     expect(document.querySelector('#account-menu-label').textContent).toBe('Account');
@@ -417,8 +419,7 @@ describe('account identity block', () => {
     document.body.innerHTML = accountDom();
     mocks.api.getAuthMe.mockResolvedValueOnce({ id: 'u9' });
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: false });
-    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
-    await import('../../public/js/app.js?identity-sparse');
+    await importFreshApp('identity-sparse');
     await flush();
     expect(document.querySelector('#account-identity-name').textContent).toBe('Account');
     expect(document.querySelector('#account-identity-email').textContent).toBe('');
@@ -430,8 +431,7 @@ describe('account identity block', () => {
     document.body.innerHTML = accountDom();
     mocks.api.getAuthMe.mockClear();
     window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
-    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
-    await import('../../public/js/app.js?identity-demo');
+    await importFreshApp('identity-demo');
     await flush();
     expect(mocks.api.getAuthMe).not.toHaveBeenCalled();
     expect(/** @type {HTMLElement} */ (document.querySelector('#account-identity')).hidden).toBe(true);
@@ -450,8 +450,7 @@ describe('account identity block', () => {
       .mockRejectedValueOnce(new Error('Choose a PNG or JPEG image'))
       .mockRejectedValueOnce({});
     window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
-    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
-    await import('../../public/js/app.js?identity-upload');
+    await importFreshApp('identity-upload');
     await flush();
 
     const input = /** @type {HTMLInputElement} */ (document.querySelector('#avatar-upload-file'));
@@ -493,8 +492,7 @@ describe('account identity block', () => {
       .mockResolvedValueOnce({ id: 'u8', email: 'sam@example.com', name: 'Sam' })
       .mockRejectedValueOnce({});
     window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
-    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
-    await import('../../public/js/app.js?identity-remove');
+    await importFreshApp('identity-remove');
     await flush();
 
     expect(/** @type {HTMLElement} */ (document.querySelector('#btn-remove-avatar')).hidden).toBe(false);
@@ -519,8 +517,7 @@ describe('account identity block', () => {
     });
     mocks.api.getGoogleStatus.mockResolvedValue({ configured: true, connected: false });
     window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
-    // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
-    await import('../../public/js/app.js?identity-avatar-retry');
+    await importFreshApp('identity-avatar-retry');
     await flush();
 
     const img = /** @type {HTMLImageElement} */ (document.querySelector('#account-identity-avatar-img'));
@@ -547,8 +544,7 @@ describe('account identity block', () => {
       .mockResolvedValueOnce({ status: 401 });
     window.fetch = nativeFetch;
     try {
-      // @ts-expect-error The checker cannot resolve the query that loads a fresh copy of the module.
-      await import('../../public/js/app.js?identity-expired-session');
+      await importFreshApp('identity-expired-session');
       await flush();
       await window.fetch('/api/jobs');
       expect(window.location.reload).not.toHaveBeenCalled();

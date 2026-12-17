@@ -5,6 +5,10 @@ import en from '../../public/js/locales/en.js';
 import es from '../../public/js/locales/es.js';
 import ca from '../../public/js/locales/ca.js';
 
+/** Runs the classic language script, which has no exports, once more in the current module registry. */
+const languageScript = '../../public/js/language.js';
+const runLanguageScript = () => import(/* @vite-ignore */ languageScript);
+
 const frontendRoot = resolve(import.meta.dirname, '../..');
 // Stylesheets and scripts are dropped so parsing never tries to fetch them.
 const indexHtml = readFileSync(resolve(frontendRoot, 'index.html'), 'utf8').replace(/<link\b[^>]*>|<script\b[^>]*><\/script>/g, '');
@@ -285,8 +289,7 @@ describe('pre-paint language script', () => {
     ['fr', ['ca'], 'ca', true],
   ])('saved %s with browser %j resolves to %s', async (saved, languages, expected, pending) => {
     const { resolveLanguage } = await loadI18n({ saved, languages });
-    // @ts-expect-error language.js has no exports, so the checker does not treat it as a module.
-    await import('../../public/js/language.js');
+    await runLanguageScript();
     expect(document.documentElement.lang).toBe(expected);
     expect(resolveLanguage(saved, languages)).toBe(expected);
     expect('i18nPending' in document.documentElement.dataset).toBe(pending);
@@ -297,8 +300,7 @@ describe('pre-paint language script', () => {
     vi.spyOn(window.Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
     vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(undefined);
     vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('ca-ES');
-    // @ts-expect-error language.js has no exports, so the checker does not treat it as a module.
-    await import('../../public/js/language.js');
+    await runLanguageScript();
     expect(document.documentElement.lang).toBe('ca');
   });
 });

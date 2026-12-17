@@ -12,13 +12,13 @@ afterEach(() => setLanguage('en', { persist: false }));
 /** The readers take only the arguments they use, so they are widened to the shared reader call shape. */
 const CELL_READERS = /** @type {Record<keyof typeof RAW_CELL_READERS, ReadCell>} */ (RAW_CELL_READERS);
 
-const context = {
+const context = /** @type {import('../../public/js/utils/importCells.js').ImportContext} */ (/** @type {unknown} */ ({
   labels: buildLabelIndex(),
   dateOffset: 0,
   technologies: new Map([['go', { id: 'tech-go' }], ['golang', { id: 'tech-go' }], ['postgresql', { id: 'tech-pg' }]]),
   periods: [{ id: 'p-1', name: 'Autumn 2026' }, { id: 'p-2', name: 'Twice' }, { id: 'p-3', name: 'twice' }],
   cvVersions: [{ id: 'cv-3', version_number: 3 }],
-};
+}));
 
 describe('cell text', () => {
   it('reads every cell type as text, normalized for comparison', () => {

@@ -5,7 +5,7 @@ import { api as backend } from '../../public/js/api.js';
 /** @typedef {Record<string, (...args: any[]) => Promise<any>>} ApiSurface */
 
 // The exported api is a Proxy over the backend and demo adapters, so the checker sees no members on it.
-const api = /** @type {ApiSurface} */ (backend);
+const api = /** @type {ApiSurface} */ (/** @type {unknown} */ (backend));
 
 describe('api', () => {
   /** @type {import('vitest').Mock} */
