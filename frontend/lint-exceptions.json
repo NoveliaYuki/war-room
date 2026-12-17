@@ -320,7 +320,6 @@
     "no-unused-vars": {
       "frontend/public/js/components/detailModal.js": 42,
       "frontend/public/js/components/scheduleView.js": 1,
-      "frontend/public/js/flip.js": 1,
       "frontend/public/js/utils/importPlan.js": 1,
       "frontend/tests/unit/demoStoreStartup.test.js": 1,
       "scripts/test-all.test.mjs": 1,
