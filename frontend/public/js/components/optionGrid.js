@@ -7,14 +7,22 @@ import { LANGUAGE_CHANGE_EVENT } from "../i18n.js";
 
 const STACKED_CLASS = "is-stacked";
 
-/** Lays the options out in columns, then stacks them if any label overflows its column. */
+/**
+ * Lays the options out in columns, then stacks them if any label overflows its column.
+ *
+ * @param {Element} grid - Option group whose children are the options to lay out.
+ */
 export function fitOptionGrid(grid) {
   grid.classList.remove(STACKED_CLASS);
   const overflowing = [...grid.children].some((option) => option.scrollWidth > option.clientWidth + 1);
   grid.classList.toggle(STACKED_CLASS, overflowing);
 }
 
-/** Fits every `.filter-option-grid` now, when its width or text changes, and after a language change. */
+/**
+ * Fits every `.filter-option-grid` now, when its width or text changes, and after a language change.
+ *
+ * @param {ParentNode} [root=document] - Element or document searched for option groups.
+ */
 export function bindOptionGrids(root = document) {
   const grids = [...root.querySelectorAll(".filter-option-grid")];
   const fitAll = () => grids.forEach(fitOptionGrid);

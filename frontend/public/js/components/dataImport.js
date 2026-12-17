@@ -97,7 +97,12 @@ function columnList(keys) {
   return keys.map((key) => t(key)).join(", ");
 }
 
-/** Describes each record the plan changes, in the order they will be saved. */
+/**
+ * Describes each record the plan changes, in the order they will be saved.
+ *
+ * @param {import("../utils/importPlan.js").ImportPlan} plan - The plan built from the spreadsheet.
+ * @returns {string[]} One translated sentence per changed record.
+ */
 function changeItems(plan) {
   return [
     ...plan.processUpdates.map(({ job, columns }) =>
@@ -178,7 +183,13 @@ function readFailure(error) {
   return t(READ_ERRORS[error?.code] || "spreadsheetImport.error.failed");
 }
 
-/** Forgets the previous choice and hides both import actions. */
+/**
+ * Forgets the previous choice and hides both import actions.
+ *
+ * @param {ImportView} view - The import section's controls.
+ * @param {ImportState} state - What the section currently holds: the previewed plan or the chosen backup.
+ * @param {File|undefined} [file] - The newly chosen file, if any; its name is shown in the picker.
+ */
 function resetChoice(view, state, file) {
   state.plan = null;
   state.backup = null;
@@ -192,7 +203,13 @@ function resetChoice(view, state, file) {
   view.sheetButton.disabled = true;
 }
 
-/** Shows the replace warning and confirmation for a backup; the browser demo cannot restore backups. */
+/**
+ * Shows the replace warning and confirmation for a backup; the browser demo cannot restore backups.
+ *
+ * @param {ImportView} view - The import section's controls.
+ * @param {ImportState} state - What the section currently holds: the previewed plan or the chosen backup.
+ * @param {File} file - The file chosen in the picker.
+ */
 function showBackupChoice(view, state, file) {
   if (state.demo) {
     view.preview.innerHTML = `<p>${escapeHtml(t("data.importDemo"))}</p>`;
@@ -202,7 +219,14 @@ function showBackupChoice(view, state, file) {
   view.backupPanel.hidden = false;
 }
 
-/** Reads a spreadsheet and shows what importing it would change. */
+/**
+ * Reads a spreadsheet and shows what importing it would change.
+ *
+ * @param {ImportView} view - The import section's controls.
+ * @param {ImportState} state - What the section currently holds: the previewed plan or the chosen backup.
+ * @param {File} file - The file chosen in the picker.
+ * @param {number} request - Number of the choice that started this read; a result for an older choice is dropped.
+ */
 async function previewSpreadsheet(view, state, file, request) {
   view.preview.innerHTML = `<p>${escapeHtml(t("spreadsheetImport.reading"))}</p>`;
   view.sheetButton.hidden = false;
@@ -219,7 +243,12 @@ async function previewSpreadsheet(view, state, file, request) {
   }
 }
 
-/** Recognizes the chosen file and offers the matching import; a newer choice replaces an older one still loading. */
+/**
+ * Recognizes the chosen file and offers the matching import; a newer choice replaces an older one still loading.
+ *
+ * @param {ImportView} view - The import section's controls.
+ * @param {ImportState} state - What the section currently holds: the previewed plan or the chosen backup.
+ */
 async function chooseFile(view, state) {
   const file = view.input.files[0];
   const request = ++state.request;
@@ -239,7 +268,11 @@ function setBusy(view, busy) {
   view.backupButton.disabled = busy || !view.confirm.checked;
 }
 
-/** Clears the picker after a spreadsheet import so the next choice starts fresh. */
+/**
+ * Clears the picker after a spreadsheet import so the next choice starts fresh.
+ *
+ * @param {ImportView} view - The import section's controls.
+ */
 function clearPicker(view) {
   view.input.value = "";
   view.fileName.textContent = t("common.noFileSelected");
@@ -247,7 +280,14 @@ function clearPicker(view) {
   view.sheetButton.hidden = true;
 }
 
-/** Saves the previewed spreadsheet changes, then lists any record that could not be saved. */
+/**
+ * Saves the previewed spreadsheet changes, then lists any record that could not be saved.
+ *
+ * @param {ImportView} view - The import section's controls.
+ * @param {ImportState} state - What the section currently holds: the previewed plan or the chosen backup.
+ * @param {(result: {close: boolean}) => Promise<void>|void} onImported - Callback that refreshes the app after data was
+ *   saved.
+ */
 async function applySpreadsheet(view, state, onImported) {
   const plan = state.plan;
   if (!plan) return;
@@ -270,7 +310,14 @@ async function applySpreadsheet(view, state, onImported) {
   await onImported({ close: !failures.length && view.section.isConnected });
 }
 
-/** Asks before restoring a backup that has no processes, since that empties the workspace. */
+/**
+ * Asks before restoring a backup that has no processes, since that empties the workspace.
+ *
+ * @param {ImportView} view - The import section's controls.
+ * @param {ImportState} state - What the section currently holds: the previewed plan or the chosen backup.
+ * @param {(result: {close: boolean}) => Promise<void>|void} onImported - Callback that refreshes the app after data was
+ *   saved.
+ */
 async function confirmEmptyBackup(view, state, onImported) {
   const confirmed = await confirmAction({
     title: t("data.emptyBackupTitle"),
@@ -281,7 +328,15 @@ async function confirmEmptyBackup(view, state, onImported) {
   if (confirmed) await importBackup(view, state, onImported, true);
 }
 
-/** Replaces the saved data with the chosen backup after the server validates and decrypts it. */
+/**
+ * Replaces the saved data with the chosen backup after the server validates and decrypts it.
+ *
+ * @param {ImportView} view - The import section's controls.
+ * @param {ImportState} state - What the section currently holds: the previewed plan or the chosen backup.
+ * @param {(result: {close: boolean}) => Promise<void>|void} onImported - Callback that refreshes the app after data was
+ *   saved.
+ * @param {boolean} [allowEmpty=false] - Whether a backup without processes may replace the saved data.
+ */
 async function importBackup(view, state, onImported, allowEmpty = false) {
   const file = state.backup;
   if (!file) return;
@@ -312,6 +367,14 @@ async function importBackup(view, state, onImported, allowEmpty = false) {
  * @property {HTMLButtonElement} backupButton - Restores the chosen backup.
  * @property {HTMLButtonElement} sheetButton - Applies the chosen spreadsheet.
  * @property {HTMLElement} status - Reports the outcome.
+ */
+
+/**
+ * @typedef {object} ImportState
+ * @property {boolean} demo - Whether this is the browser demo, which cannot restore backups.
+ * @property {import("../utils/importPlan.js").ImportPlan|null} plan - The previewed spreadsheet changes.
+ * @property {(Blob & {name?: string})|null} backup - The chosen backup file.
+ * @property {number} request - Number of the latest file choice, used to drop results of older ones.
  */
 
 /**

@@ -1,8 +1,16 @@
+/**
+ * @fileoverview Skeleton placeholders shown while the job detail and schedule views wait for their data.
+ */
+
 import { t } from "../i18n.js";
 import { escapeAttr } from "../utils/sanitize.js";
 import { markLoadingStarted } from "../utils/loadingTransition.js";
 
-/** Shows the detail layout while job information loads. */
+/**
+ * Shows the detail layout while job information loads.
+ *
+ * @returns {string} Markup of the detail skeleton, announced to assistive technology as a loading status.
+ */
 export function renderDetailLoadingSkeleton() {
   const lines = (count = 3) =>
     Array.from(
@@ -20,7 +28,11 @@ export function renderDetailLoadingSkeleton() {
   </div>`;
 }
 
-/** Shows a schedule-shaped placeholder while meeting data loads. */
+/**
+ * Shows a schedule-shaped placeholder while meeting data loads.
+ *
+ * @param {Element} containerEl - Element that receives the skeleton markup.
+ */
 export function renderScheduleLoadingState(containerEl) {
   markLoadingStarted(containerEl);
   containerEl.innerHTML = `<div class="schedule-container schedule-loading-state" role="status" aria-label="${escapeAttr(t("schedule.loading"))}" aria-live="polite">
