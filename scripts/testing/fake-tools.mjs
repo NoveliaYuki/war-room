@@ -22,6 +22,8 @@ function fakeToolScript(name, exitCodes) {
     `printf '%s\\n' '${CALL_MARKER}' "$@" >> "$log"`,
     `[ -s "$dir/${name}.stdout" ] && cat "$dir/${name}.stdout"`,
     `[ -s "$dir/${name}.stderr" ] && cat "$dir/${name}.stderr" >&2`,
+    // A tool with a profile copies it to the path of a -coverprofile=<path> argument, like `go test`.
+    `for arg in "$@"; do case $arg in -coverprofile=*) [ -f "$dir/${name}.profile" ] && cp "$dir/${name}.profile" "\${arg#-coverprofile=}";; esac; done`,
     `case $n in ${cases} *) exit ${last};; esac`,
     '',
   ].join('\n');
@@ -31,7 +33,7 @@ function fakeToolScript(name, exitCodes) {
  * Creates a temporary directory of fake executables to put first on PATH.
  * @returns {{
  *   dir: string,
- *   install: (name: string, options?: { exitCodes?: number[], stdout?: string, stderr?: string }) => void,
+ *   install: (name: string, options?: { exitCodes?: number[], stdout?: string, stderr?: string, profile?: string }) => void,
  *   calls: (name: string) => string[][],
  *   env: Record<string, string | undefined>,
  *   cleanup: () => void,
@@ -41,11 +43,12 @@ export function createToolSandbox() {
   const dir = mkdtempSync(join(tmpdir(), 'war-room-fake-tools-'));
   return {
     dir,
-    install(name, { exitCodes = [0], stdout = '', stderr = '' } = {}) {
+    install(name, { exitCodes = [0], stdout = '', stderr = '', profile } = {}) {
       writeFileSync(join(dir, name), fakeToolScript(name, exitCodes));
       chmodSync(join(dir, name), 0o755);
       writeFileSync(join(dir, `${name}.stdout`), stdout);
       writeFileSync(join(dir, `${name}.stderr`), stderr);
+      if (profile !== undefined) writeFileSync(join(dir, `${name}.profile`), profile);
     },
     calls(name) {
       const lines = readFileSync(join(dir, `${name}.log`), 'utf8').split('\n').slice(0, -1);
