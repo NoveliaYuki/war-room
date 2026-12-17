@@ -7,7 +7,7 @@ import { resolveLocalImport } from "./moduleResolution.js";
 
 const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const defaultScanDirectories = ["public/js", "demo", "tests", "scripts", "../scripts", "../e2e/tests/testdata"];
-const defaultStandaloneModules = ["vitest.config.js"];
+const defaultStandaloneModules = ["vitest.config.js", "eslint.config.mjs"];
 const defaultResolutionOnlyModules = [];
 const MAX_COMPLEXITY = 10;
 const MAX_FUNCTION_LINES = 60;

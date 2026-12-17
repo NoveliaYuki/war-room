@@ -1,0 +1,14 @@
+extends: default
+
+rules:
+  # Long commands and URLs in workflows and Compose files stay readable; only very long lines are reported.
+  line-length:
+    max: 200
+    level: warning
+  # Files start without a document marker.
+  document-start: disable
+  # Compose and workflow files use plain on, off and similar words as keys and values.
+  truthy:
+    check-keys: false
+  comments:
+    min-spaces-from-content: 1
