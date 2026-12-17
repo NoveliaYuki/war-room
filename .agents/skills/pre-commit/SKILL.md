@@ -30,6 +30,10 @@ For how to run the full suite and set up the browser, emulator, and simulator ch
 | Containers | Compose is valid; runtime images are multi-stage and healthy |
 
 The quick check includes `npm run lint:types` (`tsc` with `checkJs` for the frontend), and the Docker image runs the same lint.
+The quick check also measures coverage: backend statements across every package including `cmd` (95% minimum),
+the frontend including `demo` and `frontend/scripts` (95% statements, lines, and functions; 90% branches, set in
+`frontend/vitest.config.js`), and the root `scripts` (90% lines, branches, and functions).
+The reports go to `backend/coverage/`, `frontend/coverage/`, and `coverage/`, all of which are gitignored.
 
 ## 3. Step 1 — Inspect Data and Configuration
 
@@ -116,8 +120,8 @@ requesting a merge.
 | 1 | Version synchronization | Exact authorized SemVer bump |
 | 2 | Format and lint | Go, frontend, and type checks (`npm run lint:types`, `tsc` with `checkJs`) pass; complexity ≤10 |
 | 3 | Static demo output | Build contains demo mode config and root security headers |
-| 4 | Backend unit tests | At least 90% statement coverage |
-| 5 | Frontend unit tests | At least 90% configured coverage |
+| 4 | Backend unit tests | At least 95% statement coverage |
+| 5 | Frontend unit tests | Pass the `frontend/vitest.config.js` coverage thresholds |
 | 6 | Backend integration tests | All pass |
 | 7 | Go Playwright tests | All pass after both test services are healthy, including the every-language screen check |
 
