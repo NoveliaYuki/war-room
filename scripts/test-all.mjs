@@ -1,8 +1,8 @@
-import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
-import { runIfEntryPoint, spawnProcess } from './main-module.mjs';
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+import { runIfEntryPoint, spawnProcess } from "./main-module.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
  * @typedef {object} Suite
@@ -19,67 +19,67 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
  * @returns {Suite[]} The suites in execution order.
  */
 export function createSuites(repoRoot, platform = process.platform) {
-  const npm = platform === 'win32' ? 'npm.cmd' : 'npm';
+  const npm = platform === "win32" ? "npm.cmd" : "npm";
   return [
     {
-      name: 'Single version source and release bump validation',
+      name: "Single version source and release bump validation",
       command: process.execPath,
-      args: ['scripts/check-version.mjs'],
+      args: ["scripts/check-version.mjs"],
       cwd: repoRoot,
     },
     {
-      name: 'Root tooling script tests (90% coverage)',
+      name: "Root tooling script tests (90% coverage)",
       command: npm,
-      args: ['run', 'test:scripts'],
+      args: ["run", "test:scripts"],
       cwd: repoRoot,
     },
     {
-      name: 'Frontend dependency vulnerability audit (high severity)',
+      name: "Frontend dependency vulnerability audit (high severity)",
       command: npm,
-      args: ['audit', '--prefix', 'frontend', '--audit-level=high'],
+      args: ["audit", "--prefix", "frontend", "--audit-level=high"],
       cwd: repoRoot,
     },
     {
-      name: 'Backend and frontend quality gates',
+      name: "Backend and frontend quality gates",
       command: npm,
-      args: ['run', 'lint'],
+      args: ["run", "lint"],
       cwd: repoRoot,
     },
     {
-      name: 'Static demo package build',
+      name: "Static demo package build",
       command: npm,
-      args: ['run', 'build:demo'],
-      cwd: resolve(repoRoot, 'frontend'),
+      args: ["run", "build:demo"],
+      cwd: resolve(repoRoot, "frontend"),
     },
     {
-      name: 'Static demo output and security headers',
+      name: "Static demo output and security headers",
       command: process.execPath,
-      args: ['frontend/scripts/check-demo-build.mjs'],
+      args: ["frontend/scripts/check-demo-build.mjs"],
       cwd: repoRoot,
     },
     {
-      name: 'Backend unit tests (95% statement coverage)',
+      name: "Backend unit tests (95% statement coverage)",
       command: process.execPath,
-      args: ['scripts/test-backend-unit.mjs'],
+      args: ["scripts/test-backend-unit.mjs"],
       cwd: repoRoot,
     },
     {
-      name: 'Frontend unit tests (95% statements, lines, and functions; 90% branches)',
+      name: "Frontend unit tests (95% statements, lines, and functions; 90% branches)",
       command: npm,
-      args: ['run', 'test:unit'],
-      cwd: resolve(repoRoot, 'frontend'),
+      args: ["run", "test:unit"],
+      cwd: resolve(repoRoot, "frontend"),
     },
     {
-      name: 'Backend integration tests',
-      command: 'go',
-      args: ['test', '-count=1', './tests/integration/...'],
-      cwd: resolve(repoRoot, 'backend'),
+      name: "Backend integration tests",
+      command: "go",
+      args: ["test", "-count=1", "./tests/integration/..."],
+      cwd: resolve(repoRoot, "backend"),
     },
     {
-      name: 'Playwright browser tests',
-      command: 'go',
-      args: ['test', '-count=1', './tests/...'],
-      cwd: resolve(repoRoot, 'e2e'),
+      name: "Playwright browser tests",
+      command: "go",
+      args: ["test", "-count=1", "./tests/..."],
+      cwd: resolve(repoRoot, "e2e"),
     },
   ];
 }
@@ -96,7 +96,7 @@ export function runSuites(suites = createSuites(root), { spawn = spawnProcess, l
     log(`\n=== ${suite.name} ===`);
     const result = spawn(suite.command, suite.args, {
       cwd: suite.cwd,
-      stdio: 'inherit',
+      stdio: "inherit",
     });
     if (result.error || result.status !== 0) failures += 1;
   }

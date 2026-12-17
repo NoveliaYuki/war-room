@@ -50,7 +50,11 @@ export async function openTechnologyLibrary(modalEl, onClose) {
   async function saveTechnology(event) {
     event.preventDefault();
     const name = modalEl.querySelector("#technology-name").value;
-    const aliases = modalEl.querySelector("#technology-aliases").value.split(/[\n,]/).map((alias) => alias.trim()).filter(Boolean);
+    const aliases = modalEl
+      .querySelector("#technology-aliases")
+      .value.split(/[\n,]/)
+      .map((alias) => alias.trim())
+      .filter(Boolean);
     const payload = { name, aliases };
     const wasEditing = Boolean(editingID);
     const button = modalEl.querySelector("#technology-save");
@@ -64,7 +68,9 @@ export async function openTechnologyLibrary(modalEl, onClose) {
       await refreshList();
     } catch (error) {
       modalEl.querySelector("#technology-library-status").textContent = error.message || t("technologies.saveFailed");
-    } finally { button.disabled = false; }
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function refreshList() {
@@ -83,14 +89,16 @@ export async function openTechnologyLibrary(modalEl, onClose) {
 
   function renderList() {
     const query = modalEl.querySelector("#technology-library-search").value.trim().toLocaleLowerCase();
-    const matches = technologies.filter((item) => [item.name, ...(item.aliases || [])]
-      .some((value) => value.toLocaleLowerCase().includes(query)));
+    const matches = technologies.filter((item) =>
+      [item.name, ...(item.aliases || [])].some((value) => value.toLocaleLowerCase().includes(query)),
+    );
     const count = modalEl.querySelector("#technology-library-count");
     count.textContent = query
       ? t("technologies.matchCount", { matches: matches.length, total: technologies.length })
       : t("technologies.totalCount", { count: technologies.length });
     if (!technologies.length) {
-      modalEl.querySelector("#technology-library-list").innerHTML = `<p class="technology-library-empty">${escapeHtml(t("technologies.empty"))}</p>`;
+      modalEl.querySelector("#technology-library-list").innerHTML =
+        `<p class="technology-library-empty">${escapeHtml(t("technologies.empty"))}</p>`;
       return;
     }
     modalEl.querySelector("#technology-library-list").innerHTML = matches.length
@@ -101,7 +109,10 @@ export async function openTechnologyLibrary(modalEl, onClose) {
   function renderTechnologyRow(item) {
     const aliases = item.aliases || [];
     const jobs = item.jobs || [];
-    const impact = pendingRemovalID === item.id ? `<div class="technology-removal-impact"><strong>${escapeHtml(t("technologies.usedBy", { count: jobs.length }))}</strong>${jobs.length ? `<ul>${jobs.map((job) => `<li>${escapeHtml(companyText(job.company_name))} — ${escapeHtml(job.position_title)}</li>`).join("")}</ul><button class="btn-danger technology-remove-assignments" type="button" data-id="${escapeAttr(item.id)}">${escapeHtml(t("technologies.removeEverywhere"))}</button>` : `<button class="btn-danger technology-confirm-delete" type="button" data-id="${escapeAttr(item.id)}">${escapeHtml(t("technologies.delete"))}</button>`}</div>` : "";
+    const impact =
+      pendingRemovalID === item.id
+        ? `<div class="technology-removal-impact"><strong>${escapeHtml(t("technologies.usedBy", { count: jobs.length }))}</strong>${jobs.length ? `<ul>${jobs.map((job) => `<li>${escapeHtml(companyText(job.company_name))} — ${escapeHtml(job.position_title)}</li>`).join("")}</ul><button class="btn-danger technology-remove-assignments" type="button" data-id="${escapeAttr(item.id)}">${escapeHtml(t("technologies.removeEverywhere"))}</button>` : `<button class="btn-danger technology-confirm-delete" type="button" data-id="${escapeAttr(item.id)}">${escapeHtml(t("technologies.delete"))}</button>`}</div>`
+        : "";
     const aliasMarkup = aliases.length
       ? `<div class="technology-catalog-aliases" aria-label="${escapeAttr(t("technologies.aliases"))}"><span class="technology-catalog-alias-label">${escapeHtml(t("technologies.aliases"))}</span>${aliases.map((alias) => `<span class="technology-catalog-alias">${escapeHtml(alias)}</span>`).join("")}</div>`
       : "";
@@ -111,13 +122,21 @@ export async function openTechnologyLibrary(modalEl, onClose) {
   function focusTechnologyRemove(id, fallbackIndex = 0) {
     const buttons = [...modalEl.querySelectorAll(".technology-remove")];
     const fallback = buttons[Math.max(0, Math.min(fallbackIndex, buttons.length - 1))];
-    (buttons.find((removeButton) => removeButton.dataset.id === id) || fallback || modalEl.querySelector("#technology-library-search") || modalEl.querySelector("#btn-close-technology-library"))?.focus();
+    (
+      buttons.find((removeButton) => removeButton.dataset.id === id) ||
+      fallback ||
+      modalEl.querySelector("#technology-library-search") ||
+      modalEl.querySelector("#btn-close-technology-library")
+    )?.focus();
   }
 
   async function handleCatalogAction(event) {
     const button = event.target.closest("button");
     if (!button) return;
-    if (button.id === "technology-retry") { void refreshList(); return; }
+    if (button.id === "technology-retry") {
+      void refreshList();
+      return;
+    }
     const item = await catalogItem(button.dataset.id);
     if (!item) return;
     if (button.classList.contains("technology-edit")) {
@@ -125,7 +144,8 @@ export async function openTechnologyLibrary(modalEl, onClose) {
       modalEl.querySelector("#technology-form-disclosure").open = true;
       modalEl.querySelector("#technology-name").value = item.name;
       modalEl.querySelector("#technology-aliases").value = (item.aliases || []).join(", ");
-      modalEl.querySelector("#technology-save").innerHTML = `${icon("check", 14)} ${escapeHtml(t("common.saveChanges"))}`;
+      modalEl.querySelector("#technology-save").innerHTML =
+        `${icon("check", 14)} ${escapeHtml(t("common.saveChanges"))}`;
       modalEl.querySelector("#technology-cancel-edit").hidden = false;
       modalEl.querySelector("#technology-name").focus();
       return;
@@ -145,8 +165,9 @@ export async function openTechnologyLibrary(modalEl, onClose) {
   }
 
   async function deleteTechnology(id) {
-    const fallbackIndex = [...modalEl.querySelectorAll(".technology-remove")]
-      .findIndex((button) => button.dataset.id === id);
+    const fallbackIndex = [...modalEl.querySelectorAll(".technology-remove")].findIndex(
+      (button) => button.dataset.id === id,
+    );
     try {
       await api.deleteTechnology(id);
       pendingRemovalID = "";
@@ -159,8 +180,9 @@ export async function openTechnologyLibrary(modalEl, onClose) {
   }
 
   async function removeAssignmentsAndDelete(id) {
-    const fallbackIndex = [...modalEl.querySelectorAll(".technology-remove")]
-      .findIndex((button) => button.dataset.id === id);
+    const fallbackIndex = [...modalEl.querySelectorAll(".technology-remove")].findIndex(
+      (button) => button.dataset.id === id,
+    );
     const button = modalEl.querySelector(".technology-remove-assignments");
     if (button) button.disabled = true;
     try {

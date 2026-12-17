@@ -16,7 +16,11 @@ const ENCRYPTED_FLAG = 0x0001;
 const decoder = new TextDecoder();
 
 /** Default limits: enough for a large board, far below what would strain a phone. */
-export const ZIP_LIMITS = Object.freeze({ maxEntries: 500, maxEntrySize: 32 * 1024 * 1024, maxTotalSize: 96 * 1024 * 1024 });
+export const ZIP_LIMITS = Object.freeze({
+  maxEntries: 500,
+  maxEntrySize: 32 * 1024 * 1024,
+  maxTotalSize: 96 * 1024 * 1024,
+});
 
 /**
  * Returns an error whose code names why a file could not be read.
@@ -47,7 +51,8 @@ function findEndRecord(view) {
 }
 
 function readCentralEntry(bytes, view, position) {
-  if (position + 46 > bytes.length || view.getUint32(position, true) !== CENTRAL_SIGNATURE) throw readError("unreadable");
+  if (position + 46 > bytes.length || view.getUint32(position, true) !== CENTRAL_SIGNATURE)
+    throw readError("unreadable");
   const nameLength = view.getUint16(position + 28, true);
   const entry = {
     flags: view.getUint16(position + 8, true),
@@ -80,7 +85,8 @@ function readDirectory(bytes, limits) {
 
 /** Returns the bytes an entry stores, as sized by the central directory (local sizes may be zero). */
 function compressedData(bytes, view, entry) {
-  if (entry.offset + 30 > bytes.length || view.getUint32(entry.offset, true) !== LOCAL_SIGNATURE) throw readError("unreadable");
+  if (entry.offset + 30 > bytes.length || view.getUint32(entry.offset, true) !== LOCAL_SIGNATURE)
+    throw readError("unreadable");
   const start = entry.offset + 30 + view.getUint16(entry.offset + 26, true) + view.getUint16(entry.offset + 28, true);
   if (start + entry.compressedSize > bytes.length) throw readError("unreadable");
   return bytes.subarray(start, start + entry.compressedSize);
@@ -98,7 +104,12 @@ function concat(chunks, size) {
 
 /** Inflates raw DEFLATE data, stopping as soon as the output passes its declared size. */
 async function inflate(data, declaredSize) {
-  const source = new ReadableStream({ start(controller) { controller.enqueue(data); controller.close(); } });
+  const source = new ReadableStream({
+    start(controller) {
+      controller.enqueue(data);
+      controller.close();
+    },
+  });
   const reader = source.pipeThrough(new DecompressionStream("deflate-raw")).getReader();
   const chunks = [];
   let size = 0;

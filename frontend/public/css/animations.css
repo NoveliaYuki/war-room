@@ -16,7 +16,8 @@
 
 /* Pulse for ongoing indicators */
 @keyframes pulseDot {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1);
     opacity: 0.9;
   }

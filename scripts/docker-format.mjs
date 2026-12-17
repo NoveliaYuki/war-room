@@ -1,16 +1,16 @@
-import { randomUUID } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
-import { runIfEntryPoint, spawnProcess } from './main-module.mjs';
+import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+import { runIfEntryPoint, spawnProcess } from "./main-module.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const modules = ['backend', 'e2e'];
-const config = '/workspace/backend/.golangci.yml';
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const modules = ["backend", "e2e"];
+const config = "/workspace/backend/.golangci.yml";
 
 /** The shell script that formats each Go module with the gofmt and goimports formatters of golangci-lint. */
 export const formatScript = modules
   .map((module) => `cd /workspace/${module} && golangci-lint fmt --config ${config} ./...`)
-  .join(' && ');
+  .join(" && ");
 
 /**
  * Formats the Go sources (gofmt and goimports) inside the Docker test container, then removes the compose project.
@@ -23,15 +23,28 @@ export function runDockerFormat({
   spawn = spawnProcess,
   error = console.error,
 } = {}) {
-  const compose = ['compose', '--profile', 'test', '--project-name', projectName];
-  const options = { cwd: repoRoot, stdio: 'inherit' };
-  const format = spawn('docker', [
-    ...compose,
-    'run', '--build', '--rm', '--no-deps',
-    '--volume', `${repoRoot}:/workspace`, '--workdir', '/workspace',
-    'test', 'sh', '-c', formatScript,
-  ], options);
-  const cleanup = spawn('docker', [...compose, 'down', '-v'], options);
+  const compose = ["compose", "--profile", "test", "--project-name", projectName];
+  const options = { cwd: repoRoot, stdio: "inherit" };
+  const format = spawn(
+    "docker",
+    [
+      ...compose,
+      "run",
+      "--build",
+      "--rm",
+      "--no-deps",
+      "--volume",
+      `${repoRoot}:/workspace`,
+      "--workdir",
+      "/workspace",
+      "test",
+      "sh",
+      "-c",
+      formatScript,
+    ],
+    options,
+  );
+  const cleanup = spawn("docker", [...compose, "down", "-v"], options);
 
   let code = 0;
   if (format.error) {

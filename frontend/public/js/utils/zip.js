@@ -37,7 +37,11 @@ function dosDateTime(date) {
 function record(size) {
   const bytes = new Uint8Array(size);
   const view = new DataView(bytes.buffer);
-  return { bytes, u16: (offset, value) => view.setUint16(offset, value, true), u32: (offset, value) => view.setUint32(offset, value, true) };
+  return {
+    bytes,
+    u16: (offset, value) => view.setUint16(offset, value, true),
+    u32: (offset, value) => view.setUint32(offset, value, true),
+  };
 }
 
 /** Writes the fields the local header and central directory entry share, starting at offset. */

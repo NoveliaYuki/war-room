@@ -1,8 +1,8 @@
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 
-const CALL_MARKER = '---call---';
+const CALL_MARKER = "---call---";
 
 /**
  * Builds the shell script of a fake executable that records its arguments.
@@ -11,10 +11,10 @@ const CALL_MARKER = '---call---';
  * @returns {string} The script text.
  */
 function fakeToolScript(name, exitCodes) {
-  const cases = exitCodes.map((code, index) => `${index}) exit ${code};;`).join(' ');
+  const cases = exitCodes.map((code, index) => `${index}) exit ${code};;`).join(" ");
   const last = exitCodes.at(-1);
   return [
-    '#!/bin/sh',
+    "#!/bin/sh",
     'dir=$(dirname "$0")',
     `log="$dir/${name}.log"`,
     'touch "$log"',
@@ -25,8 +25,8 @@ function fakeToolScript(name, exitCodes) {
     // A tool with a profile copies it to the path of a -coverprofile=<path> argument, like `go test`.
     `for arg in "$@"; do case $arg in -coverprofile=*) [ -f "$dir/${name}.profile" ] && cp "$dir/${name}.profile" "\${arg#-coverprofile=}";; esac; done`,
     `case $n in ${cases} *) exit ${last};; esac`,
-    '',
-  ].join('\n');
+    "",
+  ].join("\n");
 }
 
 /**
@@ -40,10 +40,10 @@ function fakeToolScript(name, exitCodes) {
  * }} The sandbox; `env` is a minimal child environment that keeps coverage collection enabled.
  */
 export function createToolSandbox() {
-  const dir = mkdtempSync(join(tmpdir(), 'war-room-fake-tools-'));
+  const dir = mkdtempSync(join(tmpdir(), "war-room-fake-tools-"));
   return {
     dir,
-    install(name, { exitCodes = [0], stdout = '', stderr = '', profile } = {}) {
+    install(name, { exitCodes = [0], stdout = "", stderr = "", profile } = {}) {
       writeFileSync(join(dir, name), fakeToolScript(name, exitCodes));
       chmodSync(join(dir, name), 0o755);
       writeFileSync(join(dir, `${name}.stdout`), stdout);
@@ -51,7 +51,9 @@ export function createToolSandbox() {
       if (profile !== undefined) writeFileSync(join(dir, `${name}.profile`), profile);
     },
     calls(name) {
-      const lines = readFileSync(join(dir, `${name}.log`), 'utf8').split('\n').slice(0, -1);
+      const lines = readFileSync(join(dir, `${name}.log`), "utf8")
+        .split("\n")
+        .slice(0, -1);
       /** @type {string[][]} */
       const invocations = [];
       for (const line of lines) {

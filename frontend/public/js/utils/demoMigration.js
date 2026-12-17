@@ -1,13 +1,24 @@
 function updateSeedFields(job, updatedSeed) {
   for (const field of [
-    "company_name", "avatar_seed", "company_domain", "job_post_url", "application_url",
-    "salary_min", "salary_max", "salary_type", "salary_currency",
-    "work_arrangement", "employment_type", "is_referral",
+    "company_name",
+    "avatar_seed",
+    "company_domain",
+    "job_post_url",
+    "application_url",
+    "salary_min",
+    "salary_max",
+    "salary_type",
+    "salary_currency",
+    "work_arrangement",
+    "employment_type",
+    "is_referral",
   ]) {
     job[field] = updatedSeed[field];
   }
-  if (job.keyword_note === "Multi-tenant HR workflows • Go services • Platform reliability and collaborative delivery"
-    || job.keyword_note === "Azure developer platform • Go services • Reliability engineering at global scale") {
+  if (
+    job.keyword_note === "Multi-tenant HR workflows • Go services • Platform reliability and collaborative delivery" ||
+    job.keyword_note === "Azure developer platform • Go services • Reliability engineering at global scale"
+  ) {
     job.keyword_note = updatedSeed.keyword_note;
   }
 }
@@ -26,7 +37,8 @@ function updateJobText(job, updatedSeed, oldCompany) {
 function updateStageText(job, oldCompany, newCompany) {
   for (const stage of job.stages || []) {
     if (typeof stage.description === "string") stage.description = stage.description.replaceAll(oldCompany, newCompany);
-    if (stage.recruiter_agency === `${oldCompany} Talent Acquisition`) stage.recruiter_agency = `${newCompany} Talent Acquisition`;
+    if (stage.recruiter_agency === `${oldCompany} Talent Acquisition`)
+      stage.recruiter_agency = `${newCompany} Talent Acquisition`;
   }
 }
 

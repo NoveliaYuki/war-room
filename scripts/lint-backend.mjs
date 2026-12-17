@@ -1,9 +1,9 @@
-import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
-import { runIfEntryPoint, spawnProcess } from './main-module.mjs';
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+import { runIfEntryPoint, spawnProcess } from "./main-module.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const modules = ['backend', 'e2e'];
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const modules = ["backend", "e2e"];
 
 /**
  * Lints each Go module with golangci-lint.
@@ -11,13 +11,13 @@ const modules = ['backend', 'e2e'];
  * @returns {number} The process exit code.
  */
 export function lintBackend({ repoRoot = root, spawn = spawnProcess, log = console.log, error = console.error } = {}) {
-  const config = resolve(repoRoot, 'backend/.golangci.yml');
+  const config = resolve(repoRoot, "backend/.golangci.yml");
   let code = 0;
   for (const module of modules) {
     log(`Linting Go module: ${module}`);
-    const result = spawn('golangci-lint', ['run', '--config', config, './...'], {
+    const result = spawn("golangci-lint", ["run", "--config", config, "./..."], {
       cwd: resolve(repoRoot, module),
-      stdio: 'inherit',
+      stdio: "inherit",
     });
 
     if (result.error) {

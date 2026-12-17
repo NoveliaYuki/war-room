@@ -30,7 +30,11 @@ export const DAY = 24 * 60 * 60;
  * @returns {string} A YYYY-MM-DD string.
  */
 export function localDay(date) {
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
 }
 
 /** Today's calendar day at the fixed time. */
@@ -52,10 +56,24 @@ export function freezeClock(now = NOW) {
  */
 export function makeJob(overrides = {}) {
   return {
-    id: "job-1", company_name: "Acme", position_title: "Engineer", status: "waiting", order_index: 0,
-    keyword_note: "", description: "", company_overview: "", salary_type: "unknown",
-    created_at: NOW_SECONDS, status_changed_at: NOW_SECONDS, updated_at: NOW_SECONDS, last_activity_at: NOW_SECONDS,
-    history: [], stages: [], attachments: [], interviewers: [], technologies: [],
+    id: "job-1",
+    company_name: "Acme",
+    position_title: "Engineer",
+    status: "waiting",
+    order_index: 0,
+    keyword_note: "",
+    description: "",
+    company_overview: "",
+    salary_type: "unknown",
+    created_at: NOW_SECONDS,
+    status_changed_at: NOW_SECONDS,
+    updated_at: NOW_SECONDS,
+    last_activity_at: NOW_SECONDS,
+    history: [],
+    stages: [],
+    attachments: [],
+    interviewers: [],
+    technologies: [],
     ...overrides,
   };
 }
@@ -68,9 +86,23 @@ export function makeJob(overrides = {}) {
  */
 export function makeStage(id, overrides = {}) {
   return {
-    id, job_id: "job-1", order_index: 0, stage_type: "HR", custom_title: null, description: "", status: "pending",
-    meeting_date: null, meeting_time: null, meeting_url: null, meeting_type: "video", notes: "",
-    recruiter_name: null, recruiter_contact: null, recruiter_agency: null, interviewers: [], questions: [],
+    id,
+    job_id: "job-1",
+    order_index: 0,
+    stage_type: "HR",
+    custom_title: null,
+    description: "",
+    status: "pending",
+    meeting_date: null,
+    meeting_time: null,
+    meeting_url: null,
+    meeting_type: "video",
+    notes: "",
+    recruiter_name: null,
+    recruiter_contact: null,
+    recruiter_agency: null,
+    interviewers: [],
+    questions: [],
     ...overrides,
   };
 }
@@ -109,7 +141,17 @@ export async function loadStore() {
  */
 export function breakStorage({ reads = false, writes = false }) {
   const spies = [];
-  if (reads) spies.push(vi.spyOn(window.localStorage, "getItem").mockImplementation(() => { throw new Error("storage blocked"); }));
-  if (writes) spies.push(vi.spyOn(window.localStorage, "setItem").mockImplementation(() => { throw new Error("storage full"); }));
+  if (reads)
+    spies.push(
+      vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
+        throw new Error("storage blocked");
+      }),
+    );
+  if (writes)
+    spies.push(
+      vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+        throw new Error("storage full");
+      }),
+    );
   return () => spies.forEach((spy) => spy.mockRestore());
 }

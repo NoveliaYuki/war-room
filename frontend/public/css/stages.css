@@ -13,7 +13,9 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
+  transition:
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
 }
 
 .stage-card.is-current {
@@ -251,10 +253,17 @@
 }
 
 @media (max-width: 760px) {
-  .questions-workspace .add-question-input { min-height: 44px; font-size: 16px; }
-  .questions-workspace .question-answer-box { font-size: 16px; }
+  .questions-workspace .add-question-input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .questions-workspace .question-answer-box {
+    font-size: 16px;
+  }
 
-  .btn-add-stage-interviewer { min-height: 44px; }
+  .btn-add-stage-interviewer {
+    min-height: 44px;
+  }
   .stage-action-btn,
   .btn-del-stage-interviewer,
   .question-delete-btn,
@@ -273,7 +282,9 @@
 }
 
 .question-item.is-dragging {
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--accent-blue);
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.55),
+    0 0 0 1px var(--accent-blue);
   background: var(--bg-surface-elevated) !important;
   border-color: var(--accent-blue) !important;
   opacity: 0.95;

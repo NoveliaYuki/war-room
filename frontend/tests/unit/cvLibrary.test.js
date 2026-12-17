@@ -28,7 +28,9 @@ describe("CV library", () => {
   });
 
   it("formats backend Unix-second upload dates as localized timestamps", () => {
-    const expected = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(1_798_080_000_000));
+    const expected = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
+      new Date(1_798_080_000_000),
+    );
     expect(formatCvUploadDate(1_798_080_000)).toBe(expected);
     expect(formatCvUploadDate(1_798_080_000_000)).toBe(expected);
     expect(formatCvUploadDate(null)).toBe("Date unavailable");
@@ -50,7 +52,9 @@ describe("CV library", () => {
   });
 
   it("confirms before deleting a version and reloads the library", async () => {
-    api.getCvVersions.mockResolvedValue([{ id: "v1", version_number: 1, original_name: "CV.pdf", uploaded_at: 1_798_080_000 }]);
+    api.getCvVersions.mockResolvedValue([
+      { id: "v1", version_number: 1, original_name: "CV.pdf", uploaded_at: 1_798_080_000 },
+    ]);
     api.deleteCvVersion.mockResolvedValue({});
     const confirm = vi.fn().mockReturnValue(true);
     window.confirm = confirm;
@@ -58,7 +62,9 @@ describe("CV library", () => {
     await openCvLibrary(modal, vi.fn());
     /** @type {HTMLElement} */ (modal.querySelector(".cv-version-delete")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(confirm).toHaveBeenCalledWith("Delete CV v1? This version will be permanently removed from your CV library.");
+    expect(confirm).toHaveBeenCalledWith(
+      "Delete CV v1? This version will be permanently removed from your CV library.",
+    );
     expect(api.deleteCvVersion).toHaveBeenCalledWith("v1");
     expect(api.getCvVersions).toHaveBeenCalledTimes(2);
   });
@@ -94,10 +100,12 @@ describe("CV library", () => {
   });
 
   it("accepts an enveloped CV version response and marks the latest version", async () => {
-    api.getCvVersions.mockResolvedValue({ versions: [
-      { id: "v1", version_number: 1, original_name: "CV.pdf", uploaded_at: 1_798_000_000 },
-      { id: "v3", version_number: 3, original_name: "CV latest.pdf", uploaded_at: 1_798_080_000 },
-    ] });
+    api.getCvVersions.mockResolvedValue({
+      versions: [
+        { id: "v1", version_number: 1, original_name: "CV.pdf", uploaded_at: 1_798_000_000 },
+        { id: "v3", version_number: 3, original_name: "CV latest.pdf", uploaded_at: 1_798_080_000 },
+      ],
+    });
     const modal = document.querySelector("#detail-modal");
     await openCvLibrary(modal, vi.fn());
 
@@ -106,7 +114,9 @@ describe("CV library", () => {
   });
 
   it("downloads versions and reports download or delete failures", async () => {
-    api.getCvVersions.mockResolvedValue([{ id: "v1", version_number: 1, original_name: "CV.pdf", uploaded_at: 1_798_080_000 }]);
+    api.getCvVersions.mockResolvedValue([
+      { id: "v1", version_number: 1, original_name: "CV.pdf", uploaded_at: 1_798_080_000 },
+    ]);
     api.downloadCvVersion.mockRejectedValueOnce(new Error("download failed"));
     api.deleteCvVersion.mockRejectedValueOnce(new Error("delete failed"));
     window.confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
@@ -124,7 +134,9 @@ describe("CV library", () => {
   });
 
   it("downloads the selected CV with its original filename", async () => {
-    api.getCvVersions.mockResolvedValue([{ id: "v2", version_number: 2, original_name: "Latest CV.pdf", uploaded_at: 1_798_080_000 }]);
+    api.getCvVersions.mockResolvedValue([
+      { id: "v2", version_number: 2, original_name: "Latest CV.pdf", uploaded_at: 1_798_080_000 },
+    ]);
     const blobUrl = "blob:latest-cv";
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue(blobUrl);
     const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
@@ -183,9 +195,9 @@ describe("CV library", () => {
   });
 
   it("uses fallback messages for load, download, and delete errors without text", async () => {
-    api.getCvVersions.mockRejectedValueOnce({}).mockResolvedValueOnce([
-      { id: "v1", version_number: 1, original_name: "CV.pdf", uploaded_at: 1_798_080_000 },
-    ]);
+    api.getCvVersions
+      .mockRejectedValueOnce({})
+      .mockResolvedValueOnce([{ id: "v1", version_number: 1, original_name: "CV.pdf", uploaded_at: 1_798_080_000 }]);
     const modal = document.querySelector("#detail-modal");
     await openCvLibrary(modal, vi.fn());
     expect(modal.querySelector("#cv-library-status").textContent).toBe("Failed to load CV versions");
@@ -217,9 +229,11 @@ describe("CV library", () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:cv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     let downloadedName = "";
-    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(/** @this {HTMLAnchorElement} */ function () {
-      downloadedName = this.download;
-    });
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+      /** @this {HTMLAnchorElement} */ function () {
+        downloadedName = this.download;
+      },
+    );
     const modal = document.querySelector("#detail-modal");
     await openCvLibrary(modal, vi.fn());
     const download = /** @type {HTMLButtonElement} */ (modal.querySelector(".cv-version-download"));

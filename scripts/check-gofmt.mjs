@@ -1,9 +1,9 @@
-import { fileURLToPath } from 'node:url';
-import { dirname, relative, resolve } from 'node:path';
-import { collectModuleGoFiles } from './go-files.mjs';
-import { runIfEntryPoint, spawnProcess } from './main-module.mjs';
+import { fileURLToPath } from "node:url";
+import { dirname, relative, resolve } from "node:path";
+import { collectModuleGoFiles } from "./go-files.mjs";
+import { runIfEntryPoint, spawnProcess } from "./main-module.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
  * Checks that every Go file of the application and Playwright modules is gofmt-clean.
@@ -18,9 +18,9 @@ export async function checkGofmt({
   writeError = (text) => process.stderr.write(text),
 } = {}) {
   const sourceFiles = await collectModuleGoFiles(repoRoot);
-  const result = spawn('gofmt', ['-l', ...sourceFiles], {
+  const result = spawn("gofmt", ["-l", ...sourceFiles], {
     cwd: repoRoot,
-    encoding: 'utf8',
+    encoding: "utf8",
   });
 
   if (result.error) {
@@ -32,8 +32,11 @@ export async function checkGofmt({
     return result.status ?? 1;
   }
   if (result.stdout.trim()) {
-    const files = result.stdout.trim().split('\n').map((file) => relative(repoRoot, file));
-    error(`Go files require gofmt:\n${files.join('\n')}`);
+    const files = result.stdout
+      .trim()
+      .split("\n")
+      .map((file) => relative(repoRoot, file));
+    error(`Go files require gofmt:\n${files.join("\n")}`);
     return 1;
   }
   log(`gofmt passed for ${sourceFiles.length} Go files.`);

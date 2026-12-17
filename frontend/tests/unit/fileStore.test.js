@@ -121,16 +121,21 @@ describe("demo attachment file store", () => {
     expect(fake.control.opened).toBe(0);
   });
 
-  it.each(["error", "abort"])("reports a storage failure, closes the database and keeps old data when a transaction hits %s", async (failure) => {
-    const original = new Blob(["original"]);
-    await store.saveFile("a", original);
-    const closedBefore = fake.control.closed;
-    fake.control.failTransaction = /** @type {"error" | "abort"} */ (failure);
+  it.each(["error", "abort"])(
+    "reports a storage failure, closes the database and keeps old data when a transaction hits %s",
+    async (failure) => {
+      const original = new Blob(["original"]);
+      await store.saveFile("a", original);
+      const closedBefore = fake.control.closed;
+      fake.control.failTransaction = /** @type {"error" | "abort"} */ (failure);
 
-    await expect(store.replaceFiles(new Map([["b", new Blob(["new"])]]))).rejects.toThrow("Browser file storage failed.");
+      await expect(store.replaceFiles(new Map([["b", new Blob(["new"])]]))).rejects.toThrow(
+        "Browser file storage failed.",
+      );
 
-    expect(fake.control.closed).toBe(closedBefore + 1);
-    expect([...stored().keys()]).toEqual(["a"]);
-    expect(stored().get("a")).toBe(original);
-  });
+      expect(fake.control.closed).toBe(closedBefore + 1);
+      expect([...stored().keys()]).toEqual(["a"]);
+      expect(stored().get("a")).toBe(original);
+    },
+  );
 });

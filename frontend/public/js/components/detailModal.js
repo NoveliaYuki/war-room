@@ -23,11 +23,37 @@ import { confirmAction } from "../utils/confirmDialog.js";
 import { formatCalendarDate } from "../utils/date.js";
 import { renderMeetingLinkContent } from "../utils/meetingLink.js";
 import { getLocale, t } from "../i18n.js";
-import { arrangementLabel, companyText, editableCompanyName, employmentTypeLabel, historyActionLabel, isUndisclosedCompany, meetingFormatLabel, stageDescriptionText, stageName, stageTypeLabel, statusLabel } from "../utils/labels.js";
+import {
+  arrangementLabel,
+  companyText,
+  editableCompanyName,
+  employmentTypeLabel,
+  historyActionLabel,
+  isUndisclosedCompany,
+  meetingFormatLabel,
+  stageDescriptionText,
+  stageName,
+  stageTypeLabel,
+  statusLabel,
+} from "../utils/labels.js";
 
 const MEETING_LINK_FIELDS = new Map([
-  ["video", { labelKey: "schedule.form.videoUrl", hintKey: "schedule.form.videoUrlHint", placeholder: "https://meet.example.com/..." }],
-  ["onsite", { labelKey: "schedule.form.mapsUrl", hintKey: "schedule.form.mapsUrlHint", placeholder: "https://maps.app.goo.gl/..." }],
+  [
+    "video",
+    {
+      labelKey: "schedule.form.videoUrl",
+      hintKey: "schedule.form.videoUrlHint",
+      placeholder: "https://meet.example.com/...",
+    },
+  ],
+  [
+    "onsite",
+    {
+      labelKey: "schedule.form.mapsUrl",
+      hintKey: "schedule.form.mapsUrlHint",
+      placeholder: "https://maps.app.goo.gl/...",
+    },
+  ],
 ]);
 const STAGE_TYPE_CLASSES = new Map([
   ["HR", "HR"],
@@ -82,7 +108,12 @@ function bindSplitPaneResize(modalEl) {
 
   let preferredRatio = readSplitRatio();
   let ratio = preferredRatio;
-  const applyRatio = (nextRatio, persist = true, limits = getSplitRatioLimits(layout.getBoundingClientRect().width), preservePreference = false) => {
+  const applyRatio = (
+    nextRatio,
+    persist = true,
+    limits = getSplitRatioLimits(layout.getBoundingClientRect().width),
+    preservePreference = false,
+  ) => {
     if (!preservePreference) preferredRatio = Math.round(nextRatio);
     ratio = Math.min(limits.maximum, Math.max(limits.minimum, Math.round(nextRatio)));
     layout.style.setProperty("--split-left-fr", `${ratio}fr`);
@@ -182,10 +213,10 @@ function resolveStageInterviewers(stage, job, stageIndex) {
 function createModalView(job) {
   const stages = Array.isArray(job.stages)
     ? job.stages.map((stage) => ({
-      ...stage,
-      questions: Array.isArray(stage.questions) ? stage.questions : [],
-      interviewers: Array.isArray(stage.interviewers) ? stage.interviewers : [],
-    }))
+        ...stage,
+        questions: Array.isArray(stage.questions) ? stage.questions : [],
+        interviewers: Array.isArray(stage.interviewers) ? stage.interviewers : [],
+      }))
     : [];
   activeStageIndex = Math.min(activeStageIndex, Math.max(0, stages.length - 1));
   const activeStage = stages[activeStageIndex] || null;
@@ -237,8 +268,11 @@ function renderMarkdownField(value, placeholder) {
 
 /** Renders an optional job link only when it uses a safe web URL. */
 function renderJobPostLink(value, emptyLabel = t("detail.noLink")) {
-  if (safeUrl(value)) return `<a href="${escapeAttr(safeUrl(value))}" target="_blank" rel="noopener noreferrer" class="inline-icon-text detail-external-link" style="word-break: break-all; color: var(--accent-blue);">${escapeHtml(value)} ${icon("arrowUpRight", 11)}</a>`;
-  return value ? escapeHtml(value) : `<span style="color: var(--text-muted); font-style: italic; font-size: 12px;">${escapeHtml(emptyLabel)}</span>`;
+  if (safeUrl(value))
+    return `<a href="${escapeAttr(safeUrl(value))}" target="_blank" rel="noopener noreferrer" class="inline-icon-text detail-external-link" style="word-break: break-all; color: var(--accent-blue);">${escapeHtml(value)} ${icon("arrowUpRight", 11)}</a>`;
+  return value
+    ? escapeHtml(value)
+    : `<span style="color: var(--text-muted); font-style: italic; font-size: 12px;">${escapeHtml(emptyLabel)}</span>`;
 }
 
 /** Renders application and first recruiter contact dates. */
@@ -258,10 +292,19 @@ function formatJobHistoryDate(timestamp) {
   if (!Number.isFinite(date.getTime())) return "";
   const elapsedMinutes = Math.floor((Date.now() - date.getTime()) / 60000);
   if (elapsedMinutes < 1) return t("history.justNow");
-  if (elapsedMinutes < 60) return new Intl.RelativeTimeFormat(getLocale(), { numeric: "always" }).format(-elapsedMinutes, "minute");
+  if (elapsedMinutes < 60)
+    return new Intl.RelativeTimeFormat(getLocale(), { numeric: "always" }).format(-elapsedMinutes, "minute");
   const elapsedHours = Math.floor(elapsedMinutes / 60);
-  if (elapsedHours < 24) return new Intl.RelativeTimeFormat(getLocale(), { numeric: "always" }).format(-elapsedHours, "hour");
-  const parts = new Intl.DateTimeFormat(getLocale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
+  if (elapsedHours < 24)
+    return new Intl.RelativeTimeFormat(getLocale(), { numeric: "always" }).format(-elapsedHours, "hour");
+  const parts = new Intl.DateTimeFormat(getLocale(), {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
   const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
   return `${values.weekday} ${values.day} ${values.month} ${values.hour}:${values.minute}`;
 }
@@ -285,11 +328,13 @@ function renderJobHistory(job) {
   if (!entries.length) return "";
   return `<details class="detail-section card-history-section">
     <summary class="card-history-toggle"><span>${escapeHtml(t("history.title"))}</span><span class="card-history-toggle-meta"><span>${entries.length}</span><span class="card-history-chevron">${icon("chevronDown", 12)}</span></span></summary>
-    <ol class="card-history-list">${entries.map((event) => {
-      const timestamp = Number(event.occurred_at);
-      const label = historyActionLabel(event.action);
-      return `<li class="card-history-item"><span>${escapeHtml(label)}</span><time datetime="${escapeAttr(new Date(timestamp * 1000).toISOString())}">${escapeHtml(formatJobHistoryDate(timestamp))}</time></li>`;
-    }).join("")}</ol>
+    <ol class="card-history-list">${entries
+      .map((event) => {
+        const timestamp = Number(event.occurred_at);
+        const label = historyActionLabel(event.action);
+        return `<li class="card-history-item"><span>${escapeHtml(label)}</span><time datetime="${escapeAttr(new Date(timestamp * 1000).toISOString())}">${escapeHtml(formatJobHistoryDate(timestamp))}</time></li>`;
+      })
+      .join("")}</ol>
   </details>`;
 }
 
@@ -298,17 +343,20 @@ function renderJobDescription(job) {
   return `<div class="detail-section">
     <div class="section-title">
       <span class="inline-icon-text">${icon("clipboard", 13)} ${escapeHtml(t("detail.originalDescription"))}</span>
-      ${job.description ? `<button class="btn-secondary btn-toggle-reachout" style="padding: 2px 8px; font-size: 11px;">${escapeHtml(t("detail.toggle"))}</button>` : ''}
+      ${job.description ? `<button class="btn-secondary btn-toggle-reachout" style="padding: 2px 8px; font-size: 11px;">${escapeHtml(t("detail.toggle"))}</button>` : ""}
       <button type="button" class="btn-secondary markdown-field-edit" data-markdown-field="description">${escapeHtml(t("common.edit"))}</button>
     </div>
-    <div id="reachout-text-container" class="editable-description markdown-preview" data-raw-value="${escapeAttr(job.description || '')}" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; line-height: 1.45; color: var(--text-secondary); max-height: 260px; overflow-y: auto; display: none;">${renderMarkdownField(job.description, t("detail.descriptionEmpty"))}</div>
+    <div id="reachout-text-container" class="editable-description markdown-preview" data-raw-value="${escapeAttr(job.description || "")}" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; line-height: 1.45; color: var(--text-secondary); max-height: 260px; overflow-y: auto; display: none;">${renderMarkdownField(job.description, t("detail.descriptionEmpty"))}</div>
   </div>`;
 }
 
 /** Renders the general attachment chips. */
 function renderGeneralAttachments(attachments) {
-  if (!attachments.length) return `<div style="font-size: 12px; color: var(--text-muted); font-style: italic;">${escapeHtml(t("detail.noGeneralFiles"))}</div>`;
-  return attachments.map((att) => `<div class="attachment-chip">
+  if (!attachments.length)
+    return `<div style="font-size: 12px; color: var(--text-muted); font-style: italic;">${escapeHtml(t("detail.noGeneralFiles"))}</div>`;
+  return attachments
+    .map(
+      (att) => `<div class="attachment-chip">
     <div class="attachment-meta"><span>${icon("fileText", 14)}</span><div>
       <div class="attachment-name" title="${escapeAttr(att.original_name)}">${escapeHtml(att.original_name)}</div>
       <div class="attachment-size">${escapeHtml(formatFileSize(att.file_size))} • ${escapeHtml(t("detail.generalFile"))}</div>
@@ -317,12 +365,16 @@ function renderGeneralAttachments(attachments) {
       <a href="${escapeAttr(att.download_url || "#")}" class="stage-action-btn" title="${escapeAttr(t("common.download"))}" download="${escapeAttr(att.original_name)}">${icon("download", 12)}</a>
       <button class="stage-action-btn btn-del-attachment" data-id="${escapeAttr(att.id)}" title="${escapeAttr(t("common.remove"))}">${icon("close", 11)}</button>
     </div>
-  </div>`).join("");
+  </div>`,
+    )
+    .join("");
 }
 
 /** Formats an attachment size in kilobytes with the active locale's decimal separator. */
 function formatFileSize(bytes) {
-  const kilobytes = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(bytes / 1024);
+  const kilobytes = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
+    bytes / 1024,
+  );
   return t("detail.fileSizeKb", { size: kilobytes });
 }
 
@@ -369,7 +421,8 @@ function renderInterviewerRow(interviewer, index) {
 
 /** Renders the interviewer roster or its empty state. */
 function renderInterviewerRoster(interviewers) {
-  if (!interviewers.length) return `<div style="font-size: 12px; color: var(--text-muted); font-style: italic;">${escapeHtml(t("interviewer.none"))}</div>`;
+  if (!interviewers.length)
+    return `<div style="font-size: 12px; color: var(--text-muted); font-style: italic;">${escapeHtml(t("interviewer.none"))}</div>`;
   return interviewers.map(renderInterviewerRow).join("");
 }
 
@@ -379,13 +432,17 @@ function renderStageAttachmentRows(view) {
   if (!stageAttachments.length) {
     return `<div style="font-size: 12px; color: var(--text-muted); font-style: italic;">${escapeHtml(t(activeStageIndex === 0 ? "detail.noScreeningDocuments" : "detail.noRoundFiles"))}</div>`;
   }
-  return stageAttachments.map((att) => `<div class="attachment-chip"><div class="attachment-meta"><span>${icon("fileText", 14)}</span><div>
+  return stageAttachments
+    .map(
+      (att) => `<div class="attachment-chip"><div class="attachment-meta"><span>${icon("fileText", 14)}</span><div>
     <div class="attachment-name" title="${escapeAttr(att.original_name)}">${escapeHtml(att.original_name)}</div>
     <div class="attachment-size">${escapeHtml(formatFileSize(att.file_size))} • ${escapeHtml(activeStageIndex === 0 ? t("detail.screeningDocument") : t("stage.step", { number: activeStageIndex + 1 }))}</div>
   </div></div><div style="display: flex; gap: 6px;">
     <a href="${escapeAttr(att.download_url || "#")}" class="stage-action-btn" title="${escapeAttr(t("common.download"))}" download="${escapeAttr(att.original_name)}">${icon("download", 12)}</a>
     <button class="stage-action-btn btn-del-attachment" data-id="${escapeAttr(att.id)}" title="${escapeAttr(t("common.remove"))}">${icon("close", 11)}</button>
-  </div></div>`).join("");
+  </div></div>`,
+    )
+    .join("");
 }
 
 let activeStageIndex = 0;
@@ -395,7 +452,10 @@ let activeStageIndex = 0;
 function findInitialStageIndex(stages = [], stageId) {
   const requestedIdx = stageId ? stages.findIndex((stage) => stage.id === stageId) : -1;
   if (requestedIdx !== -1) return requestedIdx;
-  return Math.max(0, stages.findIndex((stage) => stage.status === "current"));
+  return Math.max(
+    0,
+    stages.findIndex((stage) => stage.status === "current"),
+  );
 }
 
 function resolveDetailModalTarget(arg1, arg2, arg3, arg4) {
@@ -424,7 +484,11 @@ export async function openDetailModal(arg1, arg2, arg3, arg4, { stageId } = /** 
   const requestId = ++detailLoadRequestId;
   cancelPendingFlipClose();
   const { modalEl, backdropEl, jobId, onGlobalRefresh } = resolveDetailModalTarget(arg1, arg2, arg3, arg4);
-  try { window.localStorage.setItem(OPEN_JOB_STORAGE_KEY, String(jobId)); } catch { /* Details remain available when browser storage is blocked. */ }
+  try {
+    window.localStorage.setItem(OPEN_JOB_STORAGE_KEY, String(jobId));
+  } catch {
+    /* Details remain available when browser storage is blocked. */
+  }
 
   const loadingTimer = prepareDetailLoading(modalEl, backdropEl, requestId);
 
@@ -484,7 +548,11 @@ function prepareDetailLoading(modalEl, backdropEl, requestId) {
 
 /** Removes the empty modal shell after the requested job cannot be loaded. */
 function clearFailedDetailLoad(modalEl, backdropEl) {
-  try { window.localStorage.removeItem(OPEN_JOB_STORAGE_KEY); } catch { /* Keep the dialog usable when browser storage is blocked. */ }
+  try {
+    window.localStorage.removeItem(OPEN_JOB_STORAGE_KEY);
+  } catch {
+    /* Keep the dialog usable when browser storage is blocked. */
+  }
   modalEl.innerHTML = "";
   modalEl.removeAttribute("aria-busy");
   backdropEl?.classList.remove("active");
@@ -500,24 +568,26 @@ function renderModalHeader(view) {
       <div class="modal-header-main">
         <div class="modal-avatar">${avatarHtml}</div>
         <div class="modal-title-area">
-          <div class="modal-company ${isUndisclosedCompany(job.company_name) ? 'is-unknown' : ''}">
+          <div class="modal-company ${isUndisclosedCompany(job.company_name) ? "is-unknown" : ""}">
             <span class="editable-company-name" data-raw-value="${escapeAttr(editableCompanyName(job.company_name))}">${renderCompanyLabel(job.company_name)}</span>
             <button type="button" class="editable-job-status" aria-label="${escapeAttr(t("detail.statusLabel", { status: detailStatusLabel(job.status) }))}" title="${escapeAttr(t("detail.statusTitle"))}"><span class="status-pill ${escapeAttr(job.status)}">${escapeHtml(detailStatusLabel(job.status))}</span></button>
           </div>
           <h2 class="modal-title editable-position-title" data-raw-value="${escapeAttr(job.position_title)}">${escapeHtml(job.position_title)}</h2>
         </div>
         <div class="modal-meta-pills">
-            <button type="button" class="salary-tag editable-salary ${job.salary_type === 'unknown' ? 'undisclosed' : ''} inline-icon-text" data-raw-value="${escapeAttr(getSalaryRawValue(job))}" aria-label="${escapeAttr(t("detail.salaryLabel", { salary: formatSalary(job.salary_type, job.salary_min, job.salary_max, job.salary_currency) }))}" title="${escapeAttr(t("detail.salaryTitle"))}" data-edit-titled>
+            <button type="button" class="salary-tag editable-salary ${job.salary_type === "unknown" ? "undisclosed" : ""} inline-icon-text" data-raw-value="${escapeAttr(getSalaryRawValue(job))}" aria-label="${escapeAttr(t("detail.salaryLabel", { salary: formatSalary(job.salary_type, job.salary_min, job.salary_max, job.salary_currency) }))}" title="${escapeAttr(t("detail.salaryTitle"))}" data-edit-titled>
               ${escapeHtml(formatSalary(job.salary_type, job.salary_min, job.salary_max, job.salary_currency))}
             </button>
-            <button type="button" class="referral-tag ${job.is_referral ? 'is-referral' : 'not-referral'} editable-modal-referral inline-icon-text" data-id="${escapeAttr(job.id)}" title="${escapeAttr(t("detail.referralTitle"))}" aria-label="${escapeAttr(t("detail.referralLabel", { label: t(job.is_referral ? "referral.yes" : "referral.none") }))}">
+            <button type="button" class="referral-tag ${job.is_referral ? "is-referral" : "not-referral"} editable-modal-referral inline-icon-text" data-id="${escapeAttr(job.id)}" title="${escapeAttr(t("detail.referralTitle"))}" aria-label="${escapeAttr(t("detail.referralLabel", { label: t(job.is_referral ? "referral.yes" : "referral.none") }))}">
               ${icon("userCheck", 12)} ${escapeHtml(t(job.is_referral ? "referral.yes" : "referral.none"))}
             </button>
             ${renderJobMetadataTag("employment-type-tag", "employment_type", employmentTypeLabel(job.employment_type), {
-              title: t("detail.employmentTypeTitle"), field: t("detail.employmentType"),
+              title: t("detail.employmentTypeTitle"),
+              field: t("detail.employmentType"),
             })}
             ${renderJobMetadataTag("work-arrangement-tag", "work_arrangement", arrangementLabel(job.work_arrangement), {
-              title: t("detail.workArrangementTitle"), field: t("detail.workArrangement"),
+              title: t("detail.workArrangementTitle"),
+              field: t("detail.workArrangement"),
             })}
         </div>
         <div class="modal-header-actions">
@@ -553,7 +623,7 @@ function renderJobDetailsSection(view) {
 
           <div class="detail-section">
             <div class="section-title"><span>${escapeHtml(t("detail.roleHighlights"))}</span></div>
-            <div class="keyword-note-box editable-keywords" data-raw-value="${escapeAttr(job.keyword_note || '')}">
+            <div class="keyword-note-box editable-keywords" data-raw-value="${escapeAttr(job.keyword_note || "")}">
               ${renderOptionalText(job.keyword_note, `<span style="color: var(--text-muted); font-style: italic;">${escapeHtml(t("detail.noKeywords"))}</span>`)}
             </div>
           </div>
@@ -573,7 +643,7 @@ function renderJobDetailsSection(view) {
               <div class="job-post-link-field">
                 <div class="meta-label">${escapeHtml(t("detail.linkedInPost"))}</div>
                 <div class="meta-item" style="background: var(--bg-surface-elevated); padding: 9px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
-                  <span class="meta-value editable-job-post-url" data-raw-value="${escapeAttr(job.job_post_url || '')}">
+                  <span class="meta-value editable-job-post-url" data-raw-value="${escapeAttr(job.job_post_url || "")}">
                     ${renderJobPostLink(job.job_post_url, t("detail.noLinkedInPost"))}
                   </span>
                 </div>
@@ -581,7 +651,7 @@ function renderJobDetailsSection(view) {
               <div class="job-post-link-field">
                 <div class="meta-label">${escapeHtml(t("detail.applicationPage"))}</div>
                 <div class="meta-item" style="background: var(--bg-surface-elevated); padding: 9px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
-                  <span class="meta-value editable-application-url" data-raw-value="${escapeAttr(job.application_url || '')}">
+                  <span class="meta-value editable-application-url" data-raw-value="${escapeAttr(job.application_url || "")}">
                     ${renderJobPostLink(job.application_url, t("detail.noApplicationLink"))}
                   </span>
                 </div>
@@ -594,7 +664,7 @@ function renderJobDetailsSection(view) {
               <span class="inline-icon-text">${icon("building", 13)} ${escapeHtml(t("form.companyOverview"))}</span>
               <button type="button" class="btn-secondary markdown-field-edit" data-markdown-field="company_overview" aria-label="${escapeAttr(t("detail.editOverview"))}">${escapeHtml(t("common.edit"))}</button>
             </div>
-            <div id="company-overview-display" class="editable-overview markdown-preview" data-raw-value="${escapeAttr(job.company_overview || '')}">${renderMarkdownField(job.company_overview, t("detail.overviewEmpty"))}</div>
+            <div id="company-overview-display" class="editable-overview markdown-preview" data-raw-value="${escapeAttr(job.company_overview || "")}">${renderMarkdownField(job.company_overview, t("detail.overviewEmpty"))}</div>
           </div>
 
           ${renderJobDescription(job)}
@@ -618,7 +688,12 @@ function renderJobDetailsSection(view) {
 
 function renderTechnologyChips(technologies) {
   if (!technologies.length) return `<span class="technology-empty">${escapeHtml(t("detail.noTechnologies"))}</span>`;
-  return technologies.map((technology) => `<button type="button" class="technology-assigned-chip" data-remove-technology="${escapeAttr(technology.id)}" aria-label="${escapeAttr(t("detail.removeTechnology", { name: technology.name }))}">${escapeHtml(technology.name)} <span aria-hidden="true">×</span></button>`).join("");
+  return technologies
+    .map(
+      (technology) =>
+        `<button type="button" class="technology-assigned-chip" data-remove-technology="${escapeAttr(technology.id)}" aria-label="${escapeAttr(t("detail.removeTechnology", { name: technology.name }))}">${escapeHtml(technology.name)} <span aria-hidden="true">×</span></button>`,
+    )
+    .join("");
 }
 
 /** Renders personal preparation notes within the general process section. */
@@ -629,22 +704,22 @@ function renderMyNotesSection(job) {
 
           <div class="detail-section">
             <div class="section-title"><span>${icon("compass", 13)} ${escapeHtml(t("detail.reasonsToChange"))}</span></div>
-            <div id="reasons-to-change-display" class="note-value editable-reasons-to-change" data-raw-value="${escapeAttr(job.reasons_to_change || '')}">${renderOptionalText(job.reasons_to_change, `<span class="empty-note">${escapeHtml(t("detail.reasonsEmpty"))}</span>`)}</div>
+            <div id="reasons-to-change-display" class="note-value editable-reasons-to-change" data-raw-value="${escapeAttr(job.reasons_to_change || "")}">${renderOptionalText(job.reasons_to_change, `<span class="empty-note">${escapeHtml(t("detail.reasonsEmpty"))}</span>`)}</div>
           </div>
 
           <div class="detail-section">
             <div class="section-title"><span>${icon("user", 13)} ${escapeHtml(t("form.relevantExperience"))}</span><button type="button" class="btn-secondary markdown-field-edit" data-markdown-field="experience_notes">${escapeHtml(t("common.edit"))}</button></div>
-            <div id="experience-notes-display" class="note-value editable-experience-notes markdown-preview" data-raw-value="${escapeAttr(job.experience_notes || '')}">${renderMarkdownField(job.experience_notes, t("detail.experienceEmpty"))}</div>
+            <div id="experience-notes-display" class="note-value editable-experience-notes markdown-preview" data-raw-value="${escapeAttr(job.experience_notes || "")}">${renderMarkdownField(job.experience_notes, t("detail.experienceEmpty"))}</div>
           </div>
 
           <div class="detail-section">
             <div class="section-title"><span>${icon("euro", 13)} ${escapeHtml(t("form.expectedSalary"))}</span></div>
-            <div id="expected-salary-display" class="note-value note-value-compact editable-expected-salary" data-raw-value="${escapeAttr(job.expected_salary || '')}">${renderOptionalText(job.expected_salary, `<span class="empty-note">${escapeHtml(t("detail.expectedSalaryEmpty"))}</span>`)}</div>
+            <div id="expected-salary-display" class="note-value note-value-compact editable-expected-salary" data-raw-value="${escapeAttr(job.expected_salary || "")}">${renderOptionalText(job.expected_salary, `<span class="empty-note">${escapeHtml(t("detail.expectedSalaryEmpty"))}</span>`)}</div>
           </div>
 
           <div class="detail-section">
             <div class="section-title"><span>${icon("fileText", 13)} ${escapeHtml(t("detail.otherNotes"))}</span><button type="button" class="btn-secondary markdown-field-edit" data-markdown-field="interview_notes">${escapeHtml(t("common.edit"))}</button></div>
-            <div id="interview-notes-display" class="note-value editable-interview-notes markdown-preview" data-raw-value="${escapeAttr(job.interview_notes || '')}">${renderMarkdownField(job.interview_notes, t("detail.otherNotesEmpty"))}</div>
+            <div id="interview-notes-display" class="note-value editable-interview-notes markdown-preview" data-raw-value="${escapeAttr(job.interview_notes || "")}">${renderMarkdownField(job.interview_notes, t("detail.otherNotesEmpty"))}</div>
           </div>
         </section>
   `;
@@ -709,16 +784,20 @@ function renderActiveStageFocus(view) {
           <div class="detail-section">
             <div class="section-title">
               <span class="inline-icon-text">${icon("fileText", 13)} ${escapeHtml(activeStageIndex === 0 ? t("stage.screeningDocuments", { count: stageAttachments.length }) : t("stage.stepDocuments", { number: activeStageIndex + 1, count: stageAttachments.length }))}</span>
-              ${activeStageIndex > 0 ? `<label class="btn-secondary inline-icon-text" style="padding: 2px 8px; font-size: 11px; cursor: pointer;">
+              ${
+                activeStageIndex > 0
+                  ? `<label class="btn-secondary inline-icon-text" style="padding: 2px 8px; font-size: 11px; cursor: pointer;">
                 ${icon("plus", 11)} ${escapeHtml(t("detail.attach"))}
                 <input type="file" id="file-upload-stage-input" style="display: none;" />
-              </label>` : ''}
+              </label>`
+                  : ""
+              }
             </div>
             <div class="attachments-grid">${renderStageAttachmentRows(view)}</div>
           </div>
         </div>
         `
-            : ''
+            : ""
         }
 
 
@@ -734,16 +813,16 @@ function renderStageTabs(view) {
               ${stages
                 .map(
                   (s, idx) => `
-            <button type="button" id="stage-tab-${idx}" class="stage-tab-item ${idx === activeStageIndex ? 'active' : ''}" role="tab" aria-selected="${idx === activeStageIndex}" aria-controls="stage-panel" tabindex="${idx === activeStageIndex ? '0' : '-1'}" data-idx="${idx}">
+            <button type="button" id="stage-tab-${idx}" class="stage-tab-item ${idx === activeStageIndex ? "active" : ""}" role="tab" aria-selected="${idx === activeStageIndex}" aria-controls="stage-panel" tabindex="${idx === activeStageIndex ? "0" : "-1"}" data-idx="${idx}">
               <span class="stage-tab-index">${idx + 1}</span>
               <span>${escapeHtml(stageName(s))}</span>
-              ${s.status === 'current' ? `<span class="stage-current-chip">${escapeHtml(t("stage.current"))}</span>` : ''}
-              ${s.status === 'completed' ? '<span class="stage-tab-status-icon">✓</span>' : ''}
+              ${s.status === "current" ? `<span class="stage-current-chip">${escapeHtml(t("stage.current"))}</span>` : ""}
+              ${s.status === "completed" ? '<span class="stage-tab-status-icon">✓</span>' : ""}
               <span class="stage-tab-qcount">${escapeHtml(t("stage.questionCount", { count: (s.questions || []).length }))}</span>
             </button>
-          `
+          `,
                 )
-                .join('')}
+                .join("")}
             </div>
           </div>
           ${stages.length ? `<button class="btn-tab-add-stage inline-icon-text" id="btn-add-stage-tab" type="button" aria-label="${escapeAttr(t("stage.addLabel"))}" title="${escapeAttr(t("stage.addLabel"))}">${icon("plus", 11)} ${escapeHtml(t("stage.add"))}</button>` : ""}
@@ -773,11 +852,15 @@ function bindMobileDetailPaneSwitch(modalEl) {
   const layout = modalEl.querySelector(".modal-split-layout");
   if (!switcher || !layout) return;
 
-  const scrollPositions = modalEl.mobileDetailScrollPositions ||= { overview: 0, stages: 0 };
-  layout.addEventListener("scroll", () => {
-    const activePane = modalEl.dataset.mobileDetailPane;
-    if (activePane in scrollPositions) scrollPositions[activePane] = layout.scrollTop;
-  }, { passive: true });
+  const scrollPositions = (modalEl.mobileDetailScrollPositions ||= { overview: 0, stages: 0 });
+  layout.addEventListener(
+    "scroll",
+    () => {
+      const activePane = modalEl.dataset.mobileDetailPane;
+      if (activePane in scrollPositions) scrollPositions[activePane] = layout.scrollTop;
+    },
+    { passive: true },
+  );
 
   switcher.addEventListener("click", (event) => {
     const button = event.target.closest("[data-mobile-pane]");
@@ -797,7 +880,11 @@ function bindMobileDetailPaneSwitch(modalEl) {
 
 /** Renders one cohesive section of the job detail modal. */
 function renderStageSchedule(stage) {
-  const icons = new Map([["phone", "phone"], ["onsite", "building"], ["video", "video"]]);
+  const icons = new Map([
+    ["phone", "phone"],
+    ["onsite", "building"],
+    ["video", "video"],
+  ]);
   const format = `${icon(icons.get(stage.meeting_type) || "video", 12)} ${escapeHtml(meetingFormatLabel(stage.meeting_type))}`;
   const meetingType = getMeetingTypeClass(stage.meeting_type);
   const formatTag = `<span class="meeting-format-pill pill-${meetingType} inline-icon-text">${format}</span>`;
@@ -811,7 +898,8 @@ function renderStageSchedule(stage) {
 /** Renders a stage's meeting link, or a prompt for an on-site meeting still missing its Maps link. */
 function renderStageMeetingLink(stage) {
   const meetingUrl = safeUrl(stage.meeting_url);
-  if (meetingUrl) return `<a href="${escapeAttr(meetingUrl)}" target="_blank" rel="noopener noreferrer" class="btn-join-meeting-inline inline-icon-text">${renderMeetingLinkContent(stage.meeting_type, t("meeting.joinCall"), 12)}</a>`;
+  if (meetingUrl)
+    return `<a href="${escapeAttr(meetingUrl)}" target="_blank" rel="noopener noreferrer" class="btn-join-meeting-inline inline-icon-text">${renderMeetingLinkContent(stage.meeting_type, t("meeting.joinCall"), 12)}</a>`;
   if (stage.meeting_type !== "onsite") return "";
   return `<button type="button" class="btn-add-maps-link inline-icon-text">${icon("pin", 12)} ${escapeHtml(t("meeting.addMapsLink"))}</button>`;
 }
@@ -826,11 +914,16 @@ function renderStageActionButtons(view) {
   const { activeStage, activeStageIndex, stages } = view;
   const current = activeStage.status === "current";
   const name = stageName(activeStage);
-  const moveDown = activeStageIndex < stages.length - 1 ? `<button class="stage-action-btn" id="btn-move-stage-down" title="${escapeAttr(t("stage.moveDownShort"))}" aria-label="${escapeAttr(t("stage.moveDownLabel", { stage: name }))}">${icon("chevronDown", 12)}</button>` : "";
+  const moveDown =
+    activeStageIndex < stages.length - 1
+      ? `<button class="stage-action-btn" id="btn-move-stage-down" title="${escapeAttr(t("stage.moveDownShort"))}" aria-label="${escapeAttr(t("stage.moveDownLabel", { stage: name }))}">${icon("chevronDown", 12)}</button>`
+      : "";
   const currentLabel = current
     ? `${icon("pin", 12)} <span class="stage-current-label-full">${escapeHtml(t("stage.currentStep"))}</span><span class="stage-current-label-compact">${escapeHtml(t("stage.current"))}</span> ${icon("check", 12)}`
     : `${icon("target", 12)} <span class="stage-current-label-full">${escapeHtml(t("stage.setCurrentStep"))}</span><span class="stage-current-label-compact">${escapeHtml(t("stage.setCurrent"))}</span>`;
-  const scheduleLabel = escapeHtml(t(activeStage.meeting_date || activeStage.meeting_time ? "stage.editSchedule" : "stage.addSchedule"));
+  const scheduleLabel = escapeHtml(
+    t(activeStage.meeting_date || activeStage.meeting_time ? "stage.editSchedule" : "stage.addSchedule"),
+  );
   const scheduleIcon = activeStage.meeting_date || activeStage.meeting_time ? "edit" : "calendar";
   return `<button class="btn-stage-current ${current ? "is-current" : ""}" id="btn-toggle-current-stage" title="${escapeAttr(t("stage.setCurrentTitle"))}"><span class="inline-icon-text">${currentLabel}</span></button><button type="button" class="stage-action-btn btn-edit-meeting-schedule inline-icon-text" title="${scheduleLabel}">${icon(scheduleIcon, 11)} ${scheduleLabel}</button>${moveDown}<button class="stage-action-btn" id="btn-delete-stage" title="${escapeAttr(t("stage.deleteTitle"))}" aria-label="${escapeAttr(t("stage.deleteLabel", { stage: name }))}" style="color: var(--status-rejected);">${icon("close", 12)}</button>`;
 }
@@ -846,7 +939,8 @@ function renderStageQuestion(question) {
 
 /** Renders questions or the stage question empty state. */
 function renderStageQuestions(questions) {
-  if (!questions.length) return `<div style="text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 13px;">${escapeHtml(t("questions.empty"))}</div>`;
+  if (!questions.length)
+    return `<div style="text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 13px;">${escapeHtml(t("questions.empty"))}</div>`;
   return questions.map(renderStageQuestion).join("");
 }
 
@@ -871,7 +965,8 @@ function renderActiveStageHero(view) {
 
 /** Renders the active stage editor or the no-stages prompt. */
 function renderActiveStageWorkspace(view) {
-  if (!view.activeStage) return `<div class="stage-empty-state"><div class="stage-empty-state-copy"><p>${escapeHtml(t("stage.noneConfigured"))}</p><p class="stage-empty-state-guidance">${escapeHtml(t("stage.emptyGuidance"))}</p></div><button class="btn-primary inline-icon-text stage-empty-state-action" id="btn-init-first-stage">${icon("plus", 12)} ${escapeHtml(t("stage.addFirst"))}</button></div>`;
+  if (!view.activeStage)
+    return `<div class="stage-empty-state"><div class="stage-empty-state-copy"><p>${escapeHtml(t("stage.noneConfigured"))}</p><p class="stage-empty-state-guidance">${escapeHtml(t("stage.emptyGuidance"))}</p></div><button class="btn-primary inline-icon-text stage-empty-state-action" id="btn-init-first-stage">${icon("plus", 12)} ${escapeHtml(t("stage.addFirst"))}</button></div>`;
   return `<div id="stage-panel" class="stage-panel" role="tabpanel" aria-labelledby="stage-tab-${view.activeStageIndex}" tabindex="0">${renderActiveStageHero(view)}<div class="stage-round-content">${renderActiveStageFocus(view)}${renderStageQuestionWorkspace(view.activeStage)}</div></div>`;
 }
 
@@ -928,7 +1023,11 @@ function attachModalHandlers(context) {
 
   const closeAction = () => {
     detailLoadRequestId += 1;
-    try { window.localStorage.removeItem(OPEN_JOB_STORAGE_KEY); } catch { /* Keep closing available when browser storage is blocked. */ }
+    try {
+      window.localStorage.removeItem(OPEN_JOB_STORAGE_KEY);
+    } catch {
+      /* Keep closing available when browser storage is blocked. */
+    }
     splitResizeObservers.get(modalEl)?.disconnect();
     stageTabResizeObservers.get(modalEl)?.disconnect();
     closeWithFlip(modalEl, backdropEl, () => {
@@ -969,12 +1068,22 @@ function bindTechnologyAssignmentEditor(context) {
   const selectedIDs = new Set((job.technologies || []).map((item) => item.id));
   const renderOptions = () => {
     const query = input.value.trim().toLowerCase();
-    const matches = catalog.filter((item) => !query || [item.name, ...(item.aliases || [])].some((term) => term.toLowerCase().includes(query)));
+    const matches = catalog.filter(
+      (item) => !query || [item.name, ...(item.aliases || [])].some((term) => term.toLowerCase().includes(query)),
+    );
     options.hidden = false;
-    options.innerHTML = matches.length ? matches.map((item) => `<button type="button" class="technology-option ${selectedIDs.has(item.id) ? "is-selected" : ""}" role="option" aria-selected="${selectedIDs.has(item.id)}" data-technology-id="${escapeAttr(item.id)}"><span>${escapeHtml(item.name)}</span><span>${escapeHtml(t(selectedIDs.has(item.id) ? "detail.technologyAdded" : "common.add"))}</span></button>`).join("") : `<div class="technology-empty">${escapeHtml(t("detail.noMatchingTechnologies"))}</div>`;
+    options.innerHTML = matches.length
+      ? matches
+          .map(
+            (item) =>
+              `<button type="button" class="technology-option ${selectedIDs.has(item.id) ? "is-selected" : ""}" role="option" aria-selected="${selectedIDs.has(item.id)}" data-technology-id="${escapeAttr(item.id)}"><span>${escapeHtml(item.name)}</span><span>${escapeHtml(t(selectedIDs.has(item.id) ? "detail.technologyAdded" : "common.add"))}</span></button>`,
+          )
+          .join("")
+      : `<div class="technology-empty">${escapeHtml(t("detail.noMatchingTechnologies"))}</div>`;
   };
   const saveAssignments = async (id, shouldAdd) => {
-    if (shouldAdd) selectedIDs.add(id); else selectedIDs.delete(id);
+    if (shouldAdd) selectedIDs.add(id);
+    else selectedIDs.delete(id);
     try {
       const updated = await api.updateJob(job.id, { technology_ids: [...selectedIDs] });
       job.technologies = updated.technologies || [];
@@ -983,12 +1092,20 @@ function bindTechnologyAssignmentEditor(context) {
       renderOptions();
       if (onGlobalRefresh) await onGlobalRefresh();
     } catch (error) {
-      if (shouldAdd) selectedIDs.delete(id); else selectedIDs.add(id);
+      if (shouldAdd) selectedIDs.delete(id);
+      else selectedIDs.add(id);
       showToast(error.message || t("detail.techStackUpdateFailed"), "error");
       renderOptions();
     }
   };
-  void Promise.resolve().then(() => api.getTechnologies()).then((items) => { catalog = Array.isArray(items) ? items : []; renderOptions(); options.hidden = true; }).catch((error) => showToast(error.message || t("detail.catalogLoadFailed"), "error"));
+  void Promise.resolve()
+    .then(() => api.getTechnologies())
+    .then((items) => {
+      catalog = Array.isArray(items) ? items : [];
+      renderOptions();
+      options.hidden = true;
+    })
+    .catch((error) => showToast(error.message || t("detail.catalogLoadFailed"), "error"));
   input.addEventListener("focus", renderOptions);
   input.addEventListener("input", renderOptions);
   options.addEventListener("click", (event) => {
@@ -1014,9 +1131,11 @@ function bindJobCvSelection({ modalEl, job, refreshModal }) {
     try {
       const response = await api.getCvVersions();
       const versions = Array.isArray(response) ? response : response?.versions || [];
-      const latestVersion = versions.reduce((latest, version) => (
-        !latest || Number(version.version_number) > Number(latest.version_number) ? version : latest
-      ), null);
+      const latestVersion = versions.reduce(
+        (latest, version) =>
+          !latest || Number(version.version_number) > Number(latest.version_number) ? version : latest,
+        null,
+      );
       const currentId = job.selected_cv_version?.id || "";
       row.innerHTML = `<label class="job-cv-picker-label" for="job-cv-version-select">${escapeHtml(t("detail.cvSent"))}</label>
         <select id="job-cv-version-select" aria-label="${escapeAttr(t("detail.cvPickerLabel"))}">
@@ -1057,7 +1176,17 @@ function bindTechnologyCatalogManagement({ modalEl, job }) {
 
 /** Wires the basicmodal controls. */
 function bindBasicModalActions(context) {
-  const {modalEl, backdropEl, job, onGlobalRefresh, activeStage, stages, stageInterviewers, refreshModal, closeAction} = context;
+  const {
+    modalEl,
+    backdropEl,
+    job,
+    onGlobalRefresh,
+    activeStage,
+    stages,
+    stageInterviewers,
+    refreshModal,
+    closeAction,
+  } = context;
 
   const statusButton = modalEl.querySelector(".editable-job-status");
   statusButton?.addEventListener("click", async (event) => {
@@ -1093,8 +1222,6 @@ function bindBasicModalActions(context) {
   modalEl.querySelector(".btn-edit-details")?.addEventListener("click", () => {
     openEditDetailsForm(modalEl, backdropEl, job, refreshModal);
   });
-
-
 }
 
 /** Wires the jobinline controls. */
@@ -1230,8 +1357,22 @@ function bindJobTextEditors(context) {
     });
   }
 
-  bindEditableJobURL(modalEl, job, refreshModal, ".editable-job-post-url", "job_post_url", "https://linkedin.com/jobs/…");
-  bindEditableJobURL(modalEl, job, refreshModal, ".editable-application-url", "application_url", t("form.applicationUrlPlaceholder"));
+  bindEditableJobURL(
+    modalEl,
+    job,
+    refreshModal,
+    ".editable-job-post-url",
+    "job_post_url",
+    "https://linkedin.com/jobs/…",
+  );
+  bindEditableJobURL(
+    modalEl,
+    job,
+    refreshModal,
+    ".editable-application-url",
+    "application_url",
+    t("form.applicationUrlPlaceholder"),
+  );
 }
 
 function bindEditableJobURL(modalEl, job, refreshModal, selector, field, placeholder) {
@@ -1267,10 +1408,30 @@ function bindProcessDateFields({ modalEl, job, refreshModal }) {
 /** Binds Markdown editing to the overview, notes, and original description fields. */
 function bindMarkdownEditors({ modalEl, job, refreshModal }) {
   const fields = [
-    { field: "company_overview", selector: ".editable-overview", label: t("markdown.field.companyOverview"), empty: t("detail.overviewEmpty") },
-    { field: "experience_notes", selector: ".editable-experience-notes", label: t("markdown.field.experience"), empty: t("detail.experienceEmpty") },
-    { field: "interview_notes", selector: ".editable-interview-notes", label: t("markdown.field.otherNotes"), empty: t("detail.otherNotesEmpty") },
-    { field: "description", selector: ".editable-description", label: t("markdown.field.description"), empty: t("detail.descriptionEmpty") },
+    {
+      field: "company_overview",
+      selector: ".editable-overview",
+      label: t("markdown.field.companyOverview"),
+      empty: t("detail.overviewEmpty"),
+    },
+    {
+      field: "experience_notes",
+      selector: ".editable-experience-notes",
+      label: t("markdown.field.experience"),
+      empty: t("detail.experienceEmpty"),
+    },
+    {
+      field: "interview_notes",
+      selector: ".editable-interview-notes",
+      label: t("markdown.field.otherNotes"),
+      empty: t("detail.otherNotesEmpty"),
+    },
+    {
+      field: "description",
+      selector: ".editable-description",
+      label: t("markdown.field.description"),
+      empty: t("detail.descriptionEmpty"),
+    },
   ];
 
   fields.forEach(({ field, selector, label, empty }) => {
@@ -1280,7 +1441,9 @@ function bindMarkdownEditors({ modalEl, job, refreshModal }) {
       if (field === "description") element.style.display = "block";
       openMarkdownFieldEditor({ element, job, field, label, empty, refreshModal });
     };
-    modalEl.querySelectorAll(`[data-markdown-field="${field}"]`).forEach((button) => button.addEventListener("click", open));
+    modalEl
+      .querySelectorAll(`[data-markdown-field="${field}"]`)
+      .forEach((button) => button.addEventListener("click", open));
     element.addEventListener("dblclick", open);
   });
 }
@@ -1360,9 +1523,16 @@ function openMarkdownFieldEditor({ element, job, field, label, empty, refreshMod
   tabs.forEach((tab, index) => {
     tab.addEventListener("click", () => activateTab(index));
     tab.addEventListener("keydown", (event) => {
-      const targetIndex = event.key === "ArrowRight" ? (index + 1) % tabs.length
-        : event.key === "ArrowLeft" ? (index - 1 + tabs.length) % tabs.length
-          : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;
+      const targetIndex =
+        event.key === "ArrowRight"
+          ? (index + 1) % tabs.length
+          : event.key === "ArrowLeft"
+            ? (index - 1 + tabs.length) % tabs.length
+            : event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? tabs.length - 1
+                : -1;
       if (targetIndex < 0) return;
       event.preventDefault();
       activateTab(targetIndex);
@@ -1393,11 +1563,19 @@ function bindReachoutToggle(context) {
   }
 }
 
-
-
 /** Wires the generalattachmentupload controls. */
 function bindGeneralAttachmentUpload(context) {
-  const {modalEl, backdropEl, job, onGlobalRefresh, activeStage, stages, stageInterviewers, refreshModal, closeAction} = context;
+  const {
+    modalEl,
+    backdropEl,
+    job,
+    onGlobalRefresh,
+    activeStage,
+    stages,
+    stageInterviewers,
+    refreshModal,
+    closeAction,
+  } = context;
   const fileInputGeneral = modalEl.querySelector("#file-upload-general-input");
   if (fileInputGeneral) {
     fileInputGeneral.addEventListener("change", async () => {
@@ -1415,13 +1593,21 @@ function bindGeneralAttachmentUpload(context) {
       }
     });
   }
-
-
 }
 
 /** Wires the stagerecruiter controls. */
 function bindStageRecruiterFields(context) {
-  const {modalEl, backdropEl, job, onGlobalRefresh, activeStage, stages, stageInterviewers, refreshModal, closeAction} = context;
+  const {
+    modalEl,
+    backdropEl,
+    job,
+    onGlobalRefresh,
+    activeStage,
+    stages,
+    stageInterviewers,
+    refreshModal,
+    closeAction,
+  } = context;
   const stageRecruiterSelect = modalEl.querySelector(".stage-recruiter-source-select");
   if (stageRecruiterSelect && activeStage) {
     stageRecruiterSelect.addEventListener("change", async (e) => {
@@ -1478,13 +1664,21 @@ function bindStageRecruiterFields(context) {
       },
     });
   }
-
-
 }
 
 /** Wires the interviewer controls. */
 function bindInterviewerActions(context) {
-  const {modalEl, backdropEl, job, onGlobalRefresh, activeStage, stages, stageInterviewers, refreshModal, closeAction} = context;
+  const {
+    modalEl,
+    backdropEl,
+    job,
+    onGlobalRefresh,
+    activeStage,
+    stages,
+    stageInterviewers,
+    refreshModal,
+    closeAction,
+  } = context;
   if (activeStage) {
     bindAddStageInterviewerForm({ modalEl, activeStage, stageInterviewers, refreshModal });
     modalEl.querySelectorAll(".editable-stage-interviewer-name").forEach((el) => {
@@ -1603,7 +1797,17 @@ function bindAddStageInterviewerForm({ modalEl, activeStage, stageInterviewers, 
 
 /** Wires the attachmentandstage controls. */
 function bindAttachmentAndStageNavigation(context) {
-  const {modalEl, backdropEl, job, onGlobalRefresh, activeStage, stages, stageInterviewers, refreshModal, closeAction} = context;
+  const {
+    modalEl,
+    backdropEl,
+    job,
+    onGlobalRefresh,
+    activeStage,
+    stages,
+    stageInterviewers,
+    refreshModal,
+    closeAction,
+  } = context;
   modalEl.querySelectorAll(".btn-del-attachment").forEach((btn) => {
     btn.addEventListener("click", async () => {
       try {
@@ -1633,9 +1837,16 @@ function bindAttachmentAndStageNavigation(context) {
     });
     tab.addEventListener("keydown", (event) => {
       const currentIndex = Number(tab.dataset.idx);
-      const targetIndex = event.key === "ArrowRight" ? Math.min(currentIndex + 1, stages.length - 1)
-        : event.key === "ArrowLeft" ? Math.max(currentIndex - 1, 0)
-          : event.key === "Home" ? 0 : event.key === "End" ? stages.length - 1 : -1;
+      const targetIndex =
+        event.key === "ArrowRight"
+          ? Math.min(currentIndex + 1, stages.length - 1)
+          : event.key === "ArrowLeft"
+            ? Math.max(currentIndex - 1, 0)
+            : event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? stages.length - 1
+                : -1;
       if (targetIndex < 0 || targetIndex === currentIndex) return;
       event.preventDefault();
       modalEl.querySelector(`#stage-tab-${targetIndex}`)?.click();
@@ -1700,167 +1911,193 @@ function bindStageCreation({ modalEl, job, stages, refreshModal }) {
 
 /** Wires the activestage controls. */
 function bindActiveStageActions(context) {
-  const {modalEl, backdropEl, job, onGlobalRefresh, activeStage, stages, stageInterviewers, refreshModal, closeAction} = context;
+  const {
+    modalEl,
+    backdropEl,
+    job,
+    onGlobalRefresh,
+    activeStage,
+    stages,
+    stageInterviewers,
+    refreshModal,
+    closeAction,
+  } = context;
 
-    modalEl.querySelector("#btn-toggle-current-stage")?.addEventListener("click", async () => {
-      try {
-        await api.setCurrentStage(activeStage.id);
-        refreshModal();
-      } catch (err) {
-        showToast(err.message, "error");
-      }
-    });
+  modalEl.querySelector("#btn-toggle-current-stage")?.addEventListener("click", async () => {
+    try {
+      await api.setCurrentStage(activeStage.id);
+      refreshModal();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  });
 
-    modalEl.querySelector(".btn-edit-meeting-schedule")?.addEventListener("click", () => {
-      openScheduleStageForm(modalEl, backdropEl, job, activeStage, refreshModal);
-    });
+  modalEl.querySelector(".btn-edit-meeting-schedule")?.addEventListener("click", () => {
+    openScheduleStageForm(modalEl, backdropEl, job, activeStage, refreshModal);
+  });
 
-    modalEl.querySelector(".btn-add-maps-link")?.addEventListener("click", () => {
-      openScheduleStageForm(modalEl, backdropEl, job, activeStage, refreshModal);
-      modalEl.querySelector("#schedule-meeting-url").focus();
-    });
+  modalEl.querySelector(".btn-add-maps-link")?.addEventListener("click", () => {
+    openScheduleStageForm(modalEl, backdropEl, job, activeStage, refreshModal);
+    modalEl.querySelector("#schedule-meeting-url").focus();
+  });
 
-    modalEl.querySelector("#btn-move-stage-down")?.addEventListener("click", async () => {
-      try {
-        const ids = stages.map((s) => s.id);
-        const temp = ids[activeStageIndex];
-        ids[activeStageIndex] = ids[activeStageIndex + 1];
-        ids[activeStageIndex + 1] = temp;
-        activeStageIndex += 1;
-        await api.reorderStages(job.id, ids);
-        refreshModal();
-      } catch (err) {
-        showToast(err.message, "error");
-      }
-    });
+  modalEl.querySelector("#btn-move-stage-down")?.addEventListener("click", async () => {
+    try {
+      const ids = stages.map((s) => s.id);
+      const temp = ids[activeStageIndex];
+      ids[activeStageIndex] = ids[activeStageIndex + 1];
+      ids[activeStageIndex + 1] = temp;
+      activeStageIndex += 1;
+      await api.reorderStages(job.id, ids);
+      refreshModal();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  });
 
-    modalEl.querySelector("#btn-delete-stage")?.addEventListener("click", async () => {
-      try {
-        const confirmed = await confirmAction({
-          title: t("stage.deleteConfirmTitle"),
-          message: t("stage.deleteMessage", { stage: stageName(activeStage) }),
-          confirmLabel: t("stage.deleteConfirm"),
-          danger: true,
-        });
-        if (!confirmed) return;
-        await api.deleteStage(activeStage.id);
-        activeStageIndex = Math.max(0, activeStageIndex - 1);
-        refreshModal();
-      } catch (err) {
-        showToast(err.message, "error");
-      }
-    });
-
-
+  modalEl.querySelector("#btn-delete-stage")?.addEventListener("click", async () => {
+    try {
+      const confirmed = await confirmAction({
+        title: t("stage.deleteConfirmTitle"),
+        message: t("stage.deleteMessage", { stage: stageName(activeStage) }),
+        confirmLabel: t("stage.deleteConfirm"),
+        danger: true,
+      });
+      if (!confirmed) return;
+      await api.deleteStage(activeStage.id);
+      activeStageIndex = Math.max(0, activeStageIndex - 1);
+      refreshModal();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  });
 }
 
 /** Wires the activestagequestion controls. */
 function bindActiveStageQuestionControls(context) {
-  const {modalEl, backdropEl, job, onGlobalRefresh, activeStage, stages, stageInterviewers, refreshModal, closeAction} = context;
-    const questionForm = modalEl.querySelector("#active-add-question-form");
-    questionForm?.addEventListener("submit", async (e) => {
-      try {
-        e.preventDefault();
-        const input = questionForm.querySelector(".add-question-input");
-        const val = input.value.trim();
-        if (!val) return;
+  const {
+    modalEl,
+    backdropEl,
+    job,
+    onGlobalRefresh,
+    activeStage,
+    stages,
+    stageInterviewers,
+    refreshModal,
+    closeAction,
+  } = context;
+  const questionForm = modalEl.querySelector("#active-add-question-form");
+  questionForm?.addEventListener("submit", async (e) => {
+    try {
+      e.preventDefault();
+      const input = questionForm.querySelector(".add-question-input");
+      const val = input.value.trim();
+      if (!val) return;
 
-        await api.createQuestion({
-          stage_id: activeStage.id,
-          question: val,
-          answer_notes: "",
-        });
-        input.value = "";
+      await api.createQuestion({
+        stage_id: activeStage.id,
+        question: val,
+        answer_notes: "",
+      });
+      input.value = "";
+      refreshModal();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  });
+
+  modalEl.querySelectorAll(".q-del").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      try {
+        const qid = btn.getAttribute("data-qid");
+        await api.deleteQuestion(qid);
         refreshModal();
       } catch (err) {
         showToast(err.message, "error");
       }
     });
+  });
 
-    modalEl.querySelectorAll(".q-del").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        try {
-          const qid = btn.getAttribute("data-qid");
-          await api.deleteQuestion(qid);
-          refreshModal();
-        } catch (err) {
-          showToast(err.message, "error");
-        }
-      });
+  modalEl.querySelectorAll(".q-notes").forEach((textarea) => {
+    textarea.addEventListener("change", async () => {
+      try {
+        const qid = textarea.getAttribute("data-qid");
+        await api.updateQuestion(qid, { answer_notes: textarea.value });
+      } catch (err) {
+        showToast(err.message, "error");
+      }
     });
-
-    modalEl.querySelectorAll(".q-notes").forEach((textarea) => {
-      textarea.addEventListener("change", async () => {
-        try {
-          const qid = textarea.getAttribute("data-qid");
-          await api.updateQuestion(qid, { answer_notes: textarea.value });
-        } catch (err) {
-          showToast(err.message, "error");
-        }
-      });
-    });
-
-
+  });
 }
 
 /** Wires the activestageinline controls. */
 function bindActiveStageInlineEditors(context) {
-  const {modalEl, backdropEl, job, onGlobalRefresh, activeStage, stages, stageInterviewers, refreshModal, closeAction} = context;
-    const elStageNotes = modalEl.querySelector(".editable-stage-notes");
-    if (elStageNotes) {
-      makeInlineEditable(elStageNotes, {
-        multiline: true,
-        rows: 4,
-        maxLength: 10000,
-        placeholder: t("stage.notesPlaceholder"),
-        onSave: async (newVal) => {
-          await api.updateStage(activeStage.id, { notes: newVal });
-          refreshModal();
-        },
-      });
-    }
-
-    const elStageTitle = modalEl.querySelector(".editable-stage-title");
-    if (elStageTitle) {
-      makeInlineEditable(elStageTitle, {
-        placeholder: t("stage.titleField"),
-        onSave: async (newVal) => {
-          if (!newVal) return;
-          await api.updateStage(activeStage.id, { custom_title: newVal });
-          refreshModal();
-        },
-      });
-    }
-
-    const elStageDesc = modalEl.querySelector(".editable-stage-desc");
-    if (elStageDesc) {
-      makeInlineEditable(elStageDesc, {
-        placeholder: t("stage.descriptionInlinePlaceholder"),
-        onSave: async (newVal) => {
-          await api.updateStage(activeStage.id, { description: newVal });
-          refreshModal();
-        },
-      });
-    }
-
-    modalEl.querySelectorAll(".editable-question-text").forEach((elQ) => {
-      const qid = elQ.getAttribute("data-qid");
-      makeInlineEditable(elQ, {
-        placeholder: t("questions.inlinePlaceholder"),
-        onSave: async (newVal) => {
-          if (!newVal) return;
-          await api.updateQuestion(qid, { question: newVal });
-          refreshModal();
-        },
-      });
-    });
-
-    const questionsListEl = modalEl.querySelector(".questions-list");
-    if (questionsListEl) {
-      enableQuestionReordering(questionsListEl, activeStage.id, () => {
+  const {
+    modalEl,
+    backdropEl,
+    job,
+    onGlobalRefresh,
+    activeStage,
+    stages,
+    stageInterviewers,
+    refreshModal,
+    closeAction,
+  } = context;
+  const elStageNotes = modalEl.querySelector(".editable-stage-notes");
+  if (elStageNotes) {
+    makeInlineEditable(elStageNotes, {
+      multiline: true,
+      rows: 4,
+      maxLength: 10000,
+      placeholder: t("stage.notesPlaceholder"),
+      onSave: async (newVal) => {
+        await api.updateStage(activeStage.id, { notes: newVal });
         refreshModal();
-      });
-    }
+      },
+    });
+  }
+
+  const elStageTitle = modalEl.querySelector(".editable-stage-title");
+  if (elStageTitle) {
+    makeInlineEditable(elStageTitle, {
+      placeholder: t("stage.titleField"),
+      onSave: async (newVal) => {
+        if (!newVal) return;
+        await api.updateStage(activeStage.id, { custom_title: newVal });
+        refreshModal();
+      },
+    });
+  }
+
+  const elStageDesc = modalEl.querySelector(".editable-stage-desc");
+  if (elStageDesc) {
+    makeInlineEditable(elStageDesc, {
+      placeholder: t("stage.descriptionInlinePlaceholder"),
+      onSave: async (newVal) => {
+        await api.updateStage(activeStage.id, { description: newVal });
+        refreshModal();
+      },
+    });
+  }
+
+  modalEl.querySelectorAll(".editable-question-text").forEach((elQ) => {
+    const qid = elQ.getAttribute("data-qid");
+    makeInlineEditable(elQ, {
+      placeholder: t("questions.inlinePlaceholder"),
+      onSave: async (newVal) => {
+        if (!newVal) return;
+        await api.updateQuestion(qid, { question: newVal });
+        refreshModal();
+      },
+    });
+  });
+
+  const questionsListEl = modalEl.querySelector(".questions-list");
+  if (questionsListEl) {
+    enableQuestionReordering(questionsListEl, activeStage.id, () => {
+      refreshModal();
+    });
+  }
 }
 
 /**
@@ -1929,7 +2166,10 @@ ${renderActiveStageWorkspace(view)}
 function renderEditDetailsMarkup(job, periods = []) {
   const searchPeriodOptions = [
     `<option value="">${escapeHtml(t("searchPeriods.none"))}</option>`,
-    ...periods.map((period) => `<option value="${escapeAttr(period.id)}" ${period.id === job.search_period_id ? "selected" : ""}>${escapeHtml(period.name)} · ${escapeHtml(period.start_date)} – ${escapeHtml(period.end_date || t("searchPeriods.present"))}</option>`),
+    ...periods.map(
+      (period) =>
+        `<option value="${escapeAttr(period.id)}" ${period.id === job.search_period_id ? "selected" : ""}>${escapeHtml(period.name)} · ${escapeHtml(period.start_date)} – ${escapeHtml(period.end_date || t("searchPeriods.present"))}</option>`,
+    ),
   ].join("");
   return `
     <div class="modal-header">
@@ -2004,10 +2244,14 @@ function renderEditDetailsMarkup(job, periods = []) {
         <input id="edit-company-domain" type="text" name="company_domain" value="${formValue(job, "company_domain")}" placeholder="example.com" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
       </div>
 
-      ${periods.length ? `<div>
+      ${
+        periods.length
+          ? `<div>
         <label class="meta-label" for="edit-search-period">${escapeHtml(t("form.searchPeriod"))}</label>
         <select id="edit-search-period" name="search_period_id">${searchPeriodOptions}</select>
-      </div>` : ""}
+      </div>`
+          : ""
+      }
 
       <div style="display: flex; align-items: center; gap: 8px; padding: 4px 0;">
         <input type="checkbox" name="is_referral" id="edit-is-referral" ${checkedAttribute(job.is_referral)} style="accent-color: #c084fc; width: 16px; height: 16px; cursor: pointer;" />
@@ -2174,7 +2418,9 @@ function openScheduleStageForm(modalEl, backdropEl, job, stage, onSaved) {
   const defaultDate = stage.meeting_date || formatLocalDateInput(new Date());
   const defaultType = stage.meeting_type || "video";
   const hasExistingSchedule = Boolean(stage.meeting_date || stage.meeting_time || stage.meeting_url);
-  const title = t(hasExistingSchedule ? "schedule.form.editTitle" : "schedule.form.newTitle", { stage: stageName(stage) });
+  const title = t(hasExistingSchedule ? "schedule.form.editTitle" : "schedule.form.newTitle", {
+    stage: stageName(stage),
+  });
 
   modalEl.innerHTML = getScheduleStageFormMarkup(stage, defaultDate, defaultType, title, hasExistingSchedule);
 
@@ -2182,7 +2428,8 @@ function openScheduleStageForm(modalEl, backdropEl, job, stage, onSaved) {
 }
 
 function getScheduleStageFormMarkup(stage, defaultDate, defaultType, title, hasExistingSchedule) {
-  const formatOption = (value, selectedType, label) => `<option value="${value}" ${selectedType === value ? "selected" : ""}>${escapeHtml(label)}</option>`;
+  const formatOption = (value, selectedType, label) =>
+    `<option value="${value}" ${selectedType === value ? "selected" : ""}>${escapeHtml(label)}</option>`;
   return `
     <div class="modal-header">
       <h2 class="modal-title inline-icon-text">${icon("calendar", 16)} ${escapeHtml(title)}</h2>
@@ -2196,7 +2443,7 @@ function getScheduleStageFormMarkup(stage, defaultDate, defaultType, title, hasE
         </div>
         <div>
           <label class="meta-label" for="schedule-meeting-time">${escapeHtml(t("schedule.form.time"))}</label>
-          <input id="schedule-meeting-time" type="text" name="meeting_time" value="${escapeAttr(stage.meeting_time || '')}" placeholder="${escapeAttr(t("schedule.form.timePlaceholder"))}" required style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+          <input id="schedule-meeting-time" type="text" name="meeting_time" value="${escapeAttr(stage.meeting_time || "")}" placeholder="${escapeAttr(t("schedule.form.timePlaceholder"))}" required style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         </div>
       </div>
 
@@ -2213,13 +2460,13 @@ function getScheduleStageFormMarkup(stage, defaultDate, defaultType, title, hasE
 
       <div id="video-link-row">
         <label class="meta-label" id="schedule-meeting-url-label" for="schedule-meeting-url"></label>
-        <input id="schedule-meeting-url" type="url" name="meeting_url" value="${escapeAttr(stage.meeting_url || '')}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
+        <input id="schedule-meeting-url" type="url" name="meeting_url" value="${escapeAttr(stage.meeting_url || "")}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);" />
         <span id="schedule-meeting-url-hint" style="font-size: 11px; color: var(--text-muted); margin-top: 4px; display: block;"></span>
       </div>
 
       <div>
         <label class="meta-label" for="schedule-meeting-notes">${escapeHtml(t("stage.conversationNotes"))}</label>
-        <textarea id="schedule-meeting-notes" name="notes" rows="3" placeholder="${escapeAttr(t("schedule.form.notesPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical;">${escapeHtml(stage.notes || '')}</textarea>
+        <textarea id="schedule-meeting-notes" name="notes" rows="3" placeholder="${escapeAttr(t("schedule.form.notesPlaceholder"))}" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary); resize: vertical;">${escapeHtml(stage.notes || "")}</textarea>
       </div>
 
       <div class="schedule-form-actions${hasExistingSchedule ? "" : " schedule-form-actions-new"}">

@@ -1,4 +1,4 @@
-import { runIfEntryPoint, spawnProcess } from './main-module.mjs';
+import { runIfEntryPoint, spawnProcess } from "./main-module.mjs";
 
 /**
  * Runs the Docker test stack and tears it down afterwards.
@@ -6,13 +6,14 @@ import { runIfEntryPoint, spawnProcess } from './main-module.mjs';
  * @returns {number} The process exit code.
  */
 export function runDockerTest({ spawn = spawnProcess, error = console.error } = {}) {
-  const compose = ['compose', '--project-name', 'war-room-precommit'];
-  const options = { stdio: 'inherit' };
-  const run = spawn('docker', [
-    ...compose,
-    'up', '--build', '--abort-on-container-exit', '--exit-code-from', 'test', 'test',
-  ], options);
-  const cleanup = spawn('docker', [...compose, 'down'], options);
+  const compose = ["compose", "--project-name", "war-room-precommit"];
+  const options = { stdio: "inherit" };
+  const run = spawn(
+    "docker",
+    [...compose, "up", "--build", "--abort-on-container-exit", "--exit-code-from", "test", "test"],
+    options,
+  );
+  const cleanup = spawn("docker", [...compose, "down"], options);
 
   let code = 1;
   if (run.error) {

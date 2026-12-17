@@ -23,7 +23,11 @@ const STAGE_TYPE_CLASSES = new Map([
   ["Cultural", "Cultural"],
   ["Offer & Decision", "Offer-Decision"],
 ]);
-const MEETING_FORMAT_ICONS = new Map([["phone", "phone"], ["onsite", "building"], ["video", "video"]]);
+const MEETING_FORMAT_ICONS = new Map([
+  ["phone", "phone"],
+  ["onsite", "building"],
+  ["video", "video"],
+]);
 const MEETING_NOTE_CONTAINERS = new WeakSet();
 const PAST_MEETINGS_STATE_KEY = "war-room.past-meetings-expanded";
 
@@ -85,7 +89,9 @@ function renderMeetingCompany(companyName) {
 /** Renders recruiter contact details when they are available. */
 function renderMeetingRecruiter(meeting) {
   if (!meeting.recruiter_name) return "";
-  const contact = meeting.recruiter_contact ? `<span class="meeting-recruiter-contact">(${escapeHtml(meeting.recruiter_contact)})</span>` : "";
+  const contact = meeting.recruiter_contact
+    ? `<span class="meeting-recruiter-contact">(${escapeHtml(meeting.recruiter_contact)})</span>`
+    : "";
   return `<div style="font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;"><span class="inline-icon-text">${icon("user", 12)} ${escapeHtml(t("schedule.recruiter", { name: meeting.recruiter_name }))}</span>${contact}</div>`;
 }
 
@@ -156,15 +162,21 @@ function renderMeetingInterviewers(interviewers = []) {
 /** Renders the join or Maps link, or phone call details, for a meeting. */
 function renderMeetingJoinAction(meeting) {
   const url = safeUrl(meeting.meeting_url);
-  if (url) return `<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" class="btn-join-call" style="text-decoration: none;"><span class="inline-icon-text">${renderMeetingLinkContent(meeting.meeting_type, t("meeting.joinMeeting"), 13)}</span></a>`;
+  if (url)
+    return `<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" class="btn-join-call" style="text-decoration: none;"><span class="inline-icon-text">${renderMeetingLinkContent(meeting.meeting_type, t("meeting.joinMeeting"), 13)}</span></a>`;
   if (meeting.meeting_type !== "phone") return "";
-  const phone = meeting.recruiter_contact ? `<span style="font-size: 11px; opacity: 0.85;">(${escapeHtml(meeting.recruiter_contact.split("|")[0].trim())})</span>` : "";
+  const phone = meeting.recruiter_contact
+    ? `<span style="font-size: 11px; opacity: 0.85;">(${escapeHtml(meeting.recruiter_contact.split("|")[0].trim())})</span>`
+    : "";
   return `<div class="phone-call-indicator inline-icon-text">${icon("phone", 12)} ${escapeHtml(t("meeting.phoneCall"))}${phone}</div>`;
 }
 
 /** Renders a meeting's title as the keyboard entry point to its process. */
 function renderMeetingTitle(meeting, className = "") {
-  const label = t("schedule.openMeeting", { position: meeting.position_title, stage: stageTypeLabel(meeting.stage_type) });
+  const label = t("schedule.openMeeting", {
+    position: meeting.position_title,
+    stage: stageTypeLabel(meeting.stage_type),
+  });
   return `<button type="button" class="meeting-open-trigger ${className}" data-open-meeting aria-label="${escapeAttr(label)}">${escapeHtml(meeting.position_title)}</button>`;
 }
 
@@ -195,10 +207,16 @@ function renderTodayMeeting(meeting) {
  * @param {Function} onGlobalRefresh - Global state refresh callback.
  * @param {Object} [options] - Initial loading behavior and meetings already fetched by the app.
  */
-export async function renderScheduleView(containerEl, modalEl, backdropEl, onGlobalRefresh, { showLoading = true, meetings: prefetchedMeetings } = {}) {
+export async function renderScheduleView(
+  containerEl,
+  modalEl,
+  backdropEl,
+  onGlobalRefresh,
+  { showLoading = true, meetings: prefetchedMeetings } = {},
+) {
   if (showLoading) renderScheduleLoadingState(containerEl);
 
-  const meetings = prefetchedMeetings ?? await api.getMeetings();
+  const meetings = prefetchedMeetings ?? (await api.getMeetings());
   const loadingView = showLoading ? captureLoadingView(containerEl) : null;
   containerEl.innerHTML = renderScheduleMarkup(meetings);
 
@@ -254,13 +272,13 @@ function renderScheduleMarkup(meetings) {
 
   return `
     <div class="schedule-container">
-      <div class="today-banner ${hasMeetingsToday ? 'has-meetings' : ''}">
+      <div class="today-banner ${hasMeetingsToday ? "has-meetings" : ""}">
         <div class="today-banner-header">
           <div class="today-status-title inline-icon-text">
             <span>${hasMeetingsToday ? icon("zap", 18) : icon("sparkles", 18)}</span>
             <span>${escapeHtml(t("schedule.today", { date: niceToday }))}</span>
           </div>
-          <span class="${hasMeetingsToday ? 'today-badge-alert' : 'today-badge-calm'}">
+          <span class="${hasMeetingsToday ? "today-badge-alert" : "today-badge-calm"}">
             ${escapeHtml(hasMeetingsToday ? t("schedule.scheduledToday", { count: todayMeetings.length }) : t("schedule.noMeetingsToday"))}
           </span>
         </div>
@@ -298,7 +316,7 @@ function renderScheduleMarkup(meetings) {
           </div>
         </div>
       `
-          : ''
+          : ""
       }
 
       ${
@@ -316,7 +334,7 @@ function renderScheduleMarkup(meetings) {
           </div>
         </div>
       `
-          : ''
+          : ""
       }
 
       ${
@@ -335,7 +353,7 @@ function renderScheduleMarkup(meetings) {
           </div>
         </details>
       `
-          : ''
+          : ""
       }
 
       ${
@@ -347,11 +365,10 @@ function renderScheduleMarkup(meetings) {
           <p class="empty-desc">${escapeHtml(t("schedule.emptyBody"))}</p>
         </div>
       `
-          : ''
+          : ""
       }
     </div>
   `;
-
 }
 
 /** Renders a row's join link or phone indicator, or nothing when it has neither. */
@@ -361,7 +378,7 @@ function renderMeetingRowAction(m, meetingUrl) {
       <span class="inline-icon-text">${renderMeetingLinkContent(m.meeting_type, t("meeting.joinCall"), 12)}</span>
     </a></div>`;
   }
-  if (m.meeting_type !== 'phone') return '';
+  if (m.meeting_type !== "phone") return "";
   return `<div class="meeting-row-right"><span class="phone-call-indicator inline-icon-text" style="font-size: 11px; padding: 4px 10px;">${icon("phone", 11)} ${escapeHtml(t("meeting.phone"))}</span></div>`;
 }
 
@@ -374,7 +391,7 @@ function renderMeetingsRows(list = []) {
       const avatarHtml = renderCompanyAvatar(m.company_name, m.avatar_seed, 48, m.company_domain, m.job_id);
       const meetingUrl = safeUrl(m.meeting_url);
       return `
-      <div class="meeting-row-card${meetingUrl ? ' has-meeting-url' : ''}" data-meeting-card data-jobid="${escapeAttr(m.job_id)}" data-stageid="${escapeAttr(m.stage_id || '')}">
+      <div class="meeting-row-card${meetingUrl ? " has-meeting-url" : ""}" data-meeting-card data-jobid="${escapeAttr(m.job_id)}" data-stageid="${escapeAttr(m.stage_id || "")}">
         <div class="meeting-row-left">
           <div class="meeting-row-avatar">${avatarHtml}</div>
           <div class="meeting-row-info">
@@ -394,7 +411,7 @@ function renderMeetingsRows(list = []) {
               <span class="meeting-time-badge inline-icon-text">
                 ${icon("calendar", 12)} <span class="meeting-time-part">${escapeHtml(formatNiceDate(m.meeting_date, "short"))}</span> <span class="meeting-time-part">• ${escapeHtml(m.meeting_time || t("schedule.timeTbd"))}</span>
               </span>
-              ${m.recruiter_name ? `<span class="inline-icon-text">${icon("user", 12)} ${escapeHtml(m.recruiter_name)}</span>` : ''}
+              ${m.recruiter_name ? `<span class="inline-icon-text">${icon("user", 12)} ${escapeHtml(m.recruiter_name)}</span>` : ""}
               ${renderMeetingInterviewers(m.stage_interviewers)}
               ${renderMeetingNotes(m.stage_notes, { labeled: false })}
             </div>
@@ -404,5 +421,5 @@ function renderMeetingsRows(list = []) {
       </div>
     `;
     })
-    .join('');
+    .join("");
 }

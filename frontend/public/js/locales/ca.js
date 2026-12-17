@@ -46,21 +46,28 @@ export default {
   "backupSchedule.at": "a les {time}",
   "backupSchedule.atOne": "a la {time}",
   "backupSchedule.day": "Dia",
-  "backupSchedule.demoUnavailable": "Les còpies automàtiques necessiten un compte de War Room amb la sessió iniciada, així que no estan disponibles a la demo del navegador.",
+  "backupSchedule.demoUnavailable":
+    "Les còpies automàtiques necessiten un compte de War Room amb la sessió iniciada, així que no estan disponibles a la demo del navegador.",
   "backupSchedule.frequency.daily": "Cada dia",
   "backupSchedule.frequency.off": "Desactivades",
   "backupSchedule.frequency.weekly": "Cada setmana",
   "backupSchedule.heading": "Còpies automàtiques",
   "backupSchedule.howOften": "Amb quina freqüència",
-  "backupSchedule.lastRun.drive_not_configured": "No s'ha fet la còpia automàtica ({date}) perquè les còpies a Google Drive no estan configurades en aquest servidor.",
-  "backupSchedule.lastRun.drive_not_connected": "No s'ha fet la còpia automàtica ({date}) perquè Google Drive no està connectat.",
-  "backupSchedule.lastRun.failed": "Ha fallat la còpia automàtica ({date}). Prova de fer una còpia manual més amunt; el registre del servidor en té els detalls.",
-  "backupSchedule.lastRun.google_access_expired": "Ha fallat la còpia automàtica ({date}) perquè l'accés a Google ha caducat o s'ha revocat. Tanca la sessió i torna a iniciar-la per tornar a connectar Google Drive.",
+  "backupSchedule.lastRun.drive_not_configured":
+    "No s'ha fet la còpia automàtica ({date}) perquè les còpies a Google Drive no estan configurades en aquest servidor.",
+  "backupSchedule.lastRun.drive_not_connected":
+    "No s'ha fet la còpia automàtica ({date}) perquè Google Drive no està connectat.",
+  "backupSchedule.lastRun.failed":
+    "Ha fallat la còpia automàtica ({date}). Prova de fer una còpia manual més amunt; el registre del servidor en té els detalls.",
+  "backupSchedule.lastRun.google_access_expired":
+    "Ha fallat la còpia automàtica ({date}) perquè l'accés a Google ha caducat o s'ha revocat. Tanca la sessió i torna a iniciar-la per tornar a connectar Google Drive.",
   "backupSchedule.lastRunOk": "Última còpia automàtica: {date}, completada.",
-  "backupSchedule.loadFailed": "No s'ha pogut carregar la programació de còpies. Tanca i torna a obrir aquest quadre per tornar-ho a provar.",
+  "backupSchedule.loadFailed":
+    "No s'ha pogut carregar la programació de còpies. Tanca i torna a obrir aquest quadre per tornar-ho a provar.",
   "backupSchedule.nextRun": "Propera còpia: {date}",
   "backupSchedule.noRunYet": "Encara no s'ha fet cap còpia automàtica.",
-  "backupSchedule.notConfigured": "Les còpies a Google Drive no estan configurades en aquest servidor, així que les còpies programades encara no es poden pujar.",
+  "backupSchedule.notConfigured":
+    "Les còpies a Google Drive no estan configurades en aquest servidor, així que les còpies programades encara no es poden pujar.",
   "backupSchedule.notConnected": "Les còpies programades començaran quan Google Drive estigui connectat.",
   "backupSchedule.save": "Desa la programació",
   "backupSchedule.saveFailed": "No s'ha pogut desar la programació de còpies",
@@ -72,7 +79,8 @@ export default {
   "backupSchedule.time": "Hora",
   "board.board": "Tauler",
   "board.loadingProcesses": "S'estan carregant els processos de selecció",
-  "board.refreshErrorBody": "Pot ser que la vista no estigui actualitzada. Torna-ho a provar per carregar les dades més recents.",
+  "board.refreshErrorBody":
+    "Pot ser que la vista no estigui actualitzada. Torna-ho a provar per carregar les dades més recents.",
   "board.refreshErrorTitle": "No s'ha pogut actualitzar el tauler",
   "board.schedule": "Agenda",
   "board.views": "Vistes del tauler",
@@ -103,7 +111,8 @@ export default {
   "card.stageCount": { one: "{count} fase d'entrevista", other: "{count} fases d'entrevista" },
   "card.techMore": "+{count} més",
   "card.techMoreTitle": "Obre els detalls per veure l'stack complet",
-  "card.techPreviewLabel": "Previsualització de l'stack tecnològic: se'n mostren {shown}, {count} més als detalls del procés.",
+  "card.techPreviewLabel":
+    "Previsualització de l'stack tecnològic: se'n mostren {shown}, {count} més als detalls del procés.",
   "card.techStack": "Stack tecnològic",
   "card.techStackLabel": { one: "Stack tecnològic: {count} element.", other: "Stack tecnològic: {count} elements." },
 
@@ -159,10 +168,12 @@ export default {
 
   "data.downloaded": "Còpia de seguretat baixada",
   "data.emptyBackupConfirm": "Substitueix l'espai de treball",
-  "data.emptyBackupMessage": "Aquest ZIP no conté cap procés desat. Si continues, s'eliminaran els processos que tens ara a l'espai de treball.",
+  "data.emptyBackupMessage":
+    "Aquest ZIP no conté cap procés desat. Si continues, s'eliminaran els processos que tens ara a l'espai de treball.",
   "data.emptyBackupTitle": "Vols substituir aquest espai de treball per una còpia de seguretat buida?",
   "data.exportButton": "Baixa la còpia de seguretat xifrada",
-  "data.exportDemo": "Les còpies de seguretat xifrades estan disponibles a l'aplicació local de War Room, no a la demo del navegador.",
+  "data.exportDemo":
+    "Les còpies de seguretat xifrades estan disponibles a l'aplicació local de War Room, no a la demo del navegador.",
   "data.exportFailed": "No s'ha pogut exportar la còpia de seguretat",
   "data.exportTitle": "Exporta",
   "data.formatBackup": "Còpia de seguretat xifrada (.wrbackup)",
@@ -173,11 +184,13 @@ export default {
   "data.importBody": "Tria un full de càlcul (.xlsx, .csv) o una còpia de seguretat xifrada (.wrbackup).",
   "data.importButton": "Importa i substitueix les dades",
   "data.importConfirm": "Entenc que això substitueix les dades actuals",
-  "data.importDemo": "És una còpia de seguretat xifrada de War Room. La restauració de còpies de seguretat no està disponible a la demo del navegador.",
+  "data.importDemo":
+    "És una còpia de seguretat xifrada de War Room. La restauració de còpies de seguretat no està disponible a la demo del navegador.",
   "data.importFailed": "No s'ha pogut importar la còpia de seguretat",
   "data.importFile": "Fitxer",
   "data.importTitle": "Importa",
-  "data.importWarning": "És una còpia de seguretat xifrada de War Room. En importar-la se substitueixen tots els processos, el catàleg de tecnologies, els logotips de les empreses i els fitxers pujats que hi ha desats en aquest War Room.",
+  "data.importWarning":
+    "És una còpia de seguretat xifrada de War Room. En importar-la se substitueixen tots els processos, el catàleg de tecnologies, els logotips de les empreses i els fitxers pujats que hi ha desats en aquest War Room.",
   "data.imported": "Còpia de seguretat importada correctament",
   "data.importing": "S'està validant i important la còpia de seguretat…",
   "data.spreadsheetButton": "Baixa el fitxer d'Excel",
@@ -189,7 +202,8 @@ export default {
   "date.unavailable": "Data no disponible",
 
   "demo.automaticRejection": "Demo: rebutjat automàticament després de 30 dies sense activitat desada.",
-  "demo.inactivityRule": "Les targetes en espera que passen 30 dies sense activitat desada passen automàticament a Rebutjat. Obre Filtres i tria Rebutjat per veure l'exemple.",
+  "demo.inactivityRule":
+    "Les targetes en espera que passen 30 dies sense activitat desada passen automàticament a Rebutjat. Obre Filtres i tria Rebutjat per veure l'exemple.",
   "demo.ruleLabel": "Regla de la demo:",
 
   "detail.addTechnologies": "Afegeix tecnologies del catàleg",
@@ -241,7 +255,8 @@ export default {
   "detail.noContactName": "Sense nom de contacte",
   "detail.noCvOption": "No s'ha seleccionat cap CV",
   "detail.noCvSelected": "No s'ha seleccionat cap versió del CV",
-  "detail.noGeneralFiles": "No hi ha fitxers addicionals adjunts (p. ex., PDF de l'oferta, recerca sobre l'empresa, notes).",
+  "detail.noGeneralFiles":
+    "No hi ha fitxers addicionals adjunts (p. ex., PDF de l'oferta, recerca sobre l'empresa, notes).",
   "detail.noKeywords": "No s'han afegit paraules clau",
   "detail.noLink": "No hi ha cap enllaç",
   "detail.noLinkedInPost": "No hi ha cap enllaç a la publicació de LinkedIn",
@@ -259,7 +274,8 @@ export default {
   "detail.personName": "Nom de la persona",
   "detail.processDates": "Dates del procés",
   "detail.reasonsEmpty": "Afegeix les teves motivacions i arguments clau.",
-  "detail.reasonsPlaceholder": "Per què vols canviar d'empresa? Escriu aquí els teus arguments clau i les teves motivacions...",
+  "detail.reasonsPlaceholder":
+    "Per què vols canviar d'empresa? Escriu aquí els teus arguments clau i les teves motivacions...",
   "detail.reasonsToChange": "Per què vull canviar d'empresa",
   "detail.recruiterNamePlaceholder": "Nom del reclutador / contacte",
   "detail.referralLabel": "{label}. Fes clic per canviar-ho.",
@@ -315,11 +331,13 @@ export default {
   "empty.accepted.description": "Aquí apareixeran els processos que marquis com a acceptats.",
   "empty.accepted.title": "Encara no hi ha processos acceptats",
   "empty.createFirst": "Crea el teu primer procés de selecció",
-  "empty.customView.description": "Prova altres criteris o restableix la cerca, el període i els filtres per veure tots els processos.",
+  "empty.customView.description":
+    "Prova altres criteris o restableix la cerca, el període i els filtres per veure tots els processos.",
   "empty.customView.title": "Cap procés de selecció coincideix amb aquesta vista",
   "empty.noMatch.description": "Prova d'ajustar o esborrar la cerca i els filtres.",
   "empty.noMatch.title": "Cap procés de selecció coincideix amb la cerca o els filtres",
-  "empty.none.description": "Fes el seguiment de les entrevistes, els reclutadors, les negociacions salarials i les preguntes d'entrevista en un sol lloc.",
+  "empty.none.description":
+    "Fes el seguiment de les entrevistes, els reclutadors, les negociacions salarials i les preguntes d'entrevista en un sol lloc.",
   "empty.none.title": "No s'han trobat processos de selecció",
   "empty.ongoing.description": "Aquí apareixeran els processos que marquis com a en curs.",
   "empty.ongoing.title": "Encara no hi ha processos en curs",
@@ -333,14 +351,16 @@ export default {
   "errors.cvAssigned": "Aquesta versió del CV està assignada a una oferta i no es pot eliminar.",
   "errors.cvFileEmpty": "Tria un fitxer de CV que no estigui buit.",
   "errors.cvNotFound": "No s'ha trobat la versió del CV",
-  "errors.demoBackupUnavailable": "La transferència de còpies de seguretat xifrades no està disponible a la demo del navegador.",
+  "errors.demoBackupUnavailable":
+    "La transferència de còpies de seguretat xifrades no està disponible a la demo del navegador.",
   "errors.fileStorageFailed": "Ha fallat l'emmagatzematge de fitxers del navegador.",
   "errors.fileStorageUnavailable": "L'emmagatzematge de fitxers del navegador no està disponible.",
   "errors.fileTooLarge": "Tria un fitxer de menys de 50 MiB.",
   "errors.importNotAllowed": "Aquest lloc no permet importacions automàtiques.",
   "errors.processNotFound": "No s'ha trobat el procés de selecció",
   "errors.questionNotFound": "No s'ha trobat la pregunta de l'entrevista",
-  "errors.searchPeriodInvalid": "Introdueix un nom, una data d'inici vàlida i, opcionalment, una data de finalització vàlida.",
+  "errors.searchPeriodInvalid":
+    "Introdueix un nom, una data d'inici vàlida i, opcionalment, una data de finalització vàlida.",
   "errors.searchPeriodNotFound": "No s'ha trobat el període de cerca",
   "errors.searchPeriodOverlap": "Les dates del període de cerca se superposen amb un període existent.",
   "errors.stageNotFound": "No s'ha trobat la fase d'entrevista",
@@ -372,7 +392,8 @@ export default {
   "filters.status": "Estat",
   "filters.statusChip": "Estat: {statuses}",
   "filters.targetChip": "Objectiu: {query}",
-  "filters.techHelp": "Selecciona una o més tecnologies; els llocs que coincideixin han d'incloure totes les tecnologies seleccionades.",
+  "filters.techHelp":
+    "Selecciona una o més tecnologies; els llocs que coincideixin han d'incloure totes les tecnologies seleccionades.",
   "filters.techStack": "Stack tecnològic",
   "filters.title": "Filtres",
   "filters.triggerActive": { one: "Filtres; {count} filtre actiu", other: "Filtres; {count} filtres actius" },
@@ -402,7 +423,8 @@ export default {
   "form.positionTitle": "Títol del lloc",
   "form.positionTitlePlaceholder": "p. ex., Enginyer/a sènior de sistemes d'IA",
   "form.positionTitleRequired": "Títol del lloc *",
-  "form.reasonsToChangePlaceholder": "Per què vols canviar d'empresa? Motivacions clau, raons estratègiques, motors de creixement...",
+  "form.reasonsToChangePlaceholder":
+    "Per què vols canviar d'empresa? Motivacions clau, raons estratègiques, motors de creixement...",
   "form.recruiterNameOptional": "Nom del reclutador (opcional)",
   "form.recruiterNamePlaceholder": "p. ex., Alex Rivera",
   "form.recruiterSource": "Origen del reclutador",
@@ -413,7 +435,8 @@ export default {
   "form.salaryType": "Tipus de salari",
   "form.searchPeriod": "Període de cerca",
 
-  "google.autoBackupNote": "Es fa una còpia de seguretat automàtica quan es crea una targeta o en canvia l'estat, i segons la programació que triïs a Dades i còpies de seguretat.",
+  "google.autoBackupNote":
+    "Es fa una còpia de seguretat automàtica quan es crea una targeta o en canvia l'estat, i segons la programació que triïs a Dades i còpies de seguretat.",
   "google.backUpToDrive": "Fes una còpia a Google Drive",
   "google.backingUp": "S'està fent la còpia de seguretat a Google Drive…",
   "google.backupFailed": "Ha fallat la còpia de seguretat a Google Drive",
@@ -424,12 +447,14 @@ export default {
   "google.checkingConnection": "S'està comprovant la connexió amb Google Drive…",
   "google.chooseDriveFolder": "Tria una carpeta de Drive",
   "google.chooseFolder": "Tria una carpeta",
-  "google.cleanupPending": "La còpia s'ha fet, però Drive encara no ha pogut eliminar una còpia anterior. Fes servir Fes una còpia ara per tornar a provar la neteja.",
+  "google.cleanupPending":
+    "La còpia s'ha fet, però Drive encara no ha pogut eliminar una còpia anterior. Fes servir Fes una còpia ara per tornar a provar la neteja.",
   "google.connectAccount": "Connecta el compte de Google",
   "google.connectDrive": "Connecta Google Drive",
   "google.connected": "Compte de Google connectat",
   "google.dataDemoUnavailable": "Les còpies de seguretat a Google Drive no estan disponibles a la demo del navegador.",
-  "google.dataNotConfigured": "Les còpies de seguretat a Google Drive no estan configurades. Afegeix el client OAuth i la clau de xifratge a .env i reinicia War Room.",
+  "google.dataNotConfigured":
+    "Les còpies de seguretat a Google Drive no estan configurades. Afegeix el client OAuth i la clau de xifratge a .env i reinicia War Room.",
   "google.defaultFolderName": "Carpeta de Drive",
   "google.demoUnavailable": "Les còpies de seguretat a Google Drive no estan disponibles a la demo del navegador.",
   "google.folder": "Carpeta: {folder}",
@@ -441,24 +466,31 @@ export default {
   "google.lastBackupFailed": "Ha fallat l'última còpia. Fes servir Fes una còpia ara per tornar-ho a provar.",
   "google.loadingStatus": "S'està carregant l'estat de Google Drive…",
   "google.noBackup": "Encara no hi ha cap còpia",
-  "google.notConfigured": "Sense configurar. Afegeix el client OAuth de Google i GOOGLE_BACKUP_ENCRYPTION_KEY a .env i reinicia l'aplicació.",
+  "google.notConfigured":
+    "Sense configurar. Afegeix el client OAuth de Google i GOOGLE_BACKUP_ENCRYPTION_KEY a .env i reinicia l'aplicació.",
   "google.openingPicker": "S'està obrint el selector de carpetes de Google Drive…",
   "google.pickerKeyRequired": "Per triar una carpeta de Google Drive cal una clau d'API de Google Picker.",
   "google.pickerLoadFailed": "No s'ha pogut carregar el selector de carpetes de Google Drive",
-  "google.pickerNotConfigured": "Google Picker no està configurat. Afegeix una clau d'API de Google Picker restringida a .env i reinicia War Room.",
+  "google.pickerNotConfigured":
+    "Google Picker no està configurat. Afegeix una clau d'API de Google Picker restringida a .env i reinicia War Room.",
   "google.pickerOpenFailed": "No s'ha pogut obrir el selector de carpetes de Drive.",
-  "google.pickerProjectMissing": "Google Picker no pot identificar el projecte de Cloud. Defineix GOOGLE_CLOUD_PROJECT_NUMBER a .env i reinicia War Room.",
-  "google.reauthRequired": "L'accés a Google ha caducat o s'ha revocat. Tanca la sessió i torna a iniciar-la per reprendre les còpies a Drive.",
+  "google.pickerProjectMissing":
+    "Google Picker no pot identificar el projecte de Cloud. Defineix GOOGLE_CLOUD_PROJECT_NUMBER a .env i reinicia War Room.",
+  "google.reauthRequired":
+    "L'accés a Google ha caducat o s'ha revocat. Tanca la sessió i torna a iniciar-la per reprendre les còpies a Drive.",
   "google.revoke": "Revoca l'accés a Google Drive",
   "google.revokeConfirm": "Revoca i tanca la sessió",
   "google.revokeFailed": "No s'ha pogut revocar l'accés a Google Drive",
-  "google.revokeMessage": "Això desconnecta les còpies de seguretat a Google Drive i tanca la teva sessió a tot arreu, perquè l'inici de sessió i Drive ara comparteixen el mateix consentiment de Google.",
-  "google.revokeNote": "Si revoques l'accés, es desconnecten les còpies de seguretat a Google Drive i es tanca la teva sessió a tot arreu.",
+  "google.revokeMessage":
+    "Això desconnecta les còpies de seguretat a Google Drive i tanca la teva sessió a tot arreu, perquè l'inici de sessió i Drive ara comparteixen el mateix consentiment de Google.",
+  "google.revokeNote":
+    "Si revoques l'accés, es desconnecten les còpies de seguretat a Google Drive i es tanca la teva sessió a tot arreu.",
   "google.revokeTitle": "Vols revocar l'accés a Google Drive?",
   "google.rootFolder": "La meva unitat (arrel)",
   "google.signInFailed": "No s'ha pogut iniciar la sessió amb Google",
   "google.signInToUpload": "Inicia la sessió per pujar una còpia de seguretat xifrada al teu Google Drive.",
-  "google.statusCheckFailed": "No s'ha pogut comprovar l'estat de Google Drive. Tanca i torna a obrir aquest diàleg per tornar-ho a provar.",
+  "google.statusCheckFailed":
+    "No s'ha pogut comprovar l'estat de Google Drive. Tanca i torna a obrir aquest diàleg per tornar-ho a provar.",
 
   "header.closeMenu": "Tanca el menú de navegació",
   "header.openMenu": "Obre el menú de navegació",
@@ -501,16 +533,19 @@ export default {
   "jobImport.duplicate": "Ja fas el seguiment d'aquesta oferta: {position} a {company}.",
   "jobImport.filled": "S'ha emplenat a partir de l'oferta. Revisa-ho i crea el procés.",
   "jobImport.import": "Importa",
-  "jobImport.linkCopy": "Enganxa l'enllaç de l'oferta. El formulari s'emplena perquè el revisis i l'editis abans de crear res.",
+  "jobImport.linkCopy":
+    "Enganxa l'enllaç de l'oferta. El formulari s'emplena perquè el revisis i l'editis abans de crear res.",
   "jobImport.linkLabel": "Enllaç de l'oferta",
   "jobImport.linkTitle": "Importa des de l'enllaç d'una oferta",
-  "jobImport.manualCopy": "Comença amb un formulari buit. Fes-lo servir per a LinkedIn: copia l'oferta i enganxa-la al resum.",
+  "jobImport.manualCopy":
+    "Comença amb un formulari buit. Fes-lo servir per a LinkedIn: copia l'oferta i enganxa-la al resum.",
   "jobImport.manualTitle": "Emplena a mà",
   "jobImport.or": "o",
   "jobImport.pasteInstead": "Copia l'oferta de la pàgina i enganxa-la al resum de sota.",
   "jobImport.reading": "S'està llegint l'oferta...",
   "jobImport.suggestedStack": "Stack tecnològic suggerit",
-  "jobImport.suggestedStackHelp": "Els requisits estan seleccionats. Conserva només les tecnologies principals d'aquest lloc.",
+  "jobImport.suggestedStackHelp":
+    "Els requisits estan seleccionats. Conserva només les tecnologies principals d'aquest lloc.",
   "jobImport.urlPlaceholder": "https://…",
 
   "language.label": "Idioma",
@@ -540,18 +575,21 @@ export default {
   "newProcess.additionalDetailsHint": "Salari, reclutador, domini de l'empresa i paraules clau opcionals",
   "newProcess.companyHelp": "Si no es revela el client, deixa-ho en blanc; la targeta mostrarà «Empresa desconeguda».",
   "newProcess.created": "Procés de selecció creat correctament!",
-  "newProcess.defaultsNote": "Les targetes noves comencen amb aquest estat. Sense recomanació, es registra avui com a data d'enviament del CV i s'hi vincula el teu últim CV pujat quan n'hi ha.",
+  "newProcess.defaultsNote":
+    "Les targetes noves comencen amb aquest estat. Sense recomanació, es registra avui com a data d'enviament del CV i s'hi vincula el teu últim CV pujat quan n'hi ha.",
   "newProcess.heading": "Afegeix un procés de selecció nou",
   "newProcess.linksHeading": "Enllaços de l'oferta i de la candidatura",
   "newProcess.linksHelp": "Tots dos enllaços són opcionals.",
   "newProcess.myNotes": "Les meves notes / Altres (opcional)",
-  "newProcess.overviewHelp": "Enganxa la descripció completa del lloc; es conserva el format. Fes servir Previsualització per comprovar-ho.",
+  "newProcess.overviewHelp":
+    "Enganxa la descripció completa del lloc; es conserva el format. Fes servir Previsualització per comprovar-ho.",
   "newProcess.preparation": "Preparació de l'entrevista",
   "newProcess.preparationHint": "Motivacions, experiència, salari objectiu i notes opcionals",
   "newProcess.reasonsToChange": "Per què vull canviar d'empresa (preguntes freqüents i motivacions)",
   "newProcess.referral": "Recomanació directa de candidat (marca-ho si aquesta oportunitat ve d'una recomanació)",
   "newProcess.short": "Procés nou",
-  "newProcess.stagesNote": "Les fases d'entrevista comencen buides. Afegeix només les fases que confirmi l'empresa, o afegeix-les a mesura que avanci el procés.",
+  "newProcess.stagesNote":
+    "Les fases d'entrevista comencen buides. Afegeix només les fases que confirmi l'empresa, o afegeix-les a mesura que avanci el procés.",
   "newProcess.submit": "Crea el procés de selecció",
   "newProcess.title": "Procés de selecció nou",
 
@@ -597,7 +635,8 @@ export default {
   "salaryType.noMin": "Fins al màxim (sense mínim)",
   "salaryType.unknown": "Desconegut / No revelat",
 
-  "schedule.emptyBody": "Obre qualsevol targeta de procés de selecció i estableix una data i hora d'entrevista per fer aquí el seguiment de les reunions.",
+  "schedule.emptyBody":
+    "Obre qualsevol targeta de procés de selecció i estableix una data i hora d'entrevista per fer aquí el seguiment de les reunions.",
   "schedule.emptyTitle": "Encara no hi ha reunions programades",
   "schedule.form.clear": "Esborra la programació",
   "schedule.form.clearConfirm": "Esborra la programació",
@@ -617,7 +656,8 @@ export default {
   "schedule.form.timePlaceholder": "p. ex., 15:30 - 16:00 o 11:00 CEST",
   "schedule.form.video": "Videotrucada",
   "schedule.form.videoUrl": "URL de la videotrucada (Teams, Meet, Zoom)",
-  "schedule.form.videoUrlHint": "Mostra un botó directe «Uneix-te a la reunió» a la teva agenda i al bàner de la fase activa.",
+  "schedule.form.videoUrlHint":
+    "Mostra un botó directe «Uneix-te a la reunió» a la teva agenda i al bàner de la fase activa.",
   "schedule.interviewers": "Entrevistadors: {names}",
   "schedule.loading": "S'està carregant l'agenda",
   "schedule.meetingCount": { one: "{count} reunió", other: "{count} reunions" },
@@ -632,7 +672,8 @@ export default {
   "schedule.showLess": "Mostra'n menys",
   "schedule.timeTbd": "Hora per determinar",
   "schedule.today": "Avui ({date})",
-  "schedule.todayEmpty": "Avui no hi ha trucades ni reunions d'entrevista programades. Aprofita per concentrar-te o explorar nous processos de selecció!",
+  "schedule.todayEmpty":
+    "Avui no hi ha trucades ni reunions d'entrevista programades. Aprofita per concentrar-te o explorar nous processos de selecció!",
   "schedule.todayIntro": "Avui tens entrevistes pendents. Repassa les preguntes i les notes amb antelació:",
   "schedule.tomorrow": "Demà ({date})",
   "schedule.unscheduledDate": "Data sense programar",
@@ -653,11 +694,13 @@ export default {
   },
   "searchPeriods.deleteTitle": "Vols eliminar el període de cerca?",
   "searchPeriods.deleted": "Període de cerca eliminat; les seves targetes continuen desades sense període",
-  "searchPeriods.emptyBody": "Crea'n un a dalt. Les ofertes sense període que estiguin dins del seu rang de dates s'agruparan automàticament.",
+  "searchPeriods.emptyBody":
+    "Crea'n un a dalt. Les ofertes sense període que estiguin dins del seu rang de dates s'agruparan automàticament.",
   "searchPeriods.emptyTitle": "Encara no hi ha períodes de cerca",
   "searchPeriods.endDate": "Data de finalització",
   "searchPeriods.endDateHint": "Opcional · deixa-la en blanc mentre la cerca segueixi activa",
-  "searchPeriods.intro": "Les ofertes sense període que estiguin dins del rang de dates d'un període s'agrupen automàticament. Deixa la data de finalització en blanc mentre la cerca segueixi activa.",
+  "searchPeriods.intro":
+    "Les ofertes sense període que estiguin dins del rang de dates d'un període s'agrupen automàticament. Deixa la data de finalització en blanc mentre la cerca segueixi activa.",
   "searchPeriods.jobCount": { one: "{count} oferta", other: "{count} ofertes" },
   "searchPeriods.manage": "Gestiona els períodes de cerca",
   "searchPeriods.menuLabel": "Períodes de cerca",
@@ -672,7 +715,8 @@ export default {
 
   "server.attachmentNotFound": "Aquest fitxer adjunt ja no existeix.",
   "server.attachmentSaveFailed": "No s'ha pogut desar el fitxer adjunt.",
-  "server.backupBusy": "Hi ha una altra transferència de còpia de seguretat en curs. Torna-ho a provar d'aquí a una estona.",
+  "server.backupBusy":
+    "Hi ha una altra transferència de còpia de seguretat en curs. Torna-ho a provar d'aquí a una estona.",
   "server.backupCreateFailed": "No s'ha pogut crear la còpia de seguretat.",
   "server.backupEmpty": "Aquesta còpia de seguretat no conté cap procés desat.",
   "server.backupEncryptedOnly": "Només es poden importar còpies de seguretat xifrades de War Room.",
@@ -682,7 +726,8 @@ export default {
   "server.backupRequired": "Tria una còpia de seguretat xifrada de War Room per importar.",
   "server.backupTooLarge": "La còpia de seguretat supera el límit de 500 MiB.",
   "server.backupUnavailable": "Les còpies de seguretat xifrades no estan disponibles ara mateix.",
-  "server.backupUnlockFailed": "Aquesta còpia de seguretat xifrada no s'ha pogut desbloquejar amb la clau d'aquesta instal·lació.",
+  "server.backupUnlockFailed":
+    "Aquesta còpia de seguretat xifrada no s'ha pogut desbloquejar amb la clau d'aquesta instal·lació.",
   "server.backupUnreadable": "Tria una còpia de seguretat de War Room llegible per importar.",
   "server.backupUploadLimit": "Puja una còpia de seguretat xifrada de War Room de 500 MiB com a màxim.",
   "server.cvAssignFailed": "No s'ha pogut assignar la versió del CV.",
@@ -699,9 +744,11 @@ export default {
   "server.driveRevokeFailed": "No s'ha pogut revocar l'accés a Google Drive.",
   "server.driveUnavailable": "La còpia de seguretat a Google Drive no està disponible.",
   "server.fileRequired": "Tria un fitxer per pujar.",
-  "server.googleAccessExpired": "L'accés a Google ha caducat o s'ha revocat. Tanca la sessió i torna a iniciar-la per tornar a connectar Google Drive.",
+  "server.googleAccessExpired":
+    "L'accés a Google ha caducat o s'ha revocat. Tanca la sessió i torna a iniciar-la per tornar a connectar Google Drive.",
   "server.googleNotConfigured": "L'inici de sessió amb Google no està configurat en aquest servidor.",
-  "server.googleRevocationFailed": "És possible que l'accés a Google encara estigui autoritzat. Revoca l'accés de War Room a la configuració del teu compte de Google.",
+  "server.googleRevocationFailed":
+    "És possible que l'accés a Google encara estigui autoritzat. Revoca l'accés de War Room a la configuració del teu compte de Google.",
   "server.googleSignInFailed": "No s'ha pogut iniciar la sessió amb Google.",
   "server.importBusy": "Les importacions estan ocupades ara mateix. Torna-ho a provar d'aquí a una estona.",
   "server.importCancelled": "S'ha cancel·lat la importació.",
@@ -715,7 +762,8 @@ export default {
   "server.importNotJobPage": "Aquest enllaç no porta a una pàgina d'oferta.",
   "server.importRateLimited": "Massa importacions. Torna-ho a provar d'aquí a uns minuts.",
   "server.importRedirects": "Aquest enllaç redirigeix massa vegades.",
-  "server.importSalaryCurrency": "El salari publicat fa servir una moneda que War Room no admet, així que no s'ha inclòs.",
+  "server.importSalaryCurrency":
+    "El salari publicat fa servir una moneda que War Room no admet, així que no s'ha inclòs.",
   "server.importSalaryNotAnnual": "El salari publicat no és anual, així que no s'ha inclòs.",
   "server.importStatus": "Aquest lloc ha respost amb l'estat {status}.",
   "server.importTimeout": "Aquest lloc ha trigat massa a respondre.",
@@ -795,42 +843,69 @@ export default {
   "spreadsheetImport.button": "Importa els canvis",
   "spreadsheetImport.changesHeading": "Canvis",
   "spreadsheetImport.error.failed": "No s'ha pogut comparar el full de càlcul amb les teves dades. Torna-ho a provar.",
-  "spreadsheetImport.error.noSheets": "Aquest fitxer no té cap full Tauler ni Preguntes d'entrevista de War Room. Tria un fitxer exportat des de War Room o un CSV desat des del seu full Tauler.",
+  "spreadsheetImport.error.noSheets":
+    "Aquest fitxer no té cap full Tauler ni Preguntes d'entrevista de War Room. Tria un fitxer exportat des de War Room o un CSV desat des del seu full Tauler.",
   "spreadsheetImport.error.saveFailed": "No s'ha pogut desar aquest canvi.",
   "spreadsheetImport.error.tooLarge": "Aquest fitxer és massa gran per importar-lo.",
-  "spreadsheetImport.error.unreadable": "War Room no pot llegir aquest fitxer. Tria un llibre d'Excel (.xlsx) o un fitxer CSV exportat des de War Room, o una còpia de seguretat xifrada (.wrbackup).",
+  "spreadsheetImport.error.unreadable":
+    "War Room no pot llegir aquest fitxer. Tria un llibre d'Excel (.xlsx) o un fitxer CSV exportat des de War Room, o una còpia de seguretat xifrada (.wrbackup).",
   "spreadsheetImport.failuresHeading": { one: "No s'ha desat {count} canvi", other: "No s'han desat {count} canvis" },
   "spreadsheetImport.imported": { one: "{count} canvi importat", other: "{count} canvis importats" },
   "spreadsheetImport.more": "i {count} més",
   "spreadsheetImport.noChanges": "No hi ha canvis: aquest fitxer coincideix amb el que War Room té desat.",
   "spreadsheetImport.partial": "No s'han pogut importar {failed} de {total} canvis",
-  "spreadsheetImport.problem.changedSinceExport": "Aquest procés ha canviat a War Room després d'exportar el fitxer. La importació substitueix aquests canvis pels valors del fitxer, així que revisa'n els canvis més amunt.",
-  "spreadsheetImport.problem.duplicateProcess": "Repeteix l'ID del procés de la fila {row}, així que s'ha omès. Per afegir-la com a procés nou, esborra'n l'ID del procés.",
-  "spreadsheetImport.problem.duplicateQuestion": "Repeteix l'ID de la pregunta de la fila {row}, així que s'ha omès. Per afegir-la com a pregunta nova, esborra'n l'ID de la pregunta.",
-  "spreadsheetImport.problem.invalidDate": "{column} «{value}» no és una data, així que s'ha omès. Fes servir AAAA-MM-DD.",
+  "spreadsheetImport.problem.changedSinceExport":
+    "Aquest procés ha canviat a War Room després d'exportar el fitxer. La importació substitueix aquests canvis pels valors del fitxer, així que revisa'n els canvis més amunt.",
+  "spreadsheetImport.problem.duplicateProcess":
+    "Repeteix l'ID del procés de la fila {row}, així que s'ha omès. Per afegir-la com a procés nou, esborra'n l'ID del procés.",
+  "spreadsheetImport.problem.duplicateQuestion":
+    "Repeteix l'ID de la pregunta de la fila {row}, així que s'ha omès. Per afegir-la com a pregunta nova, esborra'n l'ID de la pregunta.",
+  "spreadsheetImport.problem.invalidDate":
+    "{column} «{value}» no és una data, així que s'ha omès. Fes servir AAAA-MM-DD.",
   "spreadsheetImport.problem.invalidNumber": "{column} «{value}» no és un número, així que s'ha omès.",
-  "spreadsheetImport.problem.invalidValue": "{column} «{value}» no és un valor que War Room reconegui, així que s'ha omès.",
-  "spreadsheetImport.problem.noMatchingProcess": "No hi ha un únic procés amb aquesta empresa i aquest lloc de treball, així que s'ha omès la fila.",
-  "spreadsheetImport.problem.overviewFormatting": "{column}: el text desat té format Markdown, com ara títols, negreta o enllaços, que aquesta cel·la de text sense format no conserva. En importar se substitueix pel text de la cel·la.",
+  "spreadsheetImport.problem.invalidValue":
+    "{column} «{value}» no és un valor que War Room reconegui, així que s'ha omès.",
+  "spreadsheetImport.problem.noMatchingProcess":
+    "No hi ha un únic procés amb aquesta empresa i aquest lloc de treball, així que s'ha omès la fila.",
+  "spreadsheetImport.problem.overviewFormatting":
+    "{column}: el text desat té format Markdown, com ara títols, negreta o enllaços, que aquesta cel·la de text sense format no conserva. En importar se substitueix pel text de la cel·la.",
   "spreadsheetImport.problem.questionRequired": "Una pregunta nova necessita el text, així que s'ha omès la fila.",
-  "spreadsheetImport.problem.questionsWithoutIds": "El full Preguntes d'entrevista no té columnes d'ID, així que no se n'han importat les files.",
+  "spreadsheetImport.problem.questionsWithoutIds":
+    "El full Preguntes d'entrevista no té columnes d'ID, així que no se n'han importat les files.",
   "spreadsheetImport.problem.readOnly": "{columns} no es pot canviar en importar, així que s'han omès aquests canvis.",
   "spreadsheetImport.problem.requiredValue": "{column} no pot estar buit, així que s'ha omès.",
   "spreadsheetImport.problem.roleRequired": "Un procés nou necessita un lloc de treball, així que s'ha omès la fila.",
   "spreadsheetImport.problem.unknownCvVersion": "{column}: no existeix la versió {value} del CV, així que s'ha omès.",
-  "spreadsheetImport.problem.unknownPeriod": "{column}: no hi ha un únic període de cerca anomenat «{value}», així que s'ha omès.",
-  "spreadsheetImport.problem.unknownProcess": "Cap procés no té aquest ID del procés; potser s'ha eliminat o ve d'un altre compte. Per afegir la fila com a procés nou, esborra'n l'ID del procés.",
-  "spreadsheetImport.problem.unknownQuestion": "Cap pregunta d'entrevista no té aquest ID de la pregunta, així que s'ha omès la fila.",
-  "spreadsheetImport.problem.unknownStage": "Per afegir una pregunta, mantén l'ID de la fase a què pertany. S'ha omès la fila.",
-  "spreadsheetImport.problem.unknownTechnologies": "{column}: {names} no és al teu catàleg de tecnologies, així que s'ha omès. Afegeix-lo abans al catàleg.",
+  "spreadsheetImport.problem.unknownPeriod":
+    "{column}: no hi ha un únic període de cerca anomenat «{value}», així que s'ha omès.",
+  "spreadsheetImport.problem.unknownProcess":
+    "Cap procés no té aquest ID del procés; potser s'ha eliminat o ve d'un altre compte. Per afegir la fila com a procés nou, esborra'n l'ID del procés.",
+  "spreadsheetImport.problem.unknownQuestion":
+    "Cap pregunta d'entrevista no té aquest ID de la pregunta, així que s'ha omès la fila.",
+  "spreadsheetImport.problem.unknownStage":
+    "Per afegir una pregunta, mantén l'ID de la fase a què pertany. S'ha omès la fila.",
+  "spreadsheetImport.problem.unknownTechnologies":
+    "{column}: {names} no és al teu catàleg de tecnologies, així que s'ha omès. Afegeix-lo abans al catàleg.",
   "spreadsheetImport.processAdded": "Afegeix {name}",
   "spreadsheetImport.processChanged": "Actualitza {name}: {columns}",
-  "spreadsheetImport.processCreates": { one: "S'afegirà {count} procés nou", other: "S'afegiran {count} processos nous" },
-  "spreadsheetImport.processUpdates": { one: "S'actualitzarà {count} procés", other: "S'actualitzaran {count} processos" },
+  "spreadsheetImport.processCreates": {
+    one: "S'afegirà {count} procés nou",
+    other: "S'afegiran {count} processos nous",
+  },
+  "spreadsheetImport.processUpdates": {
+    one: "S'actualitzarà {count} procés",
+    other: "S'actualitzaran {count} processos",
+  },
   "spreadsheetImport.questionAdded": "Afegeix una pregunta a {name}, {stage}: {question}",
   "spreadsheetImport.questionChanged": "Actualitza una pregunta de {name}, {stage}: {columns}",
-  "spreadsheetImport.questionCreates": { one: "S'afegirà {count} pregunta d'entrevista nova", other: "S'afegiran {count} preguntes d'entrevista noves" },
-  "spreadsheetImport.questionUpdates": { one: "S'actualitzarà {count} pregunta d'entrevista", other: "S'actualitzaran {count} preguntes d'entrevista" },
+  "spreadsheetImport.questionCreates": {
+    one: "S'afegirà {count} pregunta d'entrevista nova",
+    other: "S'afegiran {count} preguntes d'entrevista noves",
+  },
+  "spreadsheetImport.questionUpdates": {
+    one: "S'actualitzarà {count} pregunta d'entrevista",
+    other: "S'actualitzaran {count} preguntes d'entrevista",
+  },
   "spreadsheetImport.reading": "S'està llegint el full de càlcul…",
   "spreadsheetImport.rowMessage": "{sheet}, fila {row}: {message}",
   "spreadsheetImport.warningsHeading": { one: "{count} avís", other: "{count} avisos" },
@@ -855,7 +930,8 @@ export default {
   "stage.descriptionInlinePlaceholder": "Descripció de la fase",
   "stage.descriptionPlaceholder": "p. ex., Disseny de sistemes i programació",
   "stage.editSchedule": "Edita la programació",
-  "stage.emptyGuidance": "Afegeix només els passos que apareguin a l'oferta o que confirmi l'empresa. Pots afegir-los més endavant.",
+  "stage.emptyGuidance":
+    "Afegeix només els passos que apareguin a l'oferta o que confirmi l'empresa. Pots afegir-los més endavant.",
   "stage.focusPlaceholder": "Breu descripció de l'enfocament d'aquesta fase...",
   "stage.moveDownLabel": "Baixa la fase {stage}",
   "stage.moveDownShort": "Baixa",
@@ -892,7 +968,8 @@ export default {
   "stageDefault.culturalTitle": "Encaix amb l'equip i la direcció",
   "stageDefault.hrDescription": "Encaix cultural inicial, visió general del lloc i alineació d'expectatives.",
   "stageDefault.hrTitle": "Primer contacte",
-  "stageDefault.offerDecisionDescription": "Proposta de compensació, revisió de la participació accionarial i acord final.",
+  "stageDefault.offerDecisionDescription":
+    "Proposta de compensació, revisió de la participació accionarial i acord final.",
   "stageDefault.technicalDescription": "Arquitectura de sistemes, programació o revisió d'una prova per fer a casa.",
   "stageDefault.technicalTitle": "Avaluació tècnica",
   "stageStatus.completed": "Completada",

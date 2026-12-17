@@ -21,7 +21,9 @@ describe("script entry point guard", () => {
     const root = await createTempTree({ "tool.mjs": "", "other.mjs": "" });
     const main = vi.fn();
 
-    expect(runIfEntryPoint(pathToFileURL(path.join(root, "tool.mjs")).href, main, path.join(root, "other.mjs"))).toBeUndefined();
+    expect(
+      runIfEntryPoint(pathToFileURL(path.join(root, "tool.mjs")).href, main, path.join(root, "other.mjs")),
+    ).toBeUndefined();
     expect(main).not.toHaveBeenCalled();
   });
 
@@ -38,7 +40,9 @@ describe("script entry point guard", () => {
     await symlink(path.join(root, "real"), path.join(root, "link"));
     const main = vi.fn(() => 1);
 
-    expect(runIfEntryPoint(pathToFileURL(path.join(root, "real/tool.mjs")).href, main, path.join(root, "link/tool.mjs"))).toBe(1);
+    expect(
+      runIfEntryPoint(pathToFileURL(path.join(root, "real/tool.mjs")).href, main, path.join(root, "link/tool.mjs")),
+    ).toBe(1);
   });
 
   it("compares by path when the entry script does not exist on disk", () => {

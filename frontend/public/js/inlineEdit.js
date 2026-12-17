@@ -55,7 +55,8 @@ function createInlineInput(rawValue, options) {
   const input = document.createElement(multiline ? "textarea" : "input");
   if (multiline) {
     input.className = "inline-edit-textarea";
-    /** @type {HTMLTextAreaElement} */ (input).rows = options.rows || Math.max(3, Math.min(12, rawValue.split("\n").length + 1));
+    /** @type {HTMLTextAreaElement} */ (input).rows =
+      options.rows || Math.max(3, Math.min(12, rawValue.split("\n").length + 1));
   } else {
     /** @type {HTMLInputElement} */ (input).type = "text";
     input.className = "inline-edit-input";

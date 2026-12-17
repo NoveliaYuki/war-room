@@ -5,12 +5,28 @@ const { api } = vi.hoisted(() => ({
 }));
 vi.mock("../../public/js/api.js", () => ({ api }));
 
-import { applyDraft, bindJobImport, renderJobImportStatus, renderProcessEntry, renderTechnologySuggestions } from "../../public/js/components/jobImport.js";
+import {
+  applyDraft,
+  bindJobImport,
+  renderJobImportStatus,
+  renderProcessEntry,
+  renderTechnologySuggestions,
+} from "../../public/js/components/jobImport.js";
 
 const draft = {
-  position_title: "Engineer", company_name: "Acme", company_overview: "## Role", job_post_url: "https://a.example/job",
-  application_url: "", company_domain: "a.example", keyword_note: "Madrid", work_arrangement: "hybrid", employment_type: "permanent",
-  salary_min: 50000, salary_max: 60000, salary_currency: "USD", warnings: ["Check this"],
+  position_title: "Engineer",
+  company_name: "Acme",
+  company_overview: "## Role",
+  job_post_url: "https://a.example/job",
+  application_url: "",
+  company_domain: "a.example",
+  keyword_note: "Madrid",
+  work_arrangement: "hybrid",
+  employment_type: "permanent",
+  salary_min: 50000,
+  salary_max: 60000,
+  salary_currency: "USD",
+  warnings: ["Check this"],
 };
 /** @typedef {HTMLInputElement & HTMLTextAreaElement & HTMLSelectElement} FormControl One type for the inputs, textareas and selects the form mixes. */
 /** @typedef {HTMLFormElement & { elements: HTMLFormControlsCollection & Record<string, FormControl> }} JobForm */
@@ -51,7 +67,10 @@ describe("job import", () => {
     const controller = bindJobImport(form);
     api.previewJobImport.mockResolvedValue({
       draft,
-      technologies: [{ id: "py", name: "Python", recommended: true }, { id: "tf", name: "<b>TF</b>", recommended: false }],
+      technologies: [
+        { id: "py", name: "Python", recommended: true },
+        { id: "tf", name: "<b>TF</b>", recommended: false },
+      ],
     });
     await importLink(form);
     expect(form.hidden).toBe(false);
@@ -88,7 +107,11 @@ describe("job import", () => {
   it("imports with Enter, warns about duplicates, and ignores empty input", async () => {
     const form = mountForm();
     bindJobImport(form);
-    api.previewJobImport.mockResolvedValue({ draft: { ...draft, warnings: [] }, technologies: [], duplicate: { position_title: "Engineer", company_name: "Acme" } });
+    api.previewJobImport.mockResolvedValue({
+      draft: { ...draft, warnings: [] },
+      technologies: [],
+      duplicate: { position_title: "Engineer", company_name: "Acme" },
+    });
     const input = /** @type {HTMLInputElement} */ (document.querySelector("#job-import-url"));
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     expect(api.previewJobImport).not.toHaveBeenCalled();
@@ -104,7 +127,9 @@ describe("job import", () => {
   it("keeps the link and points to paste when a site cannot be read", async () => {
     const form = mountForm();
     bindJobImport(form);
-    api.previewJobImport.mockRejectedValue(Object.assign(new Error("No automatic imports"), { code: "paste_required" }));
+    api.previewJobImport.mockRejectedValue(
+      Object.assign(new Error("No automatic imports"), { code: "paste_required" }),
+    );
     await importLink(form, "https://www.linkedin.com/jobs/view/1");
     expect(form.elements.job_post_url.value).toBe("https://www.linkedin.com/jobs/view/1");
     expect(form.hidden).toBe(false);
@@ -127,7 +152,11 @@ describe("job import", () => {
     const form = mountForm();
     bindJobImport(form);
     let finishImport;
-    api.previewJobImport.mockReturnValueOnce(new Promise((resolve) => { finishImport = resolve; }));
+    api.previewJobImport.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishImport = resolve;
+      }),
+    );
     await importLink(form);
     /** @type {HTMLButtonElement} */ (document.querySelector("#process-entry-manual")).click();
     expect(form.hidden).toBe(false);
@@ -141,10 +170,16 @@ describe("job import", () => {
     const form = mountForm();
     bindJobImport(form);
     let finishFirst;
-    api.previewJobImport.mockReturnValueOnce(new Promise((resolve, reject) => { finishFirst = reject; }));
+    api.previewJobImport.mockReturnValueOnce(
+      new Promise((resolve, reject) => {
+        finishFirst = reject;
+      }),
+    );
     await importLink(form);
     api.previewJobImport.mockResolvedValueOnce({ draft: { ...draft, warnings: [] }, technologies: [] });
-    /** @type {HTMLInputElement} */ (document.querySelector("#job-import-url")).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    /** @type {HTMLInputElement} */ (document.querySelector("#job-import-url")).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    );
     await flush();
     finishFirst(new Error("late failure"));
     await flush();
@@ -156,9 +191,13 @@ describe("job import", () => {
     const controller = bindJobImport(form);
     api.previewJobImport.mockResolvedValue({ technologies: [{ name: "Go", aliases: ["Golang"], recommended: true }] });
     const overview = form.elements.company_overview;
-    overview.setRangeText = vi.fn((text) => { overview.value = text; });
+    overview.setRangeText = vi.fn((text) => {
+      overview.value = text;
+    });
     // jsdom has no ClipboardEvent constructor, so a plain Event gets a clipboard attached
-    const event = /** @type {Event & { clipboardData?: { getData: () => string } }} */ (new Event("paste", { bubbles: true, cancelable: true }));
+    const event = /** @type {Event & { clipboardData?: { getData: () => string } }} */ (
+      new Event("paste", { bubbles: true, cancelable: true })
+    );
     event.clipboardData = { getData: () => "<h2>Role</h2>" };
     overview.dispatchEvent(event);
     await flush();
@@ -186,7 +225,10 @@ describe("job import", () => {
   it("reuses a technology another request already created", async () => {
     const form = mountForm();
     const controller = bindJobImport(form);
-    api.previewJobImport.mockResolvedValue({ draft: { ...draft, warnings: [] }, technologies: [{ name: "Go", recommended: true }] });
+    api.previewJobImport.mockResolvedValue({
+      draft: { ...draft, warnings: [] },
+      technologies: [{ name: "Go", recommended: true }],
+    });
     await importLink(form);
     api.createTechnology.mockRejectedValue(new Error("exists"));
     api.getTechnologies.mockResolvedValue([{ id: "go", name: "go" }]);

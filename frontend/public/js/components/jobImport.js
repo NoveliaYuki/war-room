@@ -6,7 +6,15 @@ import { t } from "../i18n.js";
 import { companyText } from "../utils/labels.js";
 import { serverMessage } from "../utils/serverMessages.js";
 
-const FILLED_FIELDS = ["position_title", "company_name", "company_overview", "job_post_url", "application_url", "company_domain", "keyword_note"];
+const FILLED_FIELDS = [
+  "position_title",
+  "company_name",
+  "company_overview",
+  "job_post_url",
+  "application_url",
+  "company_domain",
+  "keyword_note",
+];
 const PASTE_CODES = new Set(["paste_required", "blocked", "unsupported", "timeout"]);
 
 /** Renders the first step of the new-process modal: import from a link or fill in by hand. */
@@ -72,22 +80,27 @@ export function applyDraft(form, draft) {
   form.elements.work_arrangement.value = draft.work_arrangement || "";
   form.elements.employment_type.value = draft.employment_type || "";
   const details = form.querySelector("details");
-  if (details && (draft.salary_min != null || draft.salary_max != null || draft.company_domain || draft.keyword_note)) details.open = true;
+  if (details && (draft.salary_min != null || draft.salary_max != null || draft.company_domain || draft.keyword_note))
+    details.open = true;
 }
 
 /** Shows one status message; every value is set as text because it may come from a remote page. */
 function showStatus(element, tone, lines) {
   element.hidden = false;
   element.dataset.tone = tone;
-  element.replaceChildren(...lines.map((line) => {
-    const paragraph = document.createElement("p");
-    paragraph.textContent = line;
-    return paragraph;
-  }));
+  element.replaceChildren(
+    ...lines.map((line) => {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = line;
+      return paragraph;
+    }),
+  );
 }
 
 function duplicateLine(duplicate) {
-  return duplicate ? t("jobImport.duplicate", { position: duplicate.position_title, company: companyText(duplicate.company_name) }) : null;
+  return duplicate
+    ? t("jobImport.duplicate", { position: duplicate.position_title, company: companyText(duplicate.company_name) })
+    : null;
 }
 
 /** Inserts text at the cursor, replacing the selection. */
@@ -107,10 +120,14 @@ export function bindJobImport(form) {
     const chosen = new Set([...list.querySelectorAll("input:checked")].map((input) => input.value));
     suggestions = items;
     section.hidden = items.length === 0;
-    list.innerHTML = items.map((item, index) => `<label class="job-import-technology">
+    list.innerHTML = items
+      .map(
+        (item, index) => `<label class="job-import-technology">
       <input type="checkbox" value="${escapeAttr(item.name)}" data-index="${index}" ${item.recommended || chosen.has(item.name) ? "checked" : ""} />
       <span>${escapeHtml(item.name)}</span>
-    </label>`).join("");
+    </label>`,
+      )
+      .join("");
   };
 
   const suggestFromOverview = async () => {
@@ -136,7 +153,9 @@ export function bindJobImport(form) {
   return {
     /** Returns the selected technology ids, adding new starter entries to the catalog. */
     async technologyIds() {
-      const selected = [...list.querySelectorAll("input:checked")].map((input) => suggestions[Number(input.dataset.index)]);
+      const selected = [...list.querySelectorAll("input:checked")].map(
+        (input) => suggestions[Number(input.dataset.index)],
+      );
       return selected.length ? Promise.all(selected.map(resolveTechnology)) : undefined;
     },
   };
@@ -171,7 +190,11 @@ function bindProcessEntry(form, renderSuggestions) {
       if (request !== latest) return;
       applyDraft(form, preview.draft);
       renderSuggestions(preview.technologies);
-      const lines = [t("jobImport.filled"), ...preview.draft.warnings.map((warning) => serverMessage(warning, t("server.importWarning"))), duplicateLine(preview.duplicate)];
+      const lines = [
+        t("jobImport.filled"),
+        ...preview.draft.warnings.map((warning) => serverMessage(warning, t("server.importWarning"))),
+        duplicateLine(preview.duplicate),
+      ];
       showStatus(formStatus, preview.duplicate ? "warning" : "success", lines.filter(Boolean));
       revealForm(form, entry, form.elements.position_title);
     } catch (error) {

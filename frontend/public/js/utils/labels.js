@@ -6,9 +6,23 @@
 import { t } from "../i18n.js";
 
 const ARRANGEMENT_KEYS = { remote: "arrangement.remote", hybrid: "arrangement.hybrid", on_site: "arrangement.onSite" };
-const EMPLOYMENT_TYPE_KEYS = { permanent: "employment.permanent", b2b: "employment.b2b", permanent_b2b: "employment.permanentB2b" };
-const STATUS_KEYS = { waiting: "status.waiting", ongoing: "status.ongoing", accepted: "status.accepted", rejected: "status.rejected" };
-const STAGE_TYPE_KEYS = { HR: "stageType.hr", Technical: "stageType.technical", Cultural: "stageType.cultural", "Offer & Decision": "stageType.offerDecision" };
+const EMPLOYMENT_TYPE_KEYS = {
+  permanent: "employment.permanent",
+  b2b: "employment.b2b",
+  permanent_b2b: "employment.permanentB2b",
+};
+const STATUS_KEYS = {
+  waiting: "status.waiting",
+  ongoing: "status.ongoing",
+  accepted: "status.accepted",
+  rejected: "status.rejected",
+};
+const STAGE_TYPE_KEYS = {
+  HR: "stageType.hr",
+  Technical: "stageType.technical",
+  Cultural: "stageType.cultural",
+  "Offer & Decision": "stageType.offerDecision",
+};
 // The API and the demo store record these English history entries.
 const HISTORY_ACTION_KEYS = {
   created: "history.created",
@@ -19,7 +33,12 @@ const HISTORY_ACTION_KEYS = {
   "changed company and role overview": "history.changedOverview",
   "changed tech stack": "history.changedTechStack",
 };
-const HISTORY_STATUS_KEYS = { waiting: "history.movedToWaiting", ongoing: "history.movedToOngoing", accepted: "history.movedToApproved", rejected: "history.movedToRejected" };
+const HISTORY_STATUS_KEYS = {
+  waiting: "history.movedToWaiting",
+  ongoing: "history.movedToOngoing",
+  accepted: "history.movedToApproved",
+  rejected: "history.movedToRejected",
+};
 const MEETING_FORMAT_KEYS = { phone: "meeting.phoneCall", onsite: "meeting.onSite", video: "meeting.videoCall" };
 // The API stores these English titles and descriptions on the default stages it creates.
 const DEFAULT_STAGE_TITLE_KEYS = {
@@ -36,7 +55,11 @@ const DEFAULT_STAGE_DESCRIPTION_KEYS = {
 };
 
 /** Message keys of the stored statuses, work arrangements, and employment types, for reading labels back. */
-export const LABEL_KEYS = Object.freeze({ status: STATUS_KEYS, workArrangement: ARRANGEMENT_KEYS, employmentType: EMPLOYMENT_TYPE_KEYS });
+export const LABEL_KEYS = Object.freeze({
+  status: STATUS_KEYS,
+  workArrangement: ARRANGEMENT_KEYS,
+  employmentType: EMPLOYMENT_TYPE_KEYS,
+});
 
 function lookup(keys, value, fallback) {
   return Object.hasOwn(keys, value) ? t(keys[value]) : fallback;
@@ -95,7 +118,11 @@ const UNDISCLOSED_COMPANY = "unknown";
 
 /** Returns whether a stored company name is the placeholder for an undisclosed company. */
 export function isUndisclosedCompany(name) {
-  return String(name ?? "").trim().toLowerCase() === UNDISCLOSED_COMPANY;
+  return (
+    String(name ?? "")
+      .trim()
+      .toLowerCase() === UNDISCLOSED_COMPANY
+  );
 }
 
 /** Returns a company name to show in text, translating the undisclosed placeholder. */

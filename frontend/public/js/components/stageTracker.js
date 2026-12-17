@@ -50,7 +50,9 @@ export function renderStageTracker(jobId, stages = [], onRefresh) {
 
   stages.forEach((stage, idx) => {
     const card = document.createElement("div");
-    const statusClass = ["pending", "current", "completed", "skipped"].includes(stage.status) ? stage.status : "pending";
+    const statusClass = ["pending", "current", "completed", "skipped"].includes(stage.status)
+      ? stage.status
+      : "pending";
     card.className = `stage-card is-${statusClass}`;
 
     // Header Bar

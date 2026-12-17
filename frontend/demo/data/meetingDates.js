@@ -14,7 +14,7 @@ export function getDemoMeetingDayOffset(stageId, date, direction) {
     hash ^= character.charCodeAt(0);
     hash = Math.imul(hash, 16777619);
   }
-  const days = (hash >>> 0) % 30 + 1;
+  const days = ((hash >>> 0) % 30) + 1;
   return direction === "past" ? -days : days;
 }
 

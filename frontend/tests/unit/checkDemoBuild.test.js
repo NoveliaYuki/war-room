@@ -29,7 +29,7 @@ function validBundle(overrides = {}) {
   const files = {
     "index.html": "<html></html>",
     "runtime-config.json": '{"mode":"demo"}',
-    "_headers": headersWith(),
+    _headers: headersWith(),
     "public/js/boot.js": "export {};",
     "demo/demoStore.js": "export {};",
     ...overrides,
@@ -46,7 +46,9 @@ describe("static demo build check", () => {
 
     await checkDemoBuild(output, log);
 
-    expect(log).toHaveBeenCalledWith("Static demo build includes its entry point, demo adapter, and root security headers.");
+    expect(log).toHaveBeenCalledWith(
+      "Static demo build includes its entry point, demo adapter, and root security headers.",
+    );
   });
 
   it.each(requiredFiles)("rejects a bundle without %s", async (missing) => {
@@ -76,13 +78,16 @@ describe("static demo build check", () => {
   });
 
   it.each(headerNames)("rejects deployment headers without %s", async (name) => {
-    const output = await createTempTree(validBundle({ _headers: headersWith(headerNames.filter((header) => header !== name)) }));
+    const output = await createTempTree(
+      validBundle({ _headers: headersWith(headerNames.filter((header) => header !== name)) }),
+    );
 
     await expect(checkDemoBuild(output, vi.fn())).rejects.toThrow(`Static demo deployment headers are missing ${name}`);
   });
 
   it("does not accept a header name that is only mentioned in a value", async () => {
-    const content = headersWith(headerNames.filter((header) => header !== "Referrer-Policy")) + "  X-Note: Referrer-Policy: none\n";
+    const content =
+      headersWith(headerNames.filter((header) => header !== "Referrer-Policy")) + "  X-Note: Referrer-Policy: none\n";
     const output = await createTempTree(validBundle({ _headers: content }));
 
     await expect(checkDemoBuild(output, vi.fn())).rejects.toThrow("missing Referrer-Policy");
@@ -91,6 +96,8 @@ describe("static demo build check", () => {
   it("rejects headers left inside the demo directory", async () => {
     const output = await createTempTree(validBundle({ "demo/_headers": headersWith() }));
 
-    await expect(checkDemoBuild(output, vi.fn())).rejects.toThrow("Static demo deployment headers must be at the output root");
+    await expect(checkDemoBuild(output, vi.fn())).rejects.toThrow(
+      "Static demo deployment headers must be at the output root",
+    );
   });
 });

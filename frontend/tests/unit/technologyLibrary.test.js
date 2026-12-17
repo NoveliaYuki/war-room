@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { api, toast } = vi.hoisted(() => ({
-  api: { getTechnologies: vi.fn(), createTechnology: vi.fn(), updateTechnology: vi.fn(), removeTechnologyAssignments: vi.fn(), deleteTechnology: vi.fn() },
+  api: {
+    getTechnologies: vi.fn(),
+    createTechnology: vi.fn(),
+    updateTechnology: vi.fn(),
+    removeTechnologyAssignments: vi.fn(),
+    deleteTechnology: vi.fn(),
+  },
   toast: vi.fn(),
 }));
 vi.mock("../../public/js/api.js", () => ({ api }));
@@ -9,7 +15,14 @@ vi.mock("../../public/js/utils/toast.js", () => ({ showToast: toast }));
 
 import { openTechnologyLibrary } from "../../public/js/components/technologyLibrary.js";
 
-const catalog = [{ id: "k8s", name: "Kubernetes", aliases: ["K8s"], jobs: [{ id: "job-1", company_name: "Example", position_title: "Engineer" }] }];
+const catalog = [
+  {
+    id: "k8s",
+    name: "Kubernetes",
+    aliases: ["K8s"],
+    jobs: [{ id: "job-1", company_name: "Example", position_title: "Engineer" }],
+  },
+];
 
 describe("technology library", () => {
   beforeEach(() => {
@@ -63,10 +76,17 @@ describe("technology library", () => {
   });
 
   it("lists every process affected by removal", async () => {
-    api.getTechnologies.mockResolvedValue([{ id: "go", name: "Go", aliases: [], jobs: [
-      { id: "one", company_name: "Acme", position_title: "Engineer" },
-      { id: "two", company_name: "Globex", position_title: "Developer" },
-    ] }]);
+    api.getTechnologies.mockResolvedValue([
+      {
+        id: "go",
+        name: "Go",
+        aliases: [],
+        jobs: [
+          { id: "one", company_name: "Acme", position_title: "Engineer" },
+          { id: "two", company_name: "Globex", position_title: "Developer" },
+        ],
+      },
+    ]);
     const modal = document.querySelector("#detail-modal");
     await openTechnologyLibrary(modal, vi.fn());
     /** @type {HTMLElement} */ (modal.querySelector(".technology-remove")).click();

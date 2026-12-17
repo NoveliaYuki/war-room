@@ -6,7 +6,18 @@
 import { buildDemoJobs, buildHistoricalDemoJobs } from "./jobs.js";
 import { textFor } from "./text.js";
 
-const JOB_FIELDS = ["position_title", "keyword_note", "description", "company_overview", "interview_notes", "reasons_to_change", "experience_notes", "expected_salary", "recruiter_agency", "current_stage_title"];
+const JOB_FIELDS = [
+  "position_title",
+  "keyword_note",
+  "description",
+  "company_overview",
+  "interview_notes",
+  "reasons_to_change",
+  "experience_notes",
+  "expected_salary",
+  "recruiter_agency",
+  "current_stage_title",
+];
 const STAGE_FIELDS = ["custom_title", "description", "notes", "recruiter_agency"];
 const QUESTION_FIELDS = ["question", "answer_notes"];
 const INTERVIEWER_FIELDS = ["role", "notes"];
@@ -20,14 +31,17 @@ const interviewerKey = (stageId, index) => `${stageId}#interviewer-${index}`;
 function seedText(language) {
   if (seedCache.has(language)) return seedCache.get(language);
   const values = new Map();
-  const remember = (key, record, fields) => fields.forEach((field) => {
-    if (typeof record[field] === "string") values.set(`${key}|${field}`, record[field]);
-  });
+  const remember = (key, record, fields) =>
+    fields.forEach((field) => {
+      if (typeof record[field] === "string") values.set(`${key}|${field}`, record[field]);
+    });
   for (const job of [...buildDemoJobs(language), ...buildHistoricalDemoJobs({ language })]) {
     remember(job.id, job, JOB_FIELDS);
     for (const stage of job.stages) {
       remember(stage.id, stage, STAGE_FIELDS);
-      stage.interviewers.forEach((person, index) => remember(interviewerKey(stage.id, index), person, INTERVIEWER_FIELDS));
+      stage.interviewers.forEach((person, index) =>
+        remember(interviewerKey(stage.id, index), person, INTERVIEWER_FIELDS),
+      );
       stage.questions.forEach((question) => remember(question.id, question, QUESTION_FIELDS));
     }
   }
@@ -48,9 +62,12 @@ function swapFields(record, key, fields, from, to) {
 function swapStage(stage, from, to) {
   swapFields(stage, stage.id, STAGE_FIELDS, from, to);
   if (Array.isArray(stage.interviewers)) {
-    stage.interviewers = stage.interviewers.map((person, index) => swapFields({ ...person }, interviewerKey(stage.id, index), INTERVIEWER_FIELDS, from, to));
+    stage.interviewers = stage.interviewers.map((person, index) =>
+      swapFields({ ...person }, interviewerKey(stage.id, index), INTERVIEWER_FIELDS, from, to),
+    );
   }
-  if (Array.isArray(stage.questions)) stage.questions.forEach((question) => swapFields(question, question.id, QUESTION_FIELDS, from, to));
+  if (Array.isArray(stage.questions))
+    stage.questions.forEach((question) => swapFields(question, question.id, QUESTION_FIELDS, from, to));
   return stage;
 }
 

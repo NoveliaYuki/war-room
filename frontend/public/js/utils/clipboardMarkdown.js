@@ -1,5 +1,32 @@
 const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "IFRAME", "SVG", "IMG", "FORM", "BUTTON", "TEMPLATE"]);
-const BLOCK_TAGS = new Set(["P", "DIV", "SECTION", "ARTICLE", "MAIN", "HEADER", "FOOTER", "TABLE", "TBODY", "THEAD", "TR", "DL", "DT", "DD", "PRE", "HR", "UL", "OL", "LI", "BLOCKQUOTE", "H1", "H2", "H3", "H4", "H5", "H6"]);
+const BLOCK_TAGS = new Set([
+  "P",
+  "DIV",
+  "SECTION",
+  "ARTICLE",
+  "MAIN",
+  "HEADER",
+  "FOOTER",
+  "TABLE",
+  "TBODY",
+  "THEAD",
+  "TR",
+  "DL",
+  "DT",
+  "DD",
+  "PRE",
+  "HR",
+  "UL",
+  "OL",
+  "LI",
+  "BLOCKQUOTE",
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+]);
 const HEADING_TAG = /^H([1-6])$/;
 const SAFE_LINK = /^https?:\/\/[^\s()]+$/i;
 
@@ -61,13 +88,20 @@ function appendBlock(element, blocks) {
 /** Flattens a list, since the Markdown renderer has no nested lists. */
 function listLines(list) {
   const lines = [];
-  [...list.children].filter((item) => item.tagName === "LI").forEach((item, index) => {
-    const marker = list.tagName === "OL" ? `${index + 1}. ` : "- ";
-    const nested = [...item.children].filter((child) => child.tagName === "UL" || child.tagName === "OL");
-    const text = collapseSpace([...item.childNodes].filter((child) => !nested.includes(child)).map(inlineMarkdown).join(" "));
-    if (text) lines.push(marker + text);
-    nested.forEach((child) => lines.push(...listLines(child)));
-  });
+  [...list.children]
+    .filter((item) => item.tagName === "LI")
+    .forEach((item, index) => {
+      const marker = list.tagName === "OL" ? `${index + 1}. ` : "- ";
+      const nested = [...item.children].filter((child) => child.tagName === "UL" || child.tagName === "OL");
+      const text = collapseSpace(
+        [...item.childNodes]
+          .filter((child) => !nested.includes(child))
+          .map(inlineMarkdown)
+          .join(" "),
+      );
+      if (text) lines.push(marker + text);
+      nested.forEach((child) => lines.push(...listLines(child)));
+    });
   return lines;
 }
 

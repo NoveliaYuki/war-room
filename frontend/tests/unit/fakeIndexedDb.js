@@ -34,10 +34,19 @@ export function createFakeIndexedDb() {
       onerror: null,
       onabort: null,
       objectStore: () => ({
-        put: (value, key) => { records.set(key, value); return { result: key }; },
+        put: (value, key) => {
+          records.set(key, value);
+          return { result: key };
+        },
         get: (key) => ({ result: records.get(key) }),
-        delete: (key) => { records.delete(key); return { result: undefined }; },
-        clear: () => { records.clear(); return { result: undefined }; },
+        delete: (key) => {
+          records.delete(key);
+          return { result: undefined };
+        },
+        clear: () => {
+          records.clear();
+          return { result: undefined };
+        },
       }),
     };
     queueMicrotask(() => {
@@ -66,7 +75,9 @@ export function createFakeIndexedDb() {
         request.result = {
           createObjectStore: (storeName) => stores.set(storeName, new Map()),
           transaction: (storeName, mode) => createTransaction(stores.get(storeName), mode),
-          close: () => { control.closed += 1; },
+          close: () => {
+            control.closed += 1;
+          },
         };
         if (isNew) {
           control.upgraded += 1;

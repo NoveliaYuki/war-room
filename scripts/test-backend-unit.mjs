@@ -1,13 +1,13 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { runIfEntryPoint, spawnProcess } from './main-module.mjs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { runIfEntryPoint, spawnProcess } from "./main-module.mjs";
 
 /** The minimum share of backend statements that must run, in percent. */
 export const requiredCoverage = 95;
-const backendDirectory = fileURLToPath(new URL('../backend/', import.meta.url));
-const profilePath = fileURLToPath(new URL('../backend/coverage/backend.out', import.meta.url));
+const backendDirectory = fileURLToPath(new URL("../backend/", import.meta.url));
+const profilePath = fileURLToPath(new URL("../backend/coverage/backend.out", import.meta.url));
 
 /**
  * @typedef {object} CoverageBlock
@@ -23,8 +23,8 @@ const profilePath = fileURLToPath(new URL('../backend/coverage/backend.out', imp
 export function parseProfile(profile) {
   /** @type {Map<string, CoverageBlock>} */
   const blocks = new Map();
-  for (const line of profile.split('\n').slice(1)) {
-    const fields = line.trim().split(' ');
+  for (const line of profile.split("\n").slice(1)) {
+    const fields = line.trim().split(" ");
     if (fields.length !== 3) continue;
     const key = `${fields[0]} ${fields[1]}`;
     const block = blocks.get(key) || { statements: Number(fields[1]), executions: 0 };
@@ -101,16 +101,17 @@ export function runBackendCoverage({
   backend = backendDirectory,
   profile = profilePath,
 } = {}) {
-  const goCacheDirectory = fs.mkdtempSync(join(tempRoot, 'war-room-coverage-'));
+  const goCacheDirectory = fs.mkdtempSync(join(tempRoot, "war-room-coverage-"));
   const ownsGoCache = !getGoCache();
   if (ownsGoCache) setGoCache(goCacheDirectory);
   try {
     fs.mkdirSync(dirname(profile), { recursive: true });
     // One run over every package, including ./cmd/... and the in-process
     // integration tests, with every package counted as a coverage target.
-    const run = spawn('go', [
-      'test', '-count=1', '-coverpkg=./...', `-coverprofile=${profile}`, './...',
-    ], { cwd: backend, stdio: 'inherit' });
+    const run = spawn("go", ["test", "-count=1", "-coverpkg=./...", `-coverprofile=${profile}`, "./..."], {
+      cwd: backend,
+      stdio: "inherit",
+    });
     if (run.error) {
       error(`Could not start the Go tests: ${run.error.message}`);
       return 1;
@@ -122,7 +123,7 @@ export function runBackendCoverage({
 
     let blocks;
     try {
-      blocks = parseProfile(fs.readFileSync(profile, 'utf8'));
+      blocks = parseProfile(fs.readFileSync(profile, "utf8"));
     } catch (cause) {
       error(`Could not read the coverage profile ${profile}: ${/** @type {Error} */ (cause).message}`);
       return 1;
@@ -136,7 +137,7 @@ export function runBackendCoverage({
       .map(([key]) => key)
       .sort()
       .slice(0, 30);
-    log(`First uncovered backend blocks:\n${uncovered.join('\n')}`);
+    log(`First uncovered backend blocks:\n${uncovered.join("\n")}`);
     return 1;
   } finally {
     if (ownsGoCache) setGoCache(undefined);

@@ -1,5 +1,21 @@
 const names = [
-  "React", "TypeScript", "JavaScript", "Python", "Go", "Swift", "AppKit", "Kubernetes", "PostgreSQL", "Azure", "AWS", "Terraform", "Kafka", "GraphQL", "TensorFlow", "PyTorch", "Docker",
+  "React",
+  "TypeScript",
+  "JavaScript",
+  "Python",
+  "Go",
+  "Swift",
+  "AppKit",
+  "Kubernetes",
+  "PostgreSQL",
+  "Azure",
+  "AWS",
+  "Terraform",
+  "Kafka",
+  "GraphQL",
+  "TensorFlow",
+  "PyTorch",
+  "Docker",
 ];
 
 const aliasesByName = {
@@ -8,11 +24,17 @@ const aliasesByName = {
   Kubernetes: ["K8s"],
 };
 
-const idFor = (name) => `tech-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`;
+const idFor = (name) =>
+  `tech-${name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "")}`;
 
 /** Canonical technology catalog for the fictional demo opportunities. */
 export const initialTechnologies = names.map((name) => ({
-  id: idFor(name), name, aliases: aliasesByName[name] || [],
+  id: idFor(name),
+  name,
+  aliases: aliasesByName[name] || [],
 }));
 
 export function technologyRecord(name) {

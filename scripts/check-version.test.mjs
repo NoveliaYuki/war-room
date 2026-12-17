@@ -1,12 +1,12 @@
-import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import test from 'node:test';
-import { checkVersion, runVersionCheck, verifySingleVersionSource } from './check-version.mjs';
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { checkVersion, runVersionCheck, verifySingleVersionSource } from "./check-version.mjs";
 
-const script = join(import.meta.dirname, 'check-version.mjs');
+const script = join(import.meta.dirname, "check-version.mjs");
 
 /**
  * Creates a repository layout with the files the version check reads.
@@ -15,14 +15,17 @@ const script = join(import.meta.dirname, 'check-version.mjs');
  * @returns {string} The repository root.
  */
 function createRepository(t, files = {}) {
-  const repoRoot = mkdtempSync(join(tmpdir(), 'war-room-version-repo-'));
+  const repoRoot = mkdtempSync(join(tmpdir(), "war-room-version-repo-"));
   t.after(() => rmSync(repoRoot, { recursive: true, force: true }));
-  mkdirSync(join(repoRoot, 'backend'));
-  mkdirSync(join(repoRoot, 'frontend'));
-  writeFileSync(join(repoRoot, 'VERSION'), `${files.version ?? '1.2.4'}\n`);
-  writeFileSync(join(repoRoot, 'package.json'), JSON.stringify(files.manifest ?? { name: 'war-room' }));
-  writeFileSync(join(repoRoot, 'backend/Dockerfile'), files.backendDockerfile ?? 'FROM golang:1.25\n');
-  writeFileSync(join(repoRoot, 'frontend/Dockerfile'), files.frontendDockerfile ?? 'FROM nginx\nLABEL org.opencontainers.image.title="War Room"\n');
+  mkdirSync(join(repoRoot, "backend"));
+  mkdirSync(join(repoRoot, "frontend"));
+  writeFileSync(join(repoRoot, "VERSION"), `${files.version ?? "1.2.4"}\n`);
+  writeFileSync(join(repoRoot, "package.json"), JSON.stringify(files.manifest ?? { name: "war-room" }));
+  writeFileSync(join(repoRoot, "backend/Dockerfile"), files.backendDockerfile ?? "FROM golang:1.25\n");
+  writeFileSync(
+    join(repoRoot, "frontend/Dockerfile"),
+    files.frontendDockerfile ?? 'FROM nginx\nLABEL org.opencontainers.image.title="War Room"\n',
+  );
   return repoRoot;
 }
 
@@ -39,47 +42,58 @@ function run(repoRoot, baseVersion, bump) {
   return { code, ...output };
 }
 
-test('reports the sole version when no base version is given', (t) => {
+test("reports the sole version when no base version is given", (t) => {
   const result = run(createRepository(t));
 
-  assert.deepEqual(result, { code: 0, log: ['VERSION 1.2.4 is the only app version.'], error: [] });
+  assert.deepEqual(result, { code: 0, log: ["VERSION 1.2.4 is the only app version."], error: [] });
 });
 
-test('treats an unspecified bump as a patch bump from the base version', (t) => {
-  const result = run(createRepository(t), '1.2.3');
+test("treats an unspecified bump as a patch bump from the base version", (t) => {
+  const result = run(createRepository(t), "1.2.3");
 
-  assert.deepEqual(result.log, ['VERSION 1.2.4 is the only app version and the exact patch bump from 1.2.3.']);
+  assert.deepEqual(result.log, ["VERSION 1.2.4 is the only app version and the exact patch bump from 1.2.3."]);
   assert.equal(result.code, 0);
 });
 
-test('accepts the requested minor bump', (t) => {
-  const repoRoot = createRepository(t, { version: '1.3.0' });
+test("accepts the requested minor bump", (t) => {
+  const repoRoot = createRepository(t, { version: "1.3.0" });
 
-  assert.equal(checkVersion(repoRoot, '1.2.9', 'minor'), 'VERSION 1.3.0 is the only app version and the exact minor bump from 1.2.9.');
+  assert.equal(
+    checkVersion(repoRoot, "1.2.9", "minor"),
+    "VERSION 1.3.0 is the only app version and the exact minor bump from 1.2.9.",
+  );
 });
 
-test('fails when the version is not the exact requested bump', (t) => {
-  const result = run(createRepository(t), '1.2.3', 'minor');
+test("fails when the version is not the exact requested bump", (t) => {
+  const result = run(createRepository(t), "1.2.3", "minor");
 
   assert.equal(result.code, 1);
-  assert.deepEqual(result.error, ['Version validation failed: VERSION 1.2.4 is not the exact minor bump from 1.2.3; expected 1.3.0']);
+  assert.deepEqual(result.error, [
+    "Version validation failed: VERSION 1.2.4 is not the exact minor bump from 1.2.3; expected 1.3.0",
+  ]);
   assert.deepEqual(result.log, []);
 });
 
-test('fails when VERSION does not hold a stable semantic version', (t) => {
-  const result = run(createRepository(t, { version: '1.2.4-beta' }));
+test("fails when VERSION does not hold a stable semantic version", (t) => {
+  const result = run(createRepository(t, { version: "1.2.4-beta" }));
 
   assert.equal(result.code, 1);
   assert.match(result.error[0], /VERSION must contain a stable semantic version/);
 });
 
-test('rejects a version field in package.json', (t) => {
-  const repoRoot = createRepository(t, { manifest: { name: 'war-room', version: '1.2.4' } });
+test("rejects a version field in package.json", (t) => {
+  const repoRoot = createRepository(t, { manifest: { name: "war-room", version: "1.2.4" } });
 
-  assert.throws(() => verifySingleVersionSource(repoRoot), /Remove package\.json version; VERSION is the sole application version source/);
+  assert.throws(
+    () => verifySingleVersionSource(repoRoot),
+    /Remove package\.json version; VERSION is the sole application version source/,
+  );
 });
 
-for (const [directory, option] of [['backend', 'backendDockerfile'], ['frontend', 'frontendDockerfile']]) {
+for (const [directory, option] of [
+  ["backend", "backendDockerfile"],
+  ["frontend", "frontendDockerfile"],
+]) {
   test(`rejects a version label in the ${directory} Dockerfile`, (t) => {
     const repoRoot = createRepository(t, { [option]: 'FROM scratch\nLABEL version = "1.2.4"\n' });
 
@@ -90,15 +104,15 @@ for (const [directory, option] of [['backend', 'backendDockerfile'], ['frontend'
   });
 }
 
-test('ignores a build argument whose name merely ends in version', (t) => {
-  const repoRoot = createRepository(t, { backendDockerfile: 'ARG go_version=1.25\n' });
+test("ignores a build argument whose name merely ends in version", (t) => {
+  const repoRoot = createRepository(t, { backendDockerfile: "ARG go_version=1.25\n" });
 
   assert.doesNotThrow(() => verifySingleVersionSource(repoRoot));
 });
 
-test('the command line validates this repository and prints the sole version', () => {
+test("the command line validates this repository and prints the sole version", () => {
   const result = spawnSync(process.execPath, [script], {
-    encoding: 'utf8',
+    encoding: "utf8",
     env: { NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE },
   });
 
@@ -106,12 +120,15 @@ test('the command line validates this repository and prints the sole version', (
   assert.match(result.stdout, /^VERSION \d+\.\d+\.\d+ is the only app version\.\n$/);
 });
 
-test('the command line exits with 1 when the base version is not an exact bump', () => {
+test("the command line exits with 1 when the base version is not an exact bump", () => {
   const result = spawnSync(process.execPath, [script], {
-    encoding: 'utf8',
-    env: { BASE_VERSION: '99.0.0', VERSION_BUMP: 'major', NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE },
+    encoding: "utf8",
+    env: { BASE_VERSION: "99.0.0", VERSION_BUMP: "major", NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE },
   });
 
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /Version validation failed: VERSION \d+\.\d+\.\d+ is not the exact major bump from 99\.0\.0/);
+  assert.match(
+    result.stderr,
+    /Version validation failed: VERSION \d+\.\d+\.\d+ is not the exact major bump from 99\.0\.0/,
+  );
 });

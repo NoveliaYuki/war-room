@@ -93,11 +93,11 @@ adb reverse tcp:3300 tcp:3300                                   # repeat for eve
 
 With `adb reverse`, the browser uses `http://localhost:<port>`; without it use `http://10.0.2.2:<port>`. Start Appium with `./scripts/start-appium.sh` and check `curl http://127.0.0.1:4723/status`.
 
-| Browser | How |
-| --- | --- |
-| Chrome | Appium UiAutomator2 with `browserName: Chrome` and `appium:chromedriverAutodownload: true` |
-| Chromium | Same, plus `appium:chromeOptions: { androidPackage: "org.chromium.chrome" }` and `appium:chromedriverExecutable` pointing to a chromedriver that matches the installed Chromium major version |
-| Firefox | No driver is installed. Open pages with `adb shell am start -a android.intent.action.VIEW -d <url> -p org.mozilla.firefox`, read the screen with `adb exec-out screencap -p > shot.png`, and tap with `adb shell input tap x y`. Screenshot pixels equal device pixels (1080 wide), so tap exactly where you see the control |
+| Browser  | How                                                                                                                                                                                                                                                                                                                          |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chrome   | Appium UiAutomator2 with `browserName: Chrome` and `appium:chromedriverAutodownload: true`                                                                                                                                                                                                                                   |
+| Chromium | Same, plus `appium:chromeOptions: { androidPackage: "org.chromium.chrome" }` and `appium:chromedriverExecutable` pointing to a chromedriver that matches the installed Chromium major version                                                                                                                                |
+| Firefox  | No driver is installed. Open pages with `adb shell am start -a android.intent.action.VIEW -d <url> -p org.mozilla.firefox`, read the screen with `adb exec-out screencap -p > shot.png`, and tap with `adb shell input tap x y`. Screenshot pixels equal device pixels (1080 wide), so tap exactly where you see the control |
 
 Touch input. `adb shell input draganddrop` scrolls the page instead of dragging. For a hold-and-drag, send the events yourself: `input motionevent DOWN x y`, sleep 0.9 s (the card hold is 500 ms), then `MOVE` in small steps with a short sleep, then `UP`. Convert page coordinates to device pixels with a calibration tap: add a `pointerdown` listener that stores `clientX/clientY`, tap a known device point, and derive the content offset and scale (about 106 CSS pixels of browser chrome at a pixel ratio of 2.625 on the emulator, but measure it).
 

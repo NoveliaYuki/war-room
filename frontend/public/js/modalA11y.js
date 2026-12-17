@@ -25,7 +25,9 @@ export function activateModal(modal, focusSelector) {
       scrollX: window.scrollX,
       scrollY: window.scrollY,
       htmlOverflow: document.documentElement.style.overflow,
-      bodyStyles: Object.fromEntries(BODY_SCROLL_PROPERTIES.map((property) => [property, document.body.style[property]])),
+      bodyStyles: Object.fromEntries(
+        BODY_SCROLL_PROPERTIES.map((property) => [property, document.body.style[property]]),
+      ),
     };
     if (background) {
       background.inert = true;
@@ -62,8 +64,9 @@ export function focusModalContents(modal, focusSelector) {
 /** Keeps keyboard focus inside the active dialog while it is open. */
 export function trapModalTab(event, modal) {
   if (event.key !== "Tab") return false;
-  const focusable = [...modal.querySelectorAll(FOCUSABLE_SELECTOR)].filter((element) =>
-    !element.hidden && element.getAttribute("aria-hidden") !== "true" && element.getClientRects().length > 0
+  const focusable = [...modal.querySelectorAll(FOCUSABLE_SELECTOR)].filter(
+    (element) =>
+      !element.hidden && element.getAttribute("aria-hidden") !== "true" && element.getClientRects().length > 0,
   );
   if (focusable.length === 0) {
     event.preventDefault();

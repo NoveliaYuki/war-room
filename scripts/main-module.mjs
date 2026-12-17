@@ -1,6 +1,6 @@
-import { spawnSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { spawnSync } from "node:child_process";
+import { realpathSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 /**
  * @typedef {(command: string, args: string[], options: object) => { status?: number | null, error?: Error, stdout?: string, stderr?: string }} SpawnFunction
