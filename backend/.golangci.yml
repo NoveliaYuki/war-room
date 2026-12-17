@@ -36,9 +36,6 @@ linters:
     # Findings that predate funlen, godot and package-comments. Each entry names one function or file; remove an entry
     # when its finding is fixed. `npm run lint:backend` fails when an entry no longer matches a finding.
     rules:
-      - path: pkg/handlers/handlers\.go
-        linters: [funlen]
-        text: RegisterRoutes
       - path: pkg/database/db\.go
         linters: [funlen]
         text: migrateJobWaitingStatus
