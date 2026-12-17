@@ -379,15 +379,9 @@
     }
   },
   "quality": {
-    "complexity": {
-      "e2e/tests/testdata/language_check.js:collectText": 21,
-      "e2e/tests/testdata/language_check.js:exposed": 17,
-      "e2e/tests/testdata/language_check.js:textOverflow": 18,
-      "e2e/tests/testdata/language_check.js:truncation": 14,
-      "e2e/tests/testdata/language_data.js:anonymous function": 18
-    },
+    "complexity": {},
     "length": {
-      "e2e/tests/testdata/language_check.js:anonymous function": 145,
+      "e2e/tests/testdata/language_check.js:anonymous function": 141,
       "frontend/public/js/app.js:openNewProcessModal": 245,
       "frontend/public/js/app.js:openSearchPeriodsModal": 169,
       "frontend/public/js/components/cardGrid.js:enableHoldToDrag": 291,
