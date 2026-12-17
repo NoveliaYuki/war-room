@@ -43,3 +43,31 @@ test('fails closed on malformed scanner output', () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /invalid JSON/);
 });
+
+test('labels a secret that lacks every field with placeholders', () => {
+  const result = checkReport(JSON.stringify({ Results: [{ Secrets: [{}] }] }));
+
+  assert.equal(result.status, 1);
+  assert.equal(result.stderr, '[UNKNOWN] unknown target:0 unknown rule\n');
+});
+
+test('reports a clean scan when the report has no results or no secrets list', () => {
+  for (const report of [{}, { Results: [{ Target: 'src' }] }]) {
+    const result = checkReport(JSON.stringify(report));
+
+    assert.equal(result.status, 0);
+    assert.equal(result.stdout, 'No secrets detected.\n');
+  }
+});
+
+test('lists the secrets of every result on their own lines', () => {
+  const report = {
+    Results: [
+      { Target: 'a.env', Secrets: [{ RuleID: 'r1', Severity: 'HIGH', StartLine: 1 }] },
+      { Target: 'b.env', Secrets: [{ RuleID: 'r2', Severity: 'LOW', StartLine: 2 }] },
+    ],
+  };
+  const result = checkReport(JSON.stringify(report));
+
+  assert.equal(result.stderr, '[HIGH] a.env:1 r1\n[LOW] b.env:2 r2\n');
+});
