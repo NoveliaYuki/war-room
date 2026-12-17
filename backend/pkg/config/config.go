@@ -121,8 +121,12 @@ func configuredDataDirectory() string {
 	return valueOrDefault("WARROOM_DATA_DIR", "data")
 }
 
+// absolutePath resolves a path to an absolute one. Tests replace it to inject
+// lookup failures.
+var absolutePath = filepath.Abs
+
 func absoluteDataDirectory(directory string) string {
-	absolute, err := filepath.Abs(directory)
+	absolute, err := absolutePath(directory)
 	if err != nil {
 		return directory
 	}
