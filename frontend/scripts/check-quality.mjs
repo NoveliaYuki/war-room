@@ -30,6 +30,8 @@ const DECISION_TYPES = new Set([
   "LogicalExpression",
 ]);
 
+/** @typedef {Record<string, any>} AstNode A parsed syntax tree node. */
+
 /**
  * Recursively lists JavaScript source files below a directory.
  * @param {string} directory - Directory to inspect.
@@ -47,8 +49,8 @@ async function collectJavaScriptFiles(directory) {
 
 /**
  * Visits an AST subtree without entering nested functions.
- * @param {object} node - AST node to visit.
- * @param {(current: object) => void} visitor - Node callback.
+ * @param {AstNode} node - AST node to visit.
+ * @param {(current: AstNode) => void} visitor - Node callback.
  * @param {boolean} [skipNestedFunctions=false] - Whether to omit nested functions.
  * @param {boolean} [isRoot=true] - Whether the current node is the initial node.
  */
@@ -84,7 +86,7 @@ function visitNodeValue(value, visitor, skipNestedFunctions) {
 
 /**
  * Computes McCabe cyclomatic complexity for one function body.
- * @param {object} fn - Function AST node.
+ * @param {AstNode} fn - Function AST node.
  * @returns {number} Complexity score, starting at one.
  */
 function calculateComplexity(fn) {
@@ -98,7 +100,7 @@ function calculateComplexity(fn) {
 
 /**
  * Returns whether an AST node has an attached JSDoc block.
- * @param {object} node - AST node to inspect.
+ * @param {AstNode} node - AST node to inspect.
  * @returns {boolean} True when a JSDoc block is attached.
  */
 function hasJsDoc(node) {
@@ -107,7 +109,7 @@ function hasJsDoc(node) {
 
 /**
  * Finds exported declarations whose public API lacks JSDoc.
- * @param {object} ast - Parsed JavaScript AST.
+ * @param {AstNode} ast - Parsed JavaScript AST.
  * @returns {string[]} Names of undocumented exported APIs.
  */
 function findUndocumentedExports(ast) {

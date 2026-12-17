@@ -19,6 +19,7 @@ const profilePaths = {
 };
 
 try {
+  /** @type {import("node:child_process").ExecFileSyncOptions} */
   const commandEnv = {
     cwd: new URL('../backend/', import.meta.url),
     stdio: 'inherit',
