@@ -29,6 +29,8 @@ For how to run the full suite and set up the browser, emulator, and simulator ch
 | UI runtime | Reloaded app is visually and behaviorally verified in Chrome and mobile simulators, in every supported language |
 | Containers | Compose is valid; runtime images are multi-stage and healthy |
 
+The quick check includes `npm run lint:types` (`tsc` with `checkJs` for the frontend), and the Docker image runs the same lint.
+
 ## 3. Step 1 — Inspect Data and Configuration
 
 Check `git status --short`, `git diff --check`, tracked files, and staged/untracked paths.
@@ -112,7 +114,7 @@ requesting a merge.
 | Order | Gate | Minimum result |
 | --- | --- | --- |
 | 1 | Version synchronization | Exact authorized SemVer bump |
-| 2 | Format and lint | Go and frontend checks pass; complexity ≤10 |
+| 2 | Format and lint | Go, frontend, and type checks (`npm run lint:types`, `tsc` with `checkJs`) pass; complexity ≤10 |
 | 3 | Static demo output | Build contains demo mode config and root security headers |
 | 4 | Backend unit tests | At least 90% statement coverage |
 | 5 | Frontend unit tests | At least 90% configured coverage |
