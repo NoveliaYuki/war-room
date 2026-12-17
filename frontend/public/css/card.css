@@ -724,8 +724,7 @@ body[data-demo="true"] .demo-inactivity-note {
 .process-filter-referral,
 .process-filter-period,
 .process-filter-single,
-.process-filter-salary > label,
-.process-filter-field {
+.process-filter-salary > label {
   display: grid;
   gap: 7px;
   color: var(--text-secondary);
@@ -768,9 +767,6 @@ body[data-demo="true"] .demo-inactivity-note {
   cursor: pointer;
 }
 
-.process-filter-field {
-  min-width: 0;
-}
 .process-filter-arrangements {
   margin: 0;
   padding: 0;
@@ -1221,24 +1217,18 @@ body[data-demo="true"] .demo-inactivity-note {
   color: var(--text-primary);
 }
 
-.process-filter-single input[type="text"],
-.process-filter-field input[type="search"] {
+.process-filter-single input[type="text"] {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
   height: 38px;
-  padding: 7px 10px;
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-xs);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font: 12px var(--font-sans);
-}
-.process-filter-single input[type="text"] {
-  min-height: 38px;
   padding: 8px 11px;
+  border: 1px solid var(--border-medium);
   border-radius: var(--radius-sm);
   background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  font: 12px var(--font-sans);
+  min-height: 38px;
   font-size: 12px;
   transition:
     border-color var(--duration-fast),
@@ -1903,11 +1893,6 @@ body[data-demo="true"] .demo-inactivity-note strong {
   font-family: var(--font-sans);
 }
 
-.card-summary-empty {
-  color: var(--text-muted);
-  font-style: italic;
-}
-
 .card-tech-stack {
   margin-top: 10px;
   padding: 9px 10px 10px;
@@ -2087,28 +2072,6 @@ body[data-demo="true"] .demo-inactivity-note strong {
   .btn-card-drag {
     opacity: 0.85;
   }
-}
-
-.stage-dots {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.stage-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--bg-subtle);
-}
-
-.stage-dot.completed {
-  background: var(--accent-blue);
-}
-
-.stage-dot.current {
-  background: var(--text-info);
-  box-shadow: 0 0 6px var(--text-info);
 }
 
 .quick-add-card {

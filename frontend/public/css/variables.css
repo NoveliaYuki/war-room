@@ -14,7 +14,6 @@
   --bg-input: #1b2230;
   --bg-overlay: rgba(13, 17, 25, 0.72);
   --bg-header: #171b26;
-  --bg-glass: rgba(30, 36, 49, 0.9);
   --bg-subtle-hover: rgba(255, 255, 255, 0.055);
   --bg-subtle: rgba(255, 255, 255, 0.08);
   --bg-drag-placeholder: rgba(39, 47, 62, 0.65);
@@ -47,7 +46,6 @@
   /* Accents */
   --accent-blue: #5795ff;
   --accent-blue-subtle: rgba(87, 149, 255, 0.18);
-  --accent-indigo: #6366f1;
   --accent-purple: #8b5cf6;
 
   /* Status Colors */
@@ -87,8 +85,6 @@
   /* Spring Physics Timings */
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-fast: 180ms;
-  --duration-normal: 320ms;
-  --duration-slow: 450ms;
 
   /* Typography */
   --font-sans:
@@ -111,7 +107,6 @@
     --bg-input: #ffffff;
     --bg-overlay: rgba(15, 23, 42, 0.24);
     --bg-header: #ffffff;
-    --bg-glass: rgba(255, 255, 255, 0.88);
     --bg-subtle-hover: rgba(37, 99, 235, 0.045);
     --bg-subtle: rgba(37, 99, 235, 0.07);
     --bg-drag-placeholder: #eff6ff;
@@ -165,7 +160,6 @@
   --bg-input: #ffffff;
   --bg-overlay: rgba(15, 23, 42, 0.24);
   --bg-header: #ffffff;
-  --bg-glass: rgba(255, 255, 255, 0.88);
   --bg-subtle-hover: rgba(37, 99, 235, 0.045);
   --bg-subtle: rgba(37, 99, 235, 0.07);
   --bg-drag-placeholder: #eff6ff;

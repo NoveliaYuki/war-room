@@ -175,13 +175,6 @@ a:focus-visible,
   border: 0;
 }
 
-.glass {
-  background: var(--bg-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-subtle);
-}
-
 .svg-icon {
   display: inline-block;
   vertical-align: -0.16em;
