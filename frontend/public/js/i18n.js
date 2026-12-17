@@ -71,7 +71,10 @@ function readBrowserLanguages() {
 
 let currentLanguage = resolveLanguage(readSavedLanguage(), readBrowserLanguages());
 
-/** Returns the active interface language code. */
+/**
+ * Returns the active interface language code.
+ * @returns {string} A supported language code.
+ */
 export function getLanguage() {
   return currentLanguage;
 }

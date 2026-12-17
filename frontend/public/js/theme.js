@@ -1,4 +1,7 @@
-/** Applies a saved theme before stylesheets paint to avoid a theme flash. */
+/**
+ * Applies a saved theme before stylesheets paint, so the page never flashes the wrong theme.
+ * @fileoverview Classic script, loaded by a `<script>` tag, so it must not use `import` or `export`.
+ */
 (() => {
   try {
     const savedTheme = window.localStorage.getItem("war-room.theme");

@@ -36,7 +36,6 @@
       "frontend/demo/fileStore.js": 1,
       "frontend/demo/inactiveWaiting.js": 1,
       "frontend/demo/logoStore.js": 1,
-      "frontend/public/js/avatar.js": 1,
       "frontend/public/js/components/cardGrid.js": 1,
       "frontend/public/js/components/cvLibrary.js": 1,
       "frontend/public/js/components/detailModal.js": 1,
@@ -46,9 +45,6 @@
       "frontend/public/js/components/scheduleView.js": 1,
       "frontend/public/js/components/stageTracker.js": 1,
       "frontend/public/js/components/technologyLibrary.js": 1,
-      "frontend/public/js/language.js": 1,
-      "frontend/public/js/modalA11y.js": 1,
-      "frontend/public/js/theme.js": 1,
       "frontend/public/js/utils/clipboardMarkdown.js": 1,
       "frontend/public/js/utils/confirmDialog.js": 1,
       "frontend/public/js/utils/date.js": 1,
@@ -167,7 +163,6 @@
       "frontend/demo/demoStore.js": 12,
       "frontend/demo/fileStore.js": 5,
       "frontend/demo/logoStore.js": 4,
-      "frontend/public/js/avatar.js": 4,
       "frontend/public/js/components/backupSchedule.js": 7,
       "frontend/public/js/components/cardGrid.js": 45,
       "frontend/public/js/components/cvLibrary.js": 3,
@@ -181,8 +176,6 @@
       "frontend/public/js/components/scheduleView.js": 24,
       "frontend/public/js/components/stageTracker.js": 3,
       "frontend/public/js/components/technologyLibrary.js": 2,
-      "frontend/public/js/inlineEdit.js": 29,
-      "frontend/public/js/modalA11y.js": 7,
       "frontend/public/js/utils/boardWorkbook.js": 7,
       "frontend/public/js/utils/clipboardMarkdown.js": 8,
       "frontend/public/js/utils/confirmDialog.js": 6,
@@ -231,7 +224,6 @@
     },
     "jsdoc/require-param-description": {
       "frontend/demo/demoStore.js": 2,
-      "frontend/public/js/inlineEdit.js": 1,
       "frontend/tests/unit/backupSchedule.test.js": 3,
       "frontend/tests/unit/cardGrid.test.js": 2,
       "frontend/tests/unit/jobImport.test.js": 2,
@@ -248,7 +240,6 @@
       "frontend/demo/fileStore.js": 4,
       "frontend/demo/logoStore.js": 2,
       "frontend/public/js/auth/signInView.js": 1,
-      "frontend/public/js/avatar.js": 2,
       "frontend/public/js/components/backupSchedule.js": 3,
       "frontend/public/js/components/cardGrid.js": 15,
       "frontend/public/js/components/cvLibrary.js": 1,
@@ -258,9 +249,6 @@
       "frontend/public/js/components/loadingViews.js": 1,
       "frontend/public/js/components/questionList.js": 4,
       "frontend/public/js/components/scheduleView.js": 16,
-      "frontend/public/js/i18n.js": 1,
-      "frontend/public/js/inlineEdit.js": 5,
-      "frontend/public/js/modalA11y.js": 1,
       "frontend/public/js/utils/boardWorkbook.js": 6,
       "frontend/public/js/utils/clipboardMarkdown.js": 3,
       "frontend/public/js/utils/confirmDialog.js": 1,
@@ -314,7 +302,6 @@
       "scripts/version-utils.mjs": 1
     },
     "jsdoc/require-returns-description": {
-      "frontend/public/js/inlineEdit.js": 1,
       "frontend/tests/unit/jobImport.test.js": 1
     },
     "no-unused-vars": {

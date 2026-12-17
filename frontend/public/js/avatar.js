@@ -1,13 +1,15 @@
-import { escapeAttr } from "./utils/sanitize.js";
-import { api } from "./api.js";
-
 /**
  * @fileoverview Procedural Bauhaus/Geometric SVG Avatar Generator.
  * Creates deterministic, aesthetically pleasing vector avatars from string seeds.
  */
 
+import { escapeAttr } from "./utils/sanitize.js";
+import { api } from "./api.js";
+
 /**
  * Computes a 32-bit integer hash from any string seed.
+ * @param {string} str - Seed text to hash.
+ * @returns {number} A non-negative integer that is the same for the same seed.
  */
 function hashString(str) {
   let hash = 0;
@@ -52,7 +54,13 @@ const ACCENT_SHAPES = [
   (color) => `<circle cx="70" cy="30" r="10" fill="${color}"/>`,
 ];
 
-/** Renders a deterministic geometric primitive from a bounded set. */
+/**
+ * Renders a deterministic geometric primitive from a bounded set.
+ * @param {Array<(color: string) => string>} variants - The shapes to choose from.
+ * @param {number} selector - Index of the chosen shape; it must be within the list.
+ * @param {string} color - Fill or stroke color of the shape.
+ * @returns {string} SVG markup of the shape.
+ */
 function renderShape(variants, selector, color) {
   return variants[selector](color);
 }

@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Accessibility helpers for modal dialogs: focus placement, Tab trapping, background locking and
+ * restoring focus and scroll when the dialog closes.
+ */
+
 import { t } from "./i18n.js";
 
 const FOCUSABLE_SELECTOR = [
@@ -13,7 +18,11 @@ let returnFocusTarget = null;
 let backgroundState = null;
 const BODY_SCROLL_PROPERTIES = ["position", "top", "left", "right", "width", "overflow"];
 
-/** Gives an active dialog an accessible name and moves focus inside it. */
+/**
+ * Gives an active dialog an accessible name and moves focus inside it.
+ * @param {HTMLElement} modal - The dialog element.
+ * @param {string} [focusSelector] - Selector of the control to focus; the first focusable control when omitted.
+ */
 export function activateModal(modal, focusSelector) {
   const background = /** @type {HTMLElement | null} */ (document.querySelector(".app-container"));
   if (!backgroundState) {
@@ -44,7 +53,11 @@ export function activateModal(modal, focusSelector) {
   focusModalContents(modal, focusSelector);
 }
 
-/** Refreshes a dialog's accessible name and focuses the requested control. */
+/**
+ * Refreshes a dialog's accessible name and focuses the requested control.
+ * @param {HTMLElement} modal - The dialog element.
+ * @param {string} [focusSelector] - Selector of the control to focus; the first focusable control when omitted.
+ */
 export function focusModalContents(modal, focusSelector) {
   const heading = modal.querySelector(".modal-title, h1, h2, h3");
   if (heading) {
@@ -57,14 +70,19 @@ export function focusModalContents(modal, focusSelector) {
   }
 
   const requested = focusSelector ? modal.querySelector(focusSelector) : null;
-  const target = requested || modal.querySelector(FOCUSABLE_SELECTOR) || modal;
+  const target = /** @type {HTMLElement} */ (requested || modal.querySelector(FOCUSABLE_SELECTOR) || modal);
   target.focus();
 }
 
-/** Keeps keyboard focus inside the active dialog while it is open. */
+/**
+ * Keeps keyboard focus inside the active dialog while it is open.
+ * @param {KeyboardEvent} event - The keydown event to inspect.
+ * @param {HTMLElement} modal - The dialog that must keep focus.
+ * @returns {boolean} True when the event was a Tab press and has been handled.
+ */
 export function trapModalTab(event, modal) {
   if (event.key !== "Tab") return false;
-  const focusable = [...modal.querySelectorAll(FOCUSABLE_SELECTOR)].filter(
+  const focusable = [.../** @type {NodeListOf<HTMLElement>} */ (modal.querySelectorAll(FOCUSABLE_SELECTOR))].filter(
     (element) =>
       !element.hidden && element.getAttribute("aria-hidden") !== "true" && element.getClientRects().length > 0,
   );
@@ -86,7 +104,10 @@ export function trapModalTab(event, modal) {
   return true;
 }
 
-/** Restores the background position after data loads behind a restored dialog. */
+/**
+ * Restores the background position after data loads behind a restored dialog.
+ * @param {number} scrollY - Vertical scroll offset of the page behind the dialog, in pixels.
+ */
 export function setModalBackgroundScrollPosition(scrollY) {
   if (!backgroundState || !Number.isFinite(scrollY) || scrollY < 0) return;
   backgroundState.scrollY = scrollY;
