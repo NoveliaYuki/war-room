@@ -55,36 +55,36 @@ describe("api", () => {
     "deleteAttachment",
   ];
 
+  const idOnlyMethods = [
+    "getJob",
+    "deleteJob",
+    "deleteTechnology",
+    "removeTechnologyAssignments",
+    "deleteStage",
+    "deleteQuestion",
+    "deleteAttachment",
+    "setCurrentStage",
+  ];
+  const payloadOnlyMethods = ["createJob", "createTechnology", "createStage", "createQuestion", "uploadAttachment"];
+
+  /**
+   * Calls one API method with arguments of the shape it expects.
+   * @param {string} method - Name of the API method.
+   * @returns {Promise<any>} The pending result of the call.
+   */
+  function callWithSampleArguments(method) {
+    if (["getJobs", "getJobCounts", "getMeetings"].includes(method)) return api[method]();
+    if (idOnlyMethods.includes(method)) return api[method]("id123");
+    if (payloadOnlyMethods.includes(method)) return api[method]({});
+    if (["reorderJobs"].includes(method)) return api[method]([]);
+    if (["reorderStages", "reorderQuestions"].includes(method)) return api[method]("id123", []);
+    return api[method]("id123", {});
+  }
+
   methods.forEach((method) => {
     it(`${method} success`, async () => {
       mockResponse({ success: true });
-      let res;
-      if (["getJobs", "getJobCounts", "getMeetings"].includes(method)) {
-        res = await api[method]();
-      } else if (
-        [
-          "getJob",
-          "deleteJob",
-          "deleteTechnology",
-          "removeTechnologyAssignments",
-          "deleteStage",
-          "deleteQuestion",
-          "deleteAttachment",
-          "setCurrentStage",
-        ].includes(method)
-      ) {
-        res = await api[method]("id123");
-      } else if (
-        ["createJob", "createTechnology", "createStage", "createQuestion", "uploadAttachment"].includes(method)
-      ) {
-        res = await api[method]({});
-      } else if (["reorderJobs"].includes(method)) {
-        res = await api[method]([]);
-      } else if (["reorderStages", "reorderQuestions"].includes(method)) {
-        res = await api[method]("id123", []);
-      } else {
-        res = await api[method]("id123", {});
-      }
+      const res = await callWithSampleArguments(method);
       expect(res).toEqual({ success: true });
     });
 
@@ -94,34 +94,7 @@ describe("api", () => {
         status: 400,
         json: async () => ({ error: "Bad Request" }),
       });
-      let p;
-      if (["getJobs", "getJobCounts", "getMeetings"].includes(method)) {
-        p = api[method]();
-      } else if (
-        [
-          "getJob",
-          "deleteJob",
-          "deleteTechnology",
-          "removeTechnologyAssignments",
-          "deleteStage",
-          "deleteQuestion",
-          "deleteAttachment",
-          "setCurrentStage",
-        ].includes(method)
-      ) {
-        p = api[method]("id123");
-      } else if (
-        ["createJob", "createTechnology", "createStage", "createQuestion", "uploadAttachment"].includes(method)
-      ) {
-        p = api[method]({});
-      } else if (["reorderJobs"].includes(method)) {
-        p = api[method]([]);
-      } else if (["reorderStages", "reorderQuestions"].includes(method)) {
-        p = api[method]("id123", []);
-      } else {
-        p = api[method]("id123", {});
-      }
-      await expect(p).rejects.toThrow();
+      await expect(callWithSampleArguments(method)).rejects.toThrow();
     });
   });
 

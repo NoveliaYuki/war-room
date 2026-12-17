@@ -326,13 +326,15 @@ describe("schedule view", () => {
     expect(root.textContent).toMatch(/Tue, Oct 13, 2026/);
   });
 
-  it("renders empty, current, next, future, past, phone and unsafe URL cases", async () => {
+  let meeting, root, modal, backdrop, row;
+
+  async function renderEmptyAndCurrentSchedule() {
     const date = (offset) => {
       const d = new Date();
       d.setDate(d.getDate() + offset);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     };
-    const meeting = (id, offset, extra = {}) => ({
+    meeting = (id, offset, extra = {}) => ({
       job_id: id,
       meeting_date: offset === null ? "" : date(offset),
       meeting_time: "10:00",
@@ -342,11 +344,13 @@ describe("schedule view", () => {
       company_name: "Acme",
       ...extra,
     });
-    const root = document.createElement("div");
+    root = document.createElement("div");
     mocks.api.getMeetings.mockResolvedValueOnce([]);
     await renderScheduleView(root, document.createElement("div"), document.createElement("div"), vi.fn());
     expect(root.querySelector(".empty-state")).not.toBeNull();
+  }
 
+  function renderNextMeeting() {
     mocks.api.getMeetings.mockResolvedValueOnce([
       meeting("today", 0, {
         recruiter_name: "R",
@@ -396,8 +400,11 @@ describe("schedule view", () => {
       meeting("undated", null),
       meeting("past", -1),
     ]);
-    const modal = document.createElement("div");
-    const backdrop = document.createElement("div");
+  }
+
+  async function renderFutureMeetings() {
+    modal = document.createElement("div");
+    backdrop = document.createElement("div");
     await renderScheduleView(root, modal, backdrop, vi.fn());
     expect(root.querySelector(".today-banner.has-meetings")).not.toBeNull();
     expect(root.textContent).toContain("Tomorrow");
@@ -428,6 +435,9 @@ describe("schedule view", () => {
     ).toBe(true);
     expect(root.querySelector(".meeting-row-card").textContent).toContain("Interviewers: Taylor");
     expect(root.querySelector(".meeting-row-card .meeting-format-pill.pill-onsite").textContent).toContain("On-Site");
+  }
+
+  function renderPastMeetings() {
     const onsiteMeetingRow = [...root.querySelectorAll(".meeting-row-card")].find(
       (row) => row.querySelector(".pill-onsite") && !row.querySelector('a[href^="https://maps.example"]'),
     );
@@ -459,12 +469,15 @@ describe("schedule view", () => {
     expect(scheduleLogo.getAttribute("src")).toBe(jobCardLogo.querySelector(".company-logo-img").getAttribute("src"));
     expect(root.querySelector(".stage-type-badge img")).toBeNull();
     expect(root.querySelector(".today-meeting-card img")).toBeNull();
+  }
+
+  async function renderPhoneAndUnsafeUrlMeetings() {
     /** @type {HTMLElement} */ (root.querySelector(".btn-open-meeting")).click();
     await flush();
     expect(backdrop.classList.contains("active")).toBe(false);
     expect(mocks.openDetailModal).toHaveBeenCalled();
 
-    const row = /** @type {HTMLElement} */ (root.querySelector(".meeting-row-card"));
+    row = /** @type {HTMLElement} */ (root.querySelector(".meeting-row-card"));
     expect(row.textContent).not.toContain("Open Process");
     row.dataset.stageid = "stage-2";
     mocks.openDetailModal.mockClear();
@@ -493,6 +506,14 @@ describe("schedule view", () => {
     await flush();
     expect(mocks.openDetailModal).not.toHaveBeenCalled();
     selection.mockRestore();
+  }
+
+  it("renders empty, current, next, future, past, phone and unsafe URL cases", async () => {
+    await renderEmptyAndCurrentSchedule();
+    renderNextMeeting();
+    await renderFutureMeetings();
+    renderPastMeetings();
+    await renderPhoneAndUnsafeUrlMeetings();
   });
 });
 

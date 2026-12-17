@@ -44,7 +44,7 @@ describe("process ordering", () => {
     ]);
   });
 
-  it("sorts each date, progress, and manual mode while keeping ties deterministic", () => {
+  function expectDateProgressAndManualOrders() {
     const jobs = [
       { id: "old", order_index: 3, created_at: 1, status_changed_at: 2, current_stage_index: 1, total_stages_count: 4 },
       { id: "new", order_index: 2, created_at: 3, status_changed_at: 1, current_stage_index: 3, total_stages_count: 4 },
@@ -67,6 +67,9 @@ describe("process ordering", () => {
     expect(ids("manual")).toEqual(["middle", "new", "old"]);
     expect(ids("added-newest", "all")).toEqual(["new", "middle", "old"]);
     expect(sortJobsForDisplay(jobs, "waiting", "added-newest")).not.toBe(jobs);
+  }
+
+  function expectDeterministicTies() {
     const stageLess = [
       { id: "one", order_index: 2, created_at: 1 },
       { id: "two", order_index: 1, created_at: 2 },
@@ -118,5 +121,10 @@ describe("process ordering", () => {
       "earlier-order",
       "earlier-date",
     ]);
+  }
+
+  it("sorts each date, progress, and manual mode while keeping ties deterministic", () => {
+    expectDateProgressAndManualOrders();
+    expectDeterministicTies();
   });
 });

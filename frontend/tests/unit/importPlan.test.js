@@ -297,7 +297,9 @@ describe("buildImportPlan with edited processes", () => {
 });
 
 describe("buildImportPlan with new processes", () => {
-  it("adds a row without a Process ID like the New process form, then sets what creation did not", async () => {
+  let plan;
+
+  async function planRowWithoutProcessId() {
     const spreadsheet = await exportIn("en");
     const [board] = spreadsheet.sheets;
     board.rows.push([], ["", " "], []);
@@ -309,7 +311,7 @@ describe("buildImportPlan with new processes", () => {
     setCell(board, 4, "CV version", 3);
     setCell(board, 4, "Date added", dateSerial(2026, 11, 1));
     setCell(board, 6, "Company", "No role");
-    const plan = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(fixture())));
+    plan = await buildImportPlan(spreadsheet, /** @type {ImportSource} */ (sourceFor(fixture())));
     expect(plan.processCreates).toEqual([
       {
         row: 5,
@@ -335,7 +337,9 @@ describe("buildImportPlan with new processes", () => {
       { sheet: "board", row: 5, problem: "readOnly", params: {}, columns: ["workbook.createdDate"] },
       { sheet: "board", row: 7, problem: "roleRequired", params: {} },
     ]);
+  }
 
+  async function planFieldsCreationDidNotSet() {
     // Like the browser demo, creation keeps the status Waiting and ignores the tech stack.
     const target = targetMock({
       createJob: vi.fn(async (payload) => ({
@@ -362,6 +366,11 @@ describe("buildImportPlan with new processes", () => {
     });
     expect(target.updateJob).toHaveBeenCalledWith("job-new", { technology_ids: ["tech-pg"], status: "ongoing" });
     expect(target.setJobCvVersion).toHaveBeenCalledWith("job-new", "cv-3");
+  }
+
+  it("adds a row without a Process ID like the New process form, then sets what creation did not", async () => {
+    await planRowWithoutProcessId();
+    await planFieldsCreationDidNotSet();
   });
 
   it("sends no follow-up when creation saved every value", async () => {
