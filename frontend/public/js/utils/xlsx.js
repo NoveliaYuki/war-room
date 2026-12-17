@@ -14,7 +14,7 @@ const REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationsh
 const PACKAGE_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships";
 const XML_HEADER = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 // Characters XML 1.0 forbids, including lone UTF-16 surrogates.
-const INVALID_XML = /[^\t\n\r -퟿-�\u{10000}-\u{10FFFF}]/gu;
+const INVALID_XML = /[^\t\n\r -\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 const XML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
 // Style index for each cell kind; matches the cellXfs order in styles.xml.
 const STYLES = { text: 1, wrap: 2, number: 3, date: 4, header: 5, group: 6 };
@@ -224,7 +224,7 @@ const STYLES_XML = `${XML_HEADER}<styleSheet xmlns="${MAIN_NS}">`
 /**
  * @typedef {object} WorksheetSpec
  * @property {string} name - Sheet tab name, already passed through {@link sheetName}.
- * @property {{width: number, hidden?: boolean}[]} columns - Column widths in characters, in order.
+ * @property {readonly {width: number, hidden?: boolean}[]} columns - Column widths in characters, in order.
  * @property {(CellSpec|null)[][]} rows - Rows from the top; a null cell is left empty.
  * @property {string[]} [merges] - Merged ranges such as "A1:C1".
  * @property {number} [frozenRows] - Number of rows kept visible while scrolling.

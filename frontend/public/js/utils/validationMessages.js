@@ -70,7 +70,7 @@ function clearFormMessages(event) {
 export function bindValidationMessages(root = document) {
   // The message is set while the browser reports the problem, and cleared on the next edit or submit so the field is checked again.
   root.addEventListener("invalid", (event) => {
-    const field = event.target;
+    const field = /** @type {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement} */ (event.target);
     clearMessage(field);
     const message = validationMessage(field);
     if (message) field.setCustomValidity(message);

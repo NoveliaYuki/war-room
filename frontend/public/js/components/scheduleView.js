@@ -41,6 +41,8 @@ function getLocalDateString(offsetDays = 0) {
 
 /**
  * Formats a date string nicely (e.g. "Tuesday, Sep 22, 2026"); pass "short" for "Tue, Sep 22, 2026".
+ * @param {string} dateStr - The ISO date.
+ * @param {boolean | "short"} [weekday] - Whether to include the weekday, abbreviated for "short".
  */
 function formatNiceDate(dateStr, weekday = true) {
   if (!dateStr) return t("schedule.unscheduledDate");
@@ -203,7 +205,7 @@ export async function renderScheduleView(containerEl, modalEl, backdropEl, onGlo
   bindMeetingNotePreviews(containerEl);
   bindPastMeetingsDisclosure(containerEl);
 
-  containerEl.querySelectorAll("[data-meeting-card]").forEach((card) => {
+  /** @type {NodeListOf<HTMLElement>} */ (containerEl.querySelectorAll("[data-meeting-card]")).forEach((card) => {
     card.addEventListener("click", (event) => {
       if (!shouldOpenMeeting(event)) return;
       const { jobid: jobId, stageid: stageId } = card.dataset;

@@ -136,7 +136,7 @@ function translateAttributes(root, attribute) {
  * @param {ParentNode} [root=document] - Subtree to translate.
  */
 export function applyTranslations(root = document) {
-  root.querySelectorAll("[data-i18n]").forEach((element) => {
+  /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-i18n]")).forEach((element) => {
     element.textContent = t(element.dataset.i18n, readParams(element));
   });
   TRANSLATED_ATTRIBUTES.forEach((attribute) => translateAttributes(root, attribute));

@@ -9,23 +9,27 @@
 import { t } from "./i18n.js";
 
 /**
+ * @typedef {object} InlineEditOptions
+ * @property {() => string} [getValue] - Function returning the raw value to edit
+ * @property {boolean} [multiline=false] - Whether to use a textarea instead of an input
+ * @property {string} [placeholder=''] - Placeholder text for empty state
+ * @property {number} [maxLength] - Maximum character length
+ * @property {number} [rows] - Default rows for textarea
+ * @property {string} [eventName='dblclick'] - Event that starts inline editing.
+ * @property {boolean} [updateText=true] - Optimistically update element text immediately
+ * @property {(val: string) => string} [formatDisplay] - Formatter function for display value
+ * @property {(newValue: string) => Promise<void> | void} onSave - Callback when value is confirmed
+ * @property {() => void} [onCancel] - Callback when edit is cancelled
+ */
+
+/**
  * Attaches double-click inline editing to a target DOM element.
  * An element whose title already explains editing carries data-edit-titled and keeps that title.
  *
  * @param {HTMLElement} element - The DOM element to make editable.
- * @param {Object} options
- * @param {() => string} [options.getValue] - Function returning the raw value to edit
- * @param {boolean} [options.multiline=false] - Whether to use a textarea instead of an input
- * @param {string} [options.placeholder=''] - Placeholder text for empty state
- * @param {number} [options.maxLength] - Maximum character length
- * @param {number} [options.rows] - Default rows for textarea
- * @param {string} [options.eventName='dblclick'] - Event that starts inline editing.
- * @param {boolean} [options.updateText=true] - Optimistically update element text immediately
- * @param {(val: string) => string} [options.formatDisplay] - Formatter function for display value
- * @param {(newValue: string) => Promise<void> | void} options.onSave - Callback when value is confirmed
- * @param {() => void} [options.onCancel] - Callback when edit is cancelled
+ * @param {InlineEditOptions} [options] - How to edit the element.
  */
-export function makeInlineEditable(element, options = {}) {
+export function makeInlineEditable(element, options = /** @type {InlineEditOptions} */ ({})) {
   if (!element) return;
   element.classList.add("editable-text");
   const eventName = options.eventName || "dblclick";
@@ -51,9 +55,9 @@ function createInlineInput(rawValue, options) {
   const input = document.createElement(multiline ? "textarea" : "input");
   if (multiline) {
     input.className = "inline-edit-textarea";
-    input.rows = options.rows || Math.max(3, Math.min(12, rawValue.split("\n").length + 1));
+    /** @type {HTMLTextAreaElement} */ (input).rows = options.rows || Math.max(3, Math.min(12, rawValue.split("\n").length + 1));
   } else {
-    input.type = "text";
+    /** @type {HTMLInputElement} */ (input).type = "text";
     input.className = "inline-edit-input";
   }
   if (options.placeholder) input.placeholder = options.placeholder;

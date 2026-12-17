@@ -257,6 +257,20 @@ async function importBackup(view, state, onImported, allowEmpty = false) {
 }
 
 /**
+ * @typedef {object} ImportView
+ * @property {HTMLElement} section - The import section.
+ * @property {HTMLInputElement} input - The hidden file input.
+ * @property {HTMLElement} chooser - The button that opens the file picker.
+ * @property {HTMLElement} fileName - Shows the chosen file's name.
+ * @property {HTMLElement} preview - Shows what the file would change.
+ * @property {HTMLElement} backupPanel - The warning and confirmation shown for a backup.
+ * @property {HTMLInputElement} confirm - The backup replacement confirmation.
+ * @property {HTMLButtonElement} backupButton - Restores the chosen backup.
+ * @property {HTMLButtonElement} sheetButton - Applies the chosen spreadsheet.
+ * @property {HTMLElement} status - Reports the outcome.
+ */
+
+/**
  * Wires the import section.
  *
  * @param {ParentNode} root - Element that contains the rendered section.
@@ -265,7 +279,7 @@ async function importBackup(view, state, onImported, allowEmpty = false) {
  *   everything was saved and the dialog is still open.
  */
 export function bindDataImport(root, { demo = false, onImported }) {
-  const view = {
+  const view = /** @type {ImportView} */ ({
     section: root.querySelector("#data-import-section"),
     input: root.querySelector("#data-import-file"),
     chooser: root.querySelector("#data-import-choose"),
@@ -276,7 +290,7 @@ export function bindDataImport(root, { demo = false, onImported }) {
     backupButton: root.querySelector("#btn-import-backup"),
     sheetButton: root.querySelector("#btn-import-spreadsheet"),
     status: root.querySelector("#data-import-status"),
-  };
+  });
   const state = { demo, plan: null, backup: null, request: 0 };
   view.chooser.addEventListener("click", () => view.input.click());
   view.input.addEventListener("change", () => chooseFile(view, state));

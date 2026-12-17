@@ -21,7 +21,7 @@ export const ZIP_LIMITS = Object.freeze({ maxEntries: 500, maxEntrySize: 32 * 10
 /**
  * Returns an error whose code names why a file could not be read.
  *
- * @param {"unreadable"|"tooLarge"} code - Failure kind.
+ * @param {"unreadable"|"tooLarge"|"noSheets"} code - Failure kind.
  * @returns {Error} The error.
  */
 export function readError(code) {

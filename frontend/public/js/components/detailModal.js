@@ -420,7 +420,7 @@ function resolveDetailModalTarget(arg1, arg2, arg3, arg4) {
  * Accepts either (arg1: jobId, arg2: onGlobalRefresh)
  * or (arg1: modalEl, arg2: backdropEl, arg3: jobId, arg4: onGlobalRefresh)
  */
-export async function openDetailModal(arg1, arg2, arg3, arg4, { stageId } = {}) {
+export async function openDetailModal(arg1, arg2, arg3, arg4, { stageId } = /** @type {{ stageId?: string }} */ ({})) {
   const requestId = ++detailLoadRequestId;
   cancelPendingFlipClose();
   const { modalEl, backdropEl, jobId, onGlobalRefresh } = resolveDetailModalTarget(arg1, arg2, arg3, arg4);
@@ -1653,11 +1653,11 @@ function bindStageCreation({ modalEl, job, stages, refreshModal }) {
     if (modalEl.querySelector(".stage-create-form")) return;
     const form = document.createElement("div");
     form.innerHTML = renderStageCreateForm();
-    const stageForm = form.firstElementChild;
+    const stageForm = /** @type {HTMLFormElement} */ (form.firstElementChild);
     const insertionPoint = trigger.id === "btn-add-stage-tab" ? trigger.closest(".stage-navigation") : trigger;
     insertionPoint.after(stageForm);
     trigger.hidden = true;
-    const titleInput = stageForm.querySelector('[name="custom_title"]');
+    const titleInput = /** @type {HTMLElement} */ (stageForm.querySelector('[name="custom_title"]'));
     const cancel = () => {
       stageForm.remove();
       trigger.hidden = false;
@@ -1672,8 +1672,8 @@ function bindStageCreation({ modalEl, job, stages, refreshModal }) {
     });
     stageForm.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const submit = stageForm.querySelector(".stage-create-save");
-      const error = stageForm.querySelector(".stage-create-error");
+      const submit = /** @type {HTMLButtonElement} */ (stageForm.querySelector(".stage-create-save"));
+      const error = /** @type {HTMLElement} */ (stageForm.querySelector(".stage-create-error"));
       const data = new FormData(stageForm);
       submit.disabled = true;
       error.hidden = true;
@@ -1681,8 +1681,8 @@ function bindStageCreation({ modalEl, job, stages, refreshModal }) {
         await api.createStage({
           job_id: job.id,
           stage_type: data.get("stage_type"),
-          custom_title: data.get("custom_title").trim(),
-          description: data.get("description").trim(),
+          custom_title: /** @type {string} */ (data.get("custom_title")).trim(),
+          description: /** @type {string} */ (data.get("description")).trim(),
           status: "pending",
         });
         activeStageIndex = stages.length;
@@ -2298,7 +2298,7 @@ async function saveStageSchedule(event, form, stage, onSaved) {
   try {
     event.preventDefault();
     const data = new FormData(form);
-    const meetingType = data.get("meeting_type");
+    const meetingType = /** @type {string} */ (data.get("meeting_type"));
     await api.scheduleMeeting(stage.id, {
       meeting_date: data.get("meeting_date"),
       meeting_time: data.get("meeting_time"),

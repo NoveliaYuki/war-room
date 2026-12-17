@@ -223,9 +223,22 @@ function readCvVersion(cell, context) {
 }
 
 /**
+ * @typedef {object} ImportContext
+ * @property {number} dateOffset - Offset that converts the file's date serial numbers to dates.
+ * @property {ApiRecord[]} jobs - Every saved process.
+ * @property {Map<string, ApiRecord>} jobsById - Saved processes by ID.
+ * @property {ApiRecord[]} periods - Saved search periods.
+ * @property {Map<string, string>} periodNames - Search period names by ID.
+ * @property {Map<string, ApiRecord[]>} stagesByJob - Each process's stages, with their questions, by process ID.
+ * @property {Map<string, ApiRecord>} technologies - Saved technologies by folded name or alias.
+ * @property {ApiRecord[]} cvVersions - Saved CV versions.
+ * @property {LabelIndex} labels - Labels in every supported language.
+ */
+
+/**
  * @callback CellReader
  * @param {unknown} cell - Value read from the file.
- * @param {object} context - Labels, catalogs, and the file's date offset.
+ * @param {ImportContext} context - Labels, catalogs, and the file's date offset.
  * @returns {{value: unknown}|{problem: string, params: Record<string, string>}} The stored value, or why it cannot be read.
  */
 
