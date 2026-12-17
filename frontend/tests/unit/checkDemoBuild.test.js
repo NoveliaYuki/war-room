@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the static demo build check: required files, deployment headers, and the failures it reports.
+ */
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkDemoBuild } from "../../scripts/check-demo-build.mjs";
 import { createTempTree, removeTempTrees } from "./tempTree.js";
@@ -13,6 +17,7 @@ const headerNames = [
 const requiredFiles = ["index.html", "runtime-config.json", "_headers", "public/js/boot.js", "demo/demoStore.js"];
 
 /**
+ * Builds a deployment headers file with one entry per name.
  * @param {string[]} [names] - Header names to include.
  * @returns {string} A deployment headers file protecting every path.
  */
@@ -21,6 +26,7 @@ function headersWith(names = headerNames) {
 }
 
 /**
+ * Builds the files of a demo bundle that passes every check.
  * @param {Record<string, string | undefined>} [overrides] - Files to replace, or remove when undefined.
  * @returns {Record<string, string>} A valid demo bundle.
  */

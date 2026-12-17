@@ -1,7 +1,14 @@
+/**
+ * @fileoverview Unit tests for the demo attachment file store, run over an in-memory IndexedDB.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeIndexedDb } from "./fakeIndexedDb.js";
 
-/** Loads the real attachment store module. */
+/**
+ * Loads the real attachment store module.
+ * @returns {Promise<typeof import("../../demo/fileStore.js")>} The store module.
+ */
 async function loadFileStore() {
   return /** @type {Promise<typeof import("../../demo/fileStore.js")>} */ (import("../../demo/fileStore.js"));
 }
@@ -12,7 +19,10 @@ describe("demo attachment file store", () => {
   /** @type {ReturnType<typeof createFakeIndexedDb>} */
   let fake;
 
-  /** Returns the persisted attachment records of the fake database. */
+  /**
+   * Returns the persisted attachment records of the fake database.
+   * @returns {Map<string, unknown>} Records keyed by attachment ID.
+   */
   const stored = () => /** @type {Map<string, unknown>} */ (fake.databases.get(DB_NAME)?.get("attachments"));
 
   /** @type {{ saveFile: Function, readFile: Function, deleteFile: Function, replaceFiles: Function }} */

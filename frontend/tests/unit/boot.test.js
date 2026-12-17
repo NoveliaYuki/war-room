@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Unit tests for the shared frontend boot: loading skeletons, the choice between the backend and demo adapters, and the
+ * sign-in gate.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -32,7 +37,7 @@ describe("shared frontend boot", () => {
           return new Promise((resolve) => {
             finishConfig = resolve;
           });
-        return Promise.resolve({ ok: false }); // No session; the sign-in gate renders harmlessly without blocking this test.
+        return Promise.resolve({ ok: false });
       }),
     );
     const boot = import("../../public/js/boot.js");
@@ -57,7 +62,7 @@ describe("shared frontend boot", () => {
           return new Promise((resolve) => {
             finishConfig = resolve;
           });
-        return Promise.resolve({ ok: false }); // No session; the sign-in gate renders harmlessly without blocking this test.
+        return Promise.resolve({ ok: false });
       }),
     );
     const boot = import("../../public/js/boot.js");

@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Unit tests for the demo store's sample data, search periods, technologies, and CV versions, and that plaintext backup
+ * transfer is unavailable in the browser demo.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const files = vi.hoisted(() => new Map());

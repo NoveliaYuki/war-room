@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for resolving local module imports that have no file extension.
+ */
+
 import { describe, expect, it } from "vitest";
 import path from "node:path";
 import { resolveLocalImport } from "../../scripts/moduleResolution.js";

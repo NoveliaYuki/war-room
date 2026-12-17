@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the language selectors: their options, switching, and staying in sync.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 beforeEach(() => {

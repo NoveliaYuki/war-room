@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for sanitizing text and links before they are shown.
+ */
+
 import { describe, it, expect } from "vitest";
 import { escapeHtml, escapeAttr, safeUrl } from "../../public/js/utils/sanitize.js";
 

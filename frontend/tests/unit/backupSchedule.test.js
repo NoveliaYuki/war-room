@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the Google Drive backup schedule: the wording of each schedule and the control that edits it.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { api } = vi.hoisted(() => ({
@@ -27,8 +31,9 @@ function container() {
 }
 
 /**
- * @param {HTMLElement} element
- * @param {string} frequency
+ * Selects one backup frequency in the schedule form and reports the change.
+ * @param {HTMLElement} element - Rendered schedule control.
+ * @param {string} frequency - Value of the frequency radio to check.
  */
 function choose(element, frequency) {
   element.querySelectorAll("input[name=backup-frequency]").forEach((radio) => {
@@ -37,7 +42,11 @@ function choose(element, frequency) {
   element.querySelector("#backup-schedule-form").dispatchEvent(new Event("change"));
 }
 
-/** @param {Record<string, unknown>} [overrides] */
+/**
+ * Builds a saved weekly schedule as the server returns it.
+ * @param {Record<string, unknown>} [overrides] - Fields to replace.
+ * @returns {{ frequency: string } & Record<string, any>} The schedule record.
+ */
 function saved(overrides = {}) {
   return {
     frequency: "weekly",

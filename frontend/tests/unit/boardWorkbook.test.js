@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the board spreadsheet export: the process and question sheets, their columns, dates, and localized headers.
+ */
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LANGUAGES, setLanguage } from "../../public/js/i18n.js";
 import {
@@ -16,7 +20,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Returns Unix seconds for a local calendar date at noon, so the test does not depend on the time zone. */
+/**
+ * Returns Unix seconds for a local calendar date at noon, so the test does not depend on the time zone.
+ * @param {number} year - Calendar year.
+ * @param {number} month - Month, from 1 to 12.
+ * @param {number} day - Day of the month.
+ * @returns {number} Unix seconds.
+ */
 function localNoon(year, month, day) {
   return Math.floor(new Date(year, month - 1, day, 12).getTime() / 1000);
 }
@@ -54,7 +64,12 @@ const fullJob = {
 
 const values = (row) => row.map((cell) => cell?.value);
 
-/** Returns a board data row as a map from column header (without its number) to value. */
+/**
+ * Returns a board data row as a map from column header (without its number) to value.
+ * @param {{ rows: any[][] }} sheet - Sheet whose second row holds the headers.
+ * @param {number} [index] - Row to read.
+ * @returns {Record<string, any>} Cell values by header.
+ */
 function boardRow(sheet, index = 2) {
   const headers = sheet.rows[1].map((cell) => cell.value.replace(/^\d+\.\d+ /, ""));
   return Object.fromEntries(headers.map((header, column) => [header, sheet.rows[index][column].value]));

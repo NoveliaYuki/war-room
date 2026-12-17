@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for converting Markdown to plain text.
+ */
+
 import { describe, expect, it } from "vitest";
 import { markdownToText } from "../../public/js/utils/markdownText.js";
 

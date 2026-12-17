@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Unit tests for the process detail modal: rendering, history, inline edits, stages, questions, meetings, and the
+ * resizable pane.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -287,13 +292,15 @@ describe("detail modal", () => {
     expect(toast).toHaveBeenCalledWith("save failed", "error");
   });
 
-  it("supports keyboard and pointer resizing and remembers the pane ratio", async () => {
+  let handle, layout, frames, requestFrame, cancelFrame;
+
+  async function resizePaneWithKeyboard() {
     api.getJob.mockResolvedValue(job());
-    const modal = document.querySelector("#detail-modal");
+    modal = document.querySelector("#detail-modal");
     await openDetailModal("job-1");
 
-    const handle = modal.querySelector(".split-pane-resizer");
-    const layout = modal.querySelector(".modal-split-layout");
+    handle = modal.querySelector(".split-pane-resizer");
+    layout = modal.querySelector(".modal-split-layout");
     expect(handle.getAttribute("role")).toBe("separator");
     expect(handle.getAttribute("aria-valuenow")).toBe("47");
     expect(handle.getAttribute("aria-valuemin")).toBe("20");
@@ -310,7 +317,7 @@ describe("detail modal", () => {
     handle.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
     expect(handle.getAttribute("aria-valuenow")).toBe("80");
 
-    layout.getBoundingClientRect = () => /** @type {DOMRect} */ (/** @type {unknown} */ ({ left: 0, width: 1000 })); // partial DOMRect: only the fields the resizer reads
+    layout.getBoundingClientRect = () => /** @type {DOMRect} */ (/** @type {unknown} */ ({ left: 0, width: 1000 }));
     const secondaryPointerDown = new Event("pointerdown", { bubbles: true, cancelable: true });
     Object.defineProperty(secondaryPointerDown, "button", { value: 2 });
     handle.dispatchEvent(secondaryPointerDown);
@@ -319,12 +326,12 @@ describe("detail modal", () => {
     const pointerDown = new Event("pointerdown", { bubbles: true, cancelable: true });
     Object.defineProperty(pointerDown, "button", { value: 0 });
     handle.dispatchEvent(pointerDown);
-    const frames = [];
-    const requestFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+    frames = [];
+    requestFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
       frames.push(callback);
       return frames.length;
     });
-    const cancelFrame = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    cancelFrame = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
     const pointerMove = (clientX) => {
       const moveEvent = new Event("pointermove");
       Object.defineProperty(moveEvent, "clientX", { value: clientX });
@@ -334,6 +341,9 @@ describe("detail modal", () => {
     pointerMove(150);
     expect(requestFrame).toHaveBeenCalledTimes(1);
     expect(window.localStorage.getItem("war-room-detail-split-ratio")).toBe("80");
+  }
+
+  async function resizePaneWithPointer() {
     frames[0]();
     expect(handle.getAttribute("aria-valuemin")).toBe("35");
     expect(handle.getAttribute("aria-valuemax")).toBe("59");
@@ -363,6 +373,11 @@ describe("detail modal", () => {
 
     await openDetailModal("job-1");
     expect(modal.querySelector(".split-pane-resizer").getAttribute("aria-valuenow")).toBe("35");
+  }
+
+  it("supports keyboard and pointer resizing and remembers the pane ratio", async () => {
+    await resizePaneWithKeyboard();
+    await resizePaneWithPointer();
   });
 
   it("uses the default pane ratio for invalid or unavailable browser storage", async () => {
@@ -632,7 +647,7 @@ describe("detail modal", () => {
     expect(modal.querySelector(".stage-hero-title").textContent).toBe("Leadership");
   });
 
-  it("keeps the selected stage visible without snapping it to the left edge", async () => {
+  function scrollSelectedStageIntoView() {
     const stages = [
       { id: "s1", stage_type: "HR", status: "completed", questions: [] },
       { id: "s2", stage_type: "Technical", status: "current", questions: [] },
@@ -640,7 +655,12 @@ describe("detail modal", () => {
     api.getJob.mockResolvedValue(job(stages));
     const originalRect = HTMLElement.prototype.getBoundingClientRect;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      /** @this {HTMLElement} */ function () {
+      /**
+       * Gives the stage tab bar and its active tab fixed geometry, since happy-dom has no layout.
+       * @this {HTMLElement}
+       * @returns {DOMRect} The fixed rectangle, or the real one for other elements.
+       */
+      function () {
         if (this.classList?.contains("stages-tab-bar")) {
           if (!this.dataset.testScrollSetup) {
             Object.defineProperties(this, {
@@ -670,6 +690,9 @@ describe("detail modal", () => {
         return originalRect.call(this);
       },
     );
+  }
+
+  async function keepSelectedStageOffTheEdge() {
     vi.stubGlobal(
       "matchMedia",
       vi.fn(() => ({ matches: false })),
@@ -700,6 +723,11 @@ describe("detail modal", () => {
     expect(modal.querySelector(".stages-tab-bar").scrollLeft).toBe(140);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  }
+
+  it("keeps the selected stage visible without snapping it to the left edge", async () => {
+    scrollSelectedStageIntoView();
+    await keepSelectedStageOffTheEdge();
   });
 
   it("opens and cancels the edit details form", async () => {
@@ -988,7 +1016,9 @@ describe("detail modal", () => {
     expect(modal.querySelector(".editable-job-status").textContent).toBe("Waiting");
   });
 
-  it("covers active stage recruiter, interviewer, question, and stage action handlers", async () => {
+  let fixture, modal;
+
+  async function editStageRecruiter() {
     const stages = [
       { id: "s1", stage_type: "HR", custom_title: "Screen", status: "completed", questions: [] },
       {
@@ -1000,13 +1030,13 @@ describe("detail modal", () => {
         questions: [{ id: "q1", question: "Scale?", is_asked: false, answer_notes: "" }],
       },
     ];
-    const fixture = { ...job(stages), interviewers: [{ name: "Alex", role: "Engineer", notes: "Staff" }] };
+    fixture = { ...job(stages), interviewers: [{ name: "Alex", role: "Engineer", notes: "Staff" }] };
     api.getJob.mockResolvedValue(fixture);
     vi.stubGlobal(
       "confirm",
       vi.fn(() => true),
     );
-    const modal = document.querySelector("#detail-modal");
+    modal = document.querySelector("#detail-modal");
     await openDetailModal(modal, document.querySelector("#modal-backdrop"), fixture.id);
     expect(modal.querySelector(".editable-stage-notes").textContent).toBe("Discuss platform ownership");
 
@@ -1022,7 +1052,9 @@ describe("detail modal", () => {
     expect(api.updateStage).toHaveBeenCalledWith("s2", { recruiter_agency: "Product" });
     await editInline(modal, ".editable-stage-recruiter-contact", "https://example.com/profile");
     expect(api.updateStage).toHaveBeenCalledWith("s2", { recruiter_contact: "https://example.com/profile" });
+  }
 
+  async function editStageInterviewers() {
     await editInline(modal, ".editable-stage-interviewer-name", "Taylor");
     expect(api.updateStage).toHaveBeenCalledWith("s2", {
       interviewers: [{ name: "Taylor", role: "Engineer", notes: "Staff" }],
@@ -1054,7 +1086,9 @@ describe("detail modal", () => {
     /** @type {HTMLElement} */ (modal.querySelector(".btn-del-stage-interviewer")).click();
     await tick();
     expect(api.updateStage).toHaveBeenCalledWith("s2", { interviewers: [] });
+  }
 
+  async function editQuestionsAndRunStageActions() {
     /** @type {HTMLTextAreaElement} */ (modal.querySelector(".q-notes")).value = "Discuss failure domains";
     modal.querySelector(".q-notes").dispatchEvent(new Event("change"));
     /** @type {HTMLElement} */ (modal.querySelector(".q-del")).click();
@@ -1093,6 +1127,12 @@ describe("detail modal", () => {
     expect(api.setCurrentStage).toHaveBeenCalledWith("s2");
     expect(api.reorderStages).toHaveBeenCalledWith(fixture.id, ["s2", "s1"]);
     expect(api.deleteStage).toHaveBeenCalledWith("s1");
+  }
+
+  it("covers active stage recruiter, interviewer, question, and stage action handlers", async () => {
+    await editStageRecruiter();
+    await editStageInterviewers();
+    await editQuestionsAndRunStageActions();
   });
 
   it("adds interviewers with an inline form and keeps it open when saving fails", async () => {
@@ -1128,15 +1168,17 @@ describe("detail modal", () => {
     expect(toast).toHaveBeenCalledWith("Could not save interviewer", "error");
   });
 
-  it("supports adding stages and scheduling, clearing, and canceling meetings", async () => {
+  let form;
+
+  async function addStages() {
     const stages = [{ id: "s1", stage_type: "HR", status: "current", questions: [] }];
-    const fixture = job(stages);
+    fixture = job(stages);
     api.getJob.mockResolvedValue(fixture);
     vi.stubGlobal(
       "confirm",
       vi.fn(() => true),
     );
-    const modal = document.querySelector("#detail-modal");
+    modal = document.querySelector("#detail-modal");
     await openDetailModal(modal, document.querySelector("#modal-backdrop"), fixture.id);
     /** @type {HTMLElement} */ (modal.querySelector("#btn-add-stage-tab")).click();
     await submitStageForm(modal, { title: "Culture", type: "Cultural", description: "Leadership values" });
@@ -1154,11 +1196,14 @@ describe("detail modal", () => {
 
     await openDetailModal(modal, document.querySelector("#modal-backdrop"), fixture.id);
     /** @type {HTMLElement} */ (modal.querySelector(".btn-edit-meeting-schedule")).click();
-    const form = modal.querySelector("#schedule-stage-form");
+    form = modal.querySelector("#schedule-stage-form");
     expect(/** @type {HTMLInputElement} */ (form.querySelector('[name="meeting_date"]')).value).toBe(
       new Date().toISOString().slice(0, 10),
     );
     expect(/** @type {HTMLSelectElement} */ (form.querySelector('[name="meeting_type"]')).value).toBe("video");
+  }
+
+  async function scheduleClearAndCancelMeetings() {
     /** @type {HTMLInputElement} */ (form.querySelector('[name="meeting_date"]')).value = "2026-10-01";
     /** @type {HTMLInputElement} */ (form.querySelector('[name="meeting_time"]')).value = "11:00";
     /** @type {HTMLSelectElement} */ (form.querySelector('[name="meeting_type"]')).value = "onsite";
@@ -1202,6 +1247,11 @@ describe("detail modal", () => {
       meeting_url: null,
       meeting_type: "onsite",
     });
+  }
+
+  it("supports adding stages and scheduling, clearing, and canceling meetings", async () => {
+    await addStages();
+    await scheduleClearAndCancelMeetings();
   });
 
   it("collects and shows a Google Maps link for on-site interviews", async () => {
@@ -1333,7 +1383,7 @@ describe("detail modal", () => {
     ).toBe("phone");
   });
 
-  it("renders stage-level data, inherited interviewer data, and safe meeting fallbacks", async () => {
+  async function renderStageLevelData() {
     const stages = [
       { id: "s1", stage_type: "HR", status: "completed", questions: [], interviewers: [] },
       {
@@ -1349,7 +1399,7 @@ describe("detail modal", () => {
         interviewers: [],
       },
     ];
-    const fixture = {
+    fixture = {
       ...job(stages),
       job_post_url: "javascript:alert(1)",
       interviewers: [{ name: "Shared interviewer", role: "", notes: "" }],
@@ -1360,7 +1410,7 @@ describe("detail modal", () => {
     };
     api.getJob.mockResolvedValue(fixture);
     await openDetailModal("job-1");
-    const modal = document.querySelector("#detail-modal");
+    modal = document.querySelector("#detail-modal");
     expect(modal.querySelector(".meeting-format-pill").classList.contains("pill-video")).toBe(true);
     expect(modal.querySelector('a[href^="javascript:"]')).toBeNull();
     expect(modal.querySelector(".interviewer-name").textContent).toBe("Shared interviewer");
@@ -1370,6 +1420,9 @@ describe("detail modal", () => {
     expect(modal.querySelector(".job-details-group").textContent).not.toContain("Additional Files");
     expect(modal.querySelector(".split-pane-left .stage-focus-group")).toBeNull();
     expect(modal.querySelector(".split-pane-right .stage-focus-group")).not.toBeNull();
+  }
+
+  async function renderMeetingFallbacks() {
     const rightPane = modal.querySelector(".split-pane-right");
     expect(
       rightPane
@@ -1410,9 +1463,16 @@ describe("detail modal", () => {
     expect(modal.querySelector(".btn-toggle-reachout")).toBeNull();
     expect(modal.querySelector("#btn-init-first-stage")).not.toBeNull();
     expect(modal.querySelector(".attachment-chip")).toBeNull();
+  }
+
+  it("renders stage-level data, inherited interviewer data, and safe meeting fallbacks", async () => {
+    await renderStageLevelData();
+    await renderMeetingFallbacks();
   });
 
-  it("synchronizes stage-one recruiter edits and treats empty uploads as a no-op", async () => {
+  let file;
+
+  async function syncStageOneRecruiter() {
     const fixture = job([
       {
         id: "s1",
@@ -1424,7 +1484,7 @@ describe("detail modal", () => {
       { id: "s2", stage_type: "Technical", status: "pending", questions: [], interviewers: [] },
     ]);
     api.getJob.mockResolvedValue(fixture);
-    const modal = document.querySelector("#detail-modal");
+    modal = document.querySelector("#detail-modal");
     await openDetailModal("job-1");
 
     const recruiterType = /** @type {HTMLSelectElement} */ (modal.querySelector(".stage-recruiter-source-select"));
@@ -1445,14 +1505,16 @@ describe("detail modal", () => {
     modal.querySelector("#file-upload-general-input").dispatchEvent(new Event("change"));
     expect(modal.querySelector("#file-upload-stage-input")).toBeNull();
 
-    const file = new File(["resume"], "resume.pdf", { type: "application/pdf" });
+    file = new File(["resume"], "resume.pdf", { type: "application/pdf" });
     const generalUpload = modal.querySelector("#file-upload-general-input");
     Object.defineProperty(generalUpload, "files", { configurable: true, value: [file] });
     api.uploadAttachment.mockRejectedValueOnce(new Error("general upload failed"));
     generalUpload.dispatchEvent(new Event("change"));
     await tick();
     expect(toast).toHaveBeenCalledWith("general upload failed", "error");
+  }
 
+  async function ignoreEmptyUploads() {
     const retryUpload = modal.querySelector("#file-upload-general-input");
     Object.defineProperty(retryUpload, "files", { configurable: true, value: [file] });
     retryUpload.dispatchEvent(new Event("change"));
@@ -1491,10 +1553,17 @@ describe("detail modal", () => {
     /** @type {HTMLElement} */ (modal.querySelector(".btn-del-stage-interviewer")).click();
     await tick();
     expect(api.updateStage).toHaveBeenCalledWith("s1", { interviewers: [] });
+  }
+
+  it("synchronizes stage-one recruiter edits and treats empty uploads as a no-op", async () => {
+    await syncStageOneRecruiter();
+    await ignoreEmptyUploads();
   });
 
-  it("renders undisclosed jobs and optional stage content without unsafe links", async () => {
-    const fixture = {
+  let previousToast, inlineToast;
+
+  async function renderUndisclosedJob() {
+    fixture = {
       ...job([
         {
           id: "s1",
@@ -1529,13 +1598,16 @@ describe("detail modal", () => {
       attachments: [],
     };
     api.getJob.mockResolvedValue(fixture);
-    const previousToast = window.showToast;
-    const inlineToast = vi.fn();
+    previousToast = window.showToast;
+    inlineToast = vi.fn();
     window.showToast = inlineToast;
-    const modal = document.querySelector("#detail-modal");
+    modal = document.querySelector("#detail-modal");
     await openDetailModal(null, null, "job-1");
 
     expect(modal.querySelector(".modal-company").classList.contains("is-unknown")).toBe(true);
+  }
+
+  async function renderOptionalStageContent() {
     expect(modal.querySelector(".salary-tag").textContent.toLowerCase()).toContain("undisclosed");
     expect(modal.querySelector(".referral-tag").textContent).toContain("Referral");
     expect(modal.querySelector(".modal-meta-pills .recruiter-badge")).toBeNull();
@@ -1581,6 +1653,11 @@ describe("detail modal", () => {
     expect(modal.querySelector(".attachment-chip")).toBeNull();
     if (previousToast === undefined) delete window.showToast;
     else window.showToast = previousToast;
+  }
+
+  it("renders undisclosed jobs and optional stage content without unsafe links", async () => {
+    await renderUndisclosedJob();
+    await renderOptionalStageContent();
   });
 
   it("handles custom stage fallbacks, meeting formats, optional links, and canceled destructive actions", async () => {
@@ -1651,7 +1728,7 @@ describe("detail modal", () => {
     vi.unstubAllGlobals();
   });
 
-  it("reports failures from stage, question, meeting, and job actions", async () => {
+  async function failStageAndQuestionActions() {
     const stages = [
       { id: "s1", stage_type: "HR", status: "completed", questions: [] },
       {
@@ -1666,7 +1743,7 @@ describe("detail modal", () => {
       "confirm",
       vi.fn(() => true),
     );
-    const modal = document.querySelector("#detail-modal");
+    modal = document.querySelector("#detail-modal");
     await openDetailModal("job-1");
 
     api.updateJob.mockRejectedValueOnce(new Error("status failed"));
@@ -1683,6 +1760,9 @@ describe("detail modal", () => {
     /** @type {HTMLElement} */ (modal.querySelector("#stage-tab-0")).click();
     await tick();
     /** @type {HTMLElement} */ (modal.querySelector("#btn-move-stage-down")).click();
+  }
+
+  async function failMeetingAndJobActions() {
     /** @type {HTMLElement} */ (modal.querySelector("#stage-tab-1")).click();
     await tick();
     api.updateQuestion.mockRejectedValueOnce(new Error("question notes failed"));
@@ -1716,6 +1796,11 @@ describe("detail modal", () => {
     modal.querySelector(".edit-process-form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await tick();
     expect(toast).toHaveBeenCalledWith("job update failed", "error");
+  }
+
+  it("reports failures from stage, question, meeting, and job actions", async () => {
+    await failStageAndQuestionActions();
+    await failMeetingAndJobActions();
   });
 
   it("submits edited details and derives salary fields from entered bounds", async () => {
@@ -1755,10 +1840,12 @@ describe("detail modal", () => {
     );
   });
 
-  it("derives salary bounds for maximum-only and undisclosed ranges in the edit form", async () => {
-    const original = job();
+  let original;
+
+  async function submitMaximumOnlySalary() {
+    original = job();
     api.getJob.mockResolvedValue(original);
-    const modal = document.querySelector("#detail-modal");
+    modal = document.querySelector("#detail-modal");
     await openDetailModal(modal, document.querySelector("#modal-backdrop"), "job-1");
     /** @type {HTMLElement} */ (modal.querySelector(".btn-edit-details")).click();
     await tick();
@@ -1778,7 +1865,9 @@ describe("detail modal", () => {
         salary_max: 90000,
       }),
     );
+  }
 
+  async function submitMinimumOnlySalary() {
     await openDetailModal(modal, document.querySelector("#modal-backdrop"), "job-1");
     /** @type {HTMLElement} */ (modal.querySelector(".btn-edit-details")).click();
     await tick();
@@ -1802,7 +1891,9 @@ describe("detail modal", () => {
         salary_max: null,
       }),
     );
+  }
 
+  async function submitUndisclosedSalary() {
     api.getJob.mockResolvedValue({
       ...original,
       salary_min: null,
@@ -1840,5 +1931,11 @@ describe("detail modal", () => {
         is_referral: true,
       }),
     );
+  }
+
+  it("derives salary bounds for maximum-only and undisclosed ranges in the edit form", async () => {
+    await submitMaximumOnlySalary();
+    await submitMinimumOnlySalary();
+    await submitUndisclosedSalary();
   });
 });

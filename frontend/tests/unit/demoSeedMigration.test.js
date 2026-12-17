@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for replacing outdated demo sample records while keeping saved progress and notes.
+ */
+
 import { describe, expect, it } from "vitest";
 import { migrateLegacyDemoJob } from "../../public/js/utils/demoMigration.js";
 

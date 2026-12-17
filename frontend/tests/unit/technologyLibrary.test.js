@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the technology library dialog: names, aliases, removing a used technology, and failed catalog actions.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { api, toast } = vi.hoisted(() => ({

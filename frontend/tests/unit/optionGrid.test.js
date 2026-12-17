@@ -1,10 +1,19 @@
+/**
+ * @fileoverview Unit tests for option grids: keeping columns while every label fits and stacking them when one overflows.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let observers;
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
-/** Gives an option a measured width; happy-dom has no layout of its own. */
+/**
+ * Gives an option a measured width; happy-dom has no layout of its own.
+ * @param {HTMLElement} option - Option element to measure.
+ * @param {number} scrollWidth - Width its content needs.
+ * @param {number} [clientWidth] - Width it has.
+ */
 function setOptionWidth(option, scrollWidth, clientWidth = 100) {
   Object.defineProperty(option, "scrollWidth", { configurable: true, get: () => scrollWidth });
   Object.defineProperty(option, "clientWidth", { configurable: true, get: () => clientWidth });

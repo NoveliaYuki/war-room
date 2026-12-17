@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the demo store's processes: listing and filtering, single processes, stages, questions, and attachments.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DAY,
@@ -28,7 +32,12 @@ const catalog = [
   { id: "tech-b", name: "Beta", aliases: ["B"] },
 ];
 
-/** Loads the store over a settled board holding the given jobs. */
+/**
+ * Loads the store over a settled board holding the given jobs.
+ * @param {object[]} jobs - Saved processes.
+ * @param {Record<string, unknown>} [extra] - More saved board fields.
+ * @returns {Promise<any>} The store's API.
+ */
 async function loadWith(jobs, extra = {}) {
   seedSettledStorage({ jobs, technologies: catalog, ...extra });
   return (await loadStore()).demoApi;
@@ -714,7 +723,11 @@ describe("demo processes: interview questions", () => {
 });
 
 describe("demo processes: attachments", () => {
-  /** Builds the form data the upload dialog sends. */
+  /**
+   * Builds the form data the upload dialog sends.
+   * @param {Record<string, string | Blob>} fields - Form fields by name.
+   * @returns {FormData} The form data.
+   */
   function uploadForm(fields) {
     const form = new FormData();
     Object.entries(fields).forEach(([key, value]) => form.append(key, value));

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the guard that runs a script only when it is the entry point.
+ */
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { symlink } from "node:fs/promises";
 import path from "node:path";

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the CV library dialog: listing, uploading, downloading, and deleting CV versions.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { api, toast, confirmAction } = vi.hoisted(() => ({
@@ -230,7 +234,11 @@ describe("CV library", () => {
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     let downloadedName = "";
     const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
-      /** @this {HTMLAnchorElement} */ function () {
+      /**
+       * Remembers the file name the clicked link would download.
+       * @this {HTMLAnchorElement}
+       */
+      function () {
         downloadedName = this.download;
       },
     );

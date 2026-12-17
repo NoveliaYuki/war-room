@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for calendar date formatting.
+ */
+
 import { describe, expect, it } from "vitest";
 import { formatCalendarDate } from "../../public/js/utils/date.js";
 

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the CRC-32 checksum and for writing ZIP archives.
+ */
+
 import { describe, expect, it } from "vitest";
 import { crc32, createZip } from "../../public/js/utils/zip.js";
 import { readZip } from "./zipReader.js";

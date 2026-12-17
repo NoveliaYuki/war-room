@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for the company avatar: its shapes and sizes, the logo markup, and the fallback when there is no logo.
+ */
+
 import { describe, it, expect } from "vitest";
 import { generateAvatarSvg, renderCompanyAvatar } from "../../public/js/avatar.js";
 import { api, useApiAdapter } from "../../public/js/api.js";
@@ -52,7 +56,7 @@ describe("avatar", () => {
   });
 
   it("shows the geometric fallback when the selected data source has no logo", () => {
-    const backendLogoUrl = /** @type {Record<string, any>} */ (api).getCompanyLogoUrl; // The api proxy is typed as an empty object.
+    const backendLogoUrl = /** @type {Record<string, any>} */ (api).getCompanyLogoUrl;
     useApiAdapter({ getCompanyLogoUrl: () => "" });
     expect(renderCompanyAvatar("Unlisted Company")).toContain("avatar-svg-wrapper");
     useApiAdapter({ getCompanyLogoUrl: backendLogoUrl });

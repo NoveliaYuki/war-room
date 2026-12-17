@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Unit tests for the Google account menu: connecting, choosing a Drive folder, backing up, theme, sign out, and revoking
+ * access.
+ */
+
 import { describe, expect, it, vi } from "vitest";
 
 /**
@@ -104,7 +109,6 @@ describe("google account menu", () => {
     );
     /** @type {HTMLElement} */ (document.querySelector("#btn-data-management-menu")).click();
     await flush();
-    // The demo exports and imports spreadsheets; only the encrypted backup format is unavailable.
     expect(
       /** @type {HTMLInputElement} */ (document.querySelector("input[name=data-export-format][value=backup]")).disabled,
     ).toBe(true);
@@ -127,7 +131,9 @@ describe("google account menu", () => {
     document.body.dataset.demo = "false";
   });
 
-  it("connects state, folder choice, backup now, theme, sign out and revoke", async () => {
+  let driveBackupButton, failPickerLoad, pickerLoadError, originalHeadAppend, pickerCallback;
+
+  function connectAndChooseFolder() {
     document.body.dataset.demo = "false";
     document.body.innerHTML = accountDom();
     mocks.api.getJobCounts.mockResolvedValue({ all: 0, waiting: 0, ongoing: 0, accepted: 0, rejected: 0 });
@@ -160,6 +166,9 @@ describe("google account menu", () => {
       last_status: "ok",
       last_backup_at: "2026-01-01T00:00:00Z",
     });
+  }
+
+  async function runBackupNow() {
     mocks.api.revokeGoogleDrive.mockResolvedValue({ success: true });
     mocks.api.signOut.mockResolvedValue({ success: true });
     mocks.confirmAction.mockResolvedValue(true);
@@ -181,7 +190,7 @@ describe("google account menu", () => {
 
     /** @type {HTMLElement} */ (document.querySelector("#btn-data-management-menu")).click();
     await flush();
-    const driveBackupButton = /** @type {HTMLButtonElement} */ (document.querySelector("#btn-google-drive-backup"));
+    driveBackupButton = /** @type {HTMLButtonElement} */ (document.querySelector("#btn-google-drive-backup"));
     expect(driveBackupButton.textContent).toContain("Back up to Google Drive");
     driveBackupButton.click();
     await flush();
@@ -189,6 +198,9 @@ describe("google account menu", () => {
     expect(document.querySelector("#google-drive-backup-status").textContent).toContain("uploaded");
     expect(document.querySelector("#google-drive-backup-folder").textContent).toBe("My Drive (root)");
     expect(document.querySelector("#btn-google-drive-choose-folder")).not.toBeNull();
+  }
+
+  async function showThemeToggle() {
     // Folder and Back up now come first, then the schedule, and Revoke last.
     const revokeButton = document.querySelector("#btn-google-drive-revoke");
     expect(revokeButton).not.toBeNull();
@@ -204,9 +216,9 @@ describe("google account menu", () => {
     /** @type {HTMLElement} */ (document.querySelector("#btn-account-menu")).click();
     await flush();
 
-    let failPickerLoad = false;
-    let pickerLoadError;
-    const originalHeadAppend = document.head.append.bind(document.head);
+    failPickerLoad = false;
+
+    originalHeadAppend = document.head.append.bind(document.head);
     delete window.gapi;
     document.head.append = (...nodes) => {
       for (const node of nodes) {
@@ -220,7 +232,9 @@ describe("google account menu", () => {
         } else originalHeadAppend(node);
       }
     };
-    let pickerCallback;
+  }
+
+  async function switchTheme() {
     window.google = {
       picker: {
         DocsView: class {
@@ -267,6 +281,9 @@ describe("google account menu", () => {
     pickerCallback({ action: "cancel" });
     pickerCallback({ action: "picked", docs: [] });
     expect(mocks.api.setGoogleFolder).not.toHaveBeenCalled();
+  }
+
+  async function signOut() {
     failPickerLoad = true;
     pickerLoadError = new Error("Google Picker initialization failed");
     /** @type {HTMLElement} */ (document.querySelector("#google-choose-folder")).click();
@@ -283,7 +300,9 @@ describe("google account menu", () => {
     await flush();
     document.head.append = originalHeadAppend;
     expect(mocks.api.setGoogleFolder).toHaveBeenCalledWith("folder-1", "Backups");
+  }
 
+  async function revokeAccess() {
     mocks.api.getGoogleStatus.mockResolvedValue({
       configured: true,
       connected: true,
@@ -319,6 +338,15 @@ describe("google account menu", () => {
     await flush();
     expect(mocks.api.signOut).toHaveBeenCalled();
     expect(window.location.reload).toHaveBeenCalled();
+  }
+
+  it("connects state, folder choice, backup now, theme, sign out and revoke", async () => {
+    connectAndChooseFolder();
+    await runBackupNow();
+    await showThemeToggle();
+    await switchTheme();
+    await signOut();
+    await revokeAccess();
   });
 
   it("shows demo, unconfigured, and missing Picker configuration states", async () => {
@@ -370,7 +398,7 @@ describe("google account menu", () => {
     expect(/** @type {HTMLElement} */ (document.querySelector("#account-menu-panel")).hidden).toBe(true);
   });
 
-  it("handles OAuth return, outside clicks, and account action errors", async () => {
+  async function handleOAuthReturn() {
     vi.resetModules();
     document.body.dataset.demo = "false";
     document.body.innerHTML = accountDom();
@@ -405,7 +433,9 @@ describe("google account menu", () => {
     /** @type {HTMLElement} */ (document.querySelector("#google-choose-folder")).click();
     for (let i = 0; i < 6; i += 1) await flush();
     expect(document.querySelector("#google-folder-status").textContent).toContain("Google Picker is not configured");
+  }
 
+  async function reportAccountActionErrors() {
     /** @type {HTMLElement} */ (document.querySelector("#google-backup-now")).click();
     await flush();
     expect(mocks.showBackupProgress).toHaveBeenCalledWith("Backing up to Google Drive…");
@@ -442,6 +472,11 @@ describe("google account menu", () => {
     const connectLink = document.querySelector("#btn-google-drive-backup");
     expect(connectLink.tagName).toBe("A");
     expect(connectLink.getAttribute("href")).toBe("/api/google/connect");
+  }
+
+  it("handles OAuth return, outside clicks, and account action errors", async () => {
+    await handleOAuthReturn();
+    await reportAccountActionErrors();
   });
 
   it("shows an actionable message when Picker setup is missing", async () => {

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for importing a job posting from a link into the process form.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { api } = vi.hoisted(() => ({
@@ -33,7 +37,10 @@ const draft = {
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-/** @returns {JobForm} */
+/**
+ * Renders the process entry and an import-ready form into the page.
+ * @returns {JobForm} The form.
+ */
 function mountForm() {
   document.body.innerHTML = `${renderProcessEntry()}<form id="f" hidden>
     <input type="hidden" name="work_arrangement" /><input type="hidden" name="employment_type" />
@@ -48,8 +55,9 @@ function mountForm() {
 }
 
 /**
- * @param {JobForm} _form
- * @param {string} [url]
+ * Types a job link into the import field and submits it.
+ * @param {JobForm} _form - Form that was bound to the import controller.
+ * @param {string} [url] - Link to import.
  */
 async function importLink(_form, url = "https://a.example/job") {
   /** @type {HTMLInputElement} */ (document.querySelector("#job-import-url")).value = url;

@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Unit tests for the frontend quality check: source collection, complexity and length limits, exceptions, module
+ * cycles, and the command line report.
+ */
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parse } from "@babel/parser";
 import { writeFile } from "node:fs/promises";
@@ -20,6 +25,7 @@ import {
 import { createTempTree, removeTempTrees } from "./tempTree.js";
 
 /**
+ * Parses module source text into a syntax tree.
  * @param {string} source - Module source text.
  * @returns {import("@babel/parser").ParseResult<any>} Parsed module.
  */
@@ -28,6 +34,7 @@ function parseModule(source) {
 }
 
 /**
+ * Writes a source tree to a temporary directory and runs the quality check over it.
  * @param {Record<string, string>} files - Source tree to check, keyed by relative path.
  * @param {Partial<import("../../scripts/check-quality.mjs").QualityOptions>} [options] - Option overrides.
  * @returns {Promise<{ root: string, failures: string[], fileCount: number }>} Check outcome and the tree root.
@@ -47,6 +54,7 @@ async function checkTree(files, options = {}) {
 }
 
 /**
+ * Generates a function body with a fixed number of decision points.
  * @param {number} decisions - Number of if statements to generate.
  * @returns {string} A function body with that many decisions.
  */
@@ -277,6 +285,7 @@ describe("local import collection", () => {
 
 describe("complexity calculation", () => {
   /**
+   * Measures the complexity of a function with the given body.
    * @param {string} body - Function body source.
    * @returns {number} Complexity of a function with that body.
    */
@@ -566,6 +575,7 @@ describe("quality check report", () => {
   });
 
   /**
+   * Runs the quality check's entry point over a temporary source tree and captures what it prints.
    * @param {Record<string, string>} files - Source tree to check.
    * @returns {Promise<{ stdout: string, stderr: string, exitCode: number | string | undefined }>} Captured output and exit code.
    */

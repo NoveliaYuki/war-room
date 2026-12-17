@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Unit tests for converting a copied job posting into Markdown while dropping unsafe content.
+ */
+
 import { describe, expect, it } from "vitest";
 import { htmlToMarkdown } from "../../public/js/utils/clipboardMarkdown.js";
 
