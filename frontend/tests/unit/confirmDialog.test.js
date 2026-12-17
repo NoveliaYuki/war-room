@@ -12,14 +12,14 @@ describe("themed confirmation dialog", () => {
   });
 
   it("resolves false when canceled and returns focus to the opener", async () => {
-    const origin = document.querySelector("#origin");
+    const origin = /** @type {HTMLElement} */ (document.querySelector("#origin"));
     origin.focus();
     const result = confirmAction({ title: "Delete process?", message: "This cannot be undone." });
-    const dialog = document.querySelector("dialog.app-confirm-dialog");
+    const dialog = /** @type {HTMLDialogElement} */ (document.querySelector("dialog.app-confirm-dialog"));
 
     expect(dialog.getAttribute("aria-labelledby")).toBeTruthy();
     expect(dialog.getAttribute("aria-describedby")).toBeTruthy();
-    dialog.querySelector(".btn-secondary").click();
+    /** @type {HTMLElement} */ (dialog.querySelector(".btn-secondary")).click();
 
     await expect(result).resolves.toBe(false);
     expect(dialog.isConnected).toBe(false);
@@ -27,16 +27,20 @@ describe("themed confirmation dialog", () => {
   });
 
   it("resolves true when the primary action is confirmed", async () => {
-    const result = confirmAction({ title: "Clear schedule?", message: "The date will be removed.", confirmLabel: "Clear schedule" });
-    document.querySelector("dialog.app-confirm-dialog .btn-primary").click();
+    const result = confirmAction({
+      title: "Clear schedule?",
+      message: "The date will be removed.",
+      confirmLabel: "Clear schedule",
+    });
+    /** @type {HTMLElement} */ (document.querySelector("dialog.app-confirm-dialog .btn-primary")).click();
     await expect(result).resolves.toBe(true);
   });
 
   it("resolves false on Escape and ignores repeated settlement", async () => {
     const result = confirmAction({ title: "Discard changes?", message: "Unsaved changes will be lost." });
-    const dialog = document.querySelector("dialog.app-confirm-dialog");
+    const dialog = /** @type {HTMLDialogElement} */ (document.querySelector("dialog.app-confirm-dialog"));
     dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-    dialog.querySelector(".btn-primary").click();
+    /** @type {HTMLElement} */ (dialog.querySelector(".btn-primary")).click();
 
     await expect(result).resolves.toBe(false);
     expect(dialog.isConnected).toBe(false);
@@ -56,10 +60,10 @@ describe("themed confirmation dialog", () => {
   });
 
   it("resolves false when the user clicks outside the dialog", async () => {
-    const origin = document.querySelector("#origin");
+    const origin = /** @type {HTMLElement} */ (document.querySelector("#origin"));
     origin.focus();
     const result = confirmAction({ title: "Delete?", message: "Remove this job?" });
-    const dialog = document.querySelector("dialog.app-confirm-dialog");
+    const dialog = /** @type {HTMLDialogElement} */ (document.querySelector("dialog.app-confirm-dialog"));
     dialog.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: -1, clientY: -1 }));
 
     await expect(result).resolves.toBe(false);
@@ -69,31 +73,33 @@ describe("themed confirmation dialog", () => {
 
   it("keeps the dialog open for clicks inside its bounds", async () => {
     const result = confirmAction({ title: "Delete?", message: "Remove this job?" });
-    const dialog = document.querySelector("dialog.app-confirm-dialog");
-    vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue({ left: 10, right: 100, top: 20, bottom: 80 });
+    const dialog = /** @type {HTMLDialogElement} */ (document.querySelector("dialog.app-confirm-dialog"));
+    vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue(
+      /** @type {DOMRect} */ (/** @type {unknown} */ ({ left: 10, right: 100, top: 20, bottom: 80 })),
+    ); // Partial rect: only the edges the click check reads.
     dialog.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 50, clientY: 50 }));
 
     expect(dialog.isConnected).toBe(true);
-    dialog.querySelector(".btn-secondary").click();
+    /** @type {HTMLElement} */ (dialog.querySelector(".btn-secondary")).click();
     await expect(result).resolves.toBe(false);
   });
 
   it("uses a danger action and keeps the dialog open for unrelated keys", async () => {
     const result = confirmAction({ title: "Delete job?", message: "This cannot be undone.", danger: true });
-    const dialog = document.querySelector("dialog.app-confirm-dialog");
+    const dialog = /** @type {HTMLDialogElement} */ (document.querySelector("dialog.app-confirm-dialog"));
     const unrelatedKey = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
     dialog.dispatchEvent(unrelatedKey);
 
     expect(dialog.querySelector(".btn-danger").textContent).toBe("Continue");
     expect(dialog.isConnected).toBe(true);
     expect(unrelatedKey.defaultPrevented).toBe(false);
-    dialog.querySelector(".btn-danger").click();
+    /** @type {HTMLElement} */ (dialog.querySelector(".btn-danger")).click();
     await expect(result).resolves.toBe(true);
   });
 
   it("cancels when the native dialog emits a cancel event", async () => {
     const result = confirmAction({ title: "Discard changes?", message: "Your edits will be lost." });
-    const dialog = document.querySelector("dialog.app-confirm-dialog");
+    const dialog = /** @type {HTMLDialogElement} */ (document.querySelector("dialog.app-confirm-dialog"));
     const cancel = new Event("cancel", { bubbles: true, cancelable: true });
     dialog.dispatchEvent(cancel);
 
@@ -103,7 +109,7 @@ describe("themed confirmation dialog", () => {
 
   it("settles when the native dialog closes before a button is selected", async () => {
     const result = confirmAction({ title: "Discard changes?", message: "Your edits will be lost." });
-    const dialog = document.querySelector("dialog.app-confirm-dialog");
+    const dialog = /** @type {HTMLDialogElement} */ (document.querySelector("dialog.app-confirm-dialog"));
     dialog.close();
 
     await expect(result).resolves.toBe(false);
@@ -115,18 +121,18 @@ describe("themed confirmation dialog", () => {
     Object.defineProperty(document, "activeElement", { configurable: true, value: document });
     const result = confirmAction({ title: "Continue?", message: "Proceed without a focused opener." });
     if (descriptor) Object.defineProperty(document, "activeElement", descriptor);
-    else delete document.activeElement;
+    else delete (/** @type {{ activeElement?: Element }} */ (document).activeElement);
 
-    document.querySelector("dialog.app-confirm-dialog .btn-secondary").click();
+    /** @type {HTMLElement} */ (document.querySelector("dialog.app-confirm-dialog .btn-secondary")).click();
     await expect(result).resolves.toBe(false);
   });
 
   it("does not restore focus to an opener removed while the dialog was open", async () => {
-    const origin = document.querySelector("#origin");
+    const origin = /** @type {HTMLElement} */ (document.querySelector("#origin"));
     origin.focus();
     const result = confirmAction({ title: "Discard?", message: "The form will reset." });
     origin.remove();
-    document.querySelector("dialog.app-confirm-dialog .btn-secondary").click();
+    /** @type {HTMLElement} */ (document.querySelector("dialog.app-confirm-dialog .btn-secondary")).click();
 
     await expect(result).resolves.toBe(false);
     expect(document.activeElement).not.toBe(origin);

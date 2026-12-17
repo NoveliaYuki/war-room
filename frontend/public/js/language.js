@@ -6,7 +6,10 @@
 (() => {
   const supported = ["en", "es", "ca"];
   const match = (tag) => {
-    const primary = String(tag || "").trim().toLowerCase().split(/[-_]/)[0];
+    const primary = String(tag || "")
+      .trim()
+      .toLowerCase()
+      .split(/[-_]/)[0];
     return supported.includes(primary) ? primary : null;
   };
   let saved = null;

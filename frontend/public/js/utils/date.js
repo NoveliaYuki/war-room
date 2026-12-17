@@ -1,6 +1,10 @@
 import { getLocale, t } from "../i18n.js";
 
-/** Formats an ISO calendar date in the viewer's locale without shifting its day; `weekday` may be true or "short". */
+/**
+ * Formats an ISO calendar date in the viewer's locale without shifting its day; `weekday` may be true or "short".
+ * @param {string} dateString - The ISO date (YYYY-MM-DD).
+ * @param {{ weekday?: boolean | "short" }} [options] - Whether to include the weekday.
+ */
 export function formatCalendarDate(dateString, { weekday = false } = {}) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString || "");
   if (!match) return t("date.unavailable");

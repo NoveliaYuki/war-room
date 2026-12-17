@@ -50,7 +50,10 @@ function elements(node, name) {
 
 /** Joins a cell's or shared string's text runs, leaving out phonetic guides. */
 function richText(node) {
-  return elements(node, "t").filter((text) => baseName(text.parentNode) !== "rPh").map((text) => text.textContent).join("");
+  return elements(node, "t")
+    .filter((text) => baseName(text.parentNode) !== "rPh")
+    .map((text) => text.textContent)
+    .join("");
 }
 
 /** Resolves a relationship target against the part that refers to it. */
@@ -151,7 +154,9 @@ function uses1904Dates(workbook) {
  */
 export async function readWorkbook(bytes) {
   const zip = openZip(bytes);
-  const workbookPart = (await relationships(zip, "")).find((relationship) => OFFICE_DOCUMENT.test(relationship.type))?.target || "xl/workbook.xml";
+  const workbookPart =
+    (await relationships(zip, "")).find((relationship) => OFFICE_DOCUMENT.test(relationship.type))?.target ||
+    "xl/workbook.xml";
   const workbook = parseXml(await zip.text(workbookPart));
   const rels = await relationships(zip, workbookPart);
   const strings = await sharedStrings(zip, rels);
@@ -159,7 +164,11 @@ export async function readWorkbook(bytes) {
   const sheets = [];
   for (const sheet of elements(workbook, "sheet")) {
     const target = targets.get(relationshipId(sheet));
-    if (target && zip.has(target)) sheets.push({ name: sheet.getAttribute("name") || "", rows: worksheetRows(parseXml(await zip.text(target)), strings) });
+    if (target && zip.has(target))
+      sheets.push({
+        name: sheet.getAttribute("name") || "",
+        rows: worksheetRows(parseXml(await zip.text(target)), strings),
+      });
   }
   return { dateOffset: uses1904Dates(workbook) ? DATE_1904_OFFSET : 0, sheets };
 }
@@ -172,7 +181,10 @@ export async function readWorkbook(bytes) {
  * @returns {string} The separator.
  */
 export function detectDelimiter(text) {
-  const header = text.slice(0, 65536).replace(/"(?:[^"]|"")*"/g, "").split(/\r\n|\n|\r/, 1)[0];
+  const header = text
+    .slice(0, 65536)
+    .replace(/"(?:[^"]|"")*"/g, "")
+    .split(/\r\n|\n|\r/, 1)[0];
   const counts = DELIMITERS.map((delimiter) => header.split(delimiter).length);
   return DELIMITERS[counts.indexOf(Math.max(...counts))];
 }

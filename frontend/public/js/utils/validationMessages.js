@@ -13,7 +13,9 @@ function formatLimit(value) {
 
 /** Explains a field the user left empty. */
 function missingMessage(field) {
-  return field.type === "checkbox" || field.type === "radio" || field.tagName === "SELECT" ? t("validation.choose") : t("validation.required");
+  return field.type === "checkbox" || field.type === "radio" || field.tagName === "SELECT"
+    ? t("validation.choose")
+    : t("validation.required");
 }
 
 /** Explains a value the browser could not accept as the field's type. */
@@ -58,7 +60,7 @@ function clearMessage(field) {
 /** Clears every translated message in the form a submit button belongs to. */
 function clearFormMessages(event) {
   const button = event.target?.closest?.("button, input[type='submit'], input[type='image']");
-  if (!button?.form || button.type !== "submit" && button.type !== "image") return;
+  if (!button?.form || (button.type !== "submit" && button.type !== "image")) return;
   [...button.form.elements].forEach(clearMessage);
 }
 
@@ -69,12 +71,16 @@ function clearFormMessages(event) {
  */
 export function bindValidationMessages(root = document) {
   // The message is set while the browser reports the problem, and cleared on the next edit or submit so the field is checked again.
-  root.addEventListener("invalid", (event) => {
-    const field = event.target;
-    clearMessage(field);
-    const message = validationMessage(field);
-    if (message) field.setCustomValidity(message);
-  }, true);
+  root.addEventListener(
+    "invalid",
+    (event) => {
+      const field = /** @type {HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement} */ (event.target);
+      clearMessage(field);
+      const message = validationMessage(field);
+      if (message) field.setCustomValidity(message);
+    },
+    true,
+  );
   root.addEventListener("input", (event) => clearMessage(event.target), true);
   root.addEventListener("change", (event) => clearMessage(event.target), true);
   root.addEventListener("click", clearFormMessages, true);

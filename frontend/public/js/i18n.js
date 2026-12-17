@@ -31,7 +31,10 @@ const pluralRulesCache = new Map();
  * @returns {string|null} A supported language code, or null.
  */
 export function matchLanguage(tag) {
-  const primary = String(tag || "").trim().toLowerCase().split(/[-_]/)[0];
+  const primary = String(tag || "")
+    .trim()
+    .toLowerCase()
+    .split(/[-_]/)[0];
   return Object.hasOwn(DICTIONARIES, primary) ? primary : null;
 }
 
@@ -53,7 +56,11 @@ export function resolveLanguage(saved, browserLanguages = []) {
 }
 
 function readSavedLanguage() {
-  try { return window.localStorage.getItem(LANGUAGE_STORAGE_KEY); } catch { return null; }
+  try {
+    return window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+  } catch {
+    return null;
+  }
 }
 
 function readBrowserLanguages() {
@@ -80,7 +87,8 @@ export function getLocale() {
 
 function selectPlural(entry, count) {
   if (typeof entry === "string") return entry;
-  if (!pluralRulesCache.has(currentLanguage)) pluralRulesCache.set(currentLanguage, new Intl.PluralRules(currentLanguage));
+  if (!pluralRulesCache.has(currentLanguage))
+    pluralRulesCache.set(currentLanguage, new Intl.PluralRules(currentLanguage));
   const category = pluralRulesCache.get(currentLanguage).select(Number(count));
   return entry[category] ?? entry.other;
 }
@@ -121,7 +129,11 @@ export function withLanguage(language, render) {
 
 function readParams(element) {
   if (!element.dataset.i18nParams) return {};
-  try { return JSON.parse(element.dataset.i18nParams); } catch { return {}; }
+  try {
+    return JSON.parse(element.dataset.i18nParams);
+  } catch {
+    return {};
+  }
 }
 
 function translateAttributes(root, attribute) {
@@ -136,7 +148,7 @@ function translateAttributes(root, attribute) {
  * @param {ParentNode} [root=document] - Subtree to translate.
  */
 export function applyTranslations(root = document) {
-  root.querySelectorAll("[data-i18n]").forEach((element) => {
+  /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-i18n]")).forEach((element) => {
     element.textContent = t(element.dataset.i18n, readParams(element));
   });
   TRANSLATED_ATTRIBUTES.forEach((attribute) => translateAttributes(root, attribute));
@@ -182,7 +194,11 @@ export function setLanguage(language, { persist = true } = {}) {
   const next = matchLanguage(language);
   if (!next) return false;
   if (persist) {
-    try { window.localStorage.setItem(LANGUAGE_STORAGE_KEY, next); } catch { /* The choice applies to this page when storage is blocked. */ }
+    try {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
+    } catch {
+      /* The choice applies to this page when storage is blocked. */
+    }
   }
   if (next === currentLanguage) return false;
   currentLanguage = next;

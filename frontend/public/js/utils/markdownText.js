@@ -5,7 +5,8 @@
 
 // Links, autolinks, code, and emphasis. Underscore emphasis must sit at word boundaries so snake_case survives.
 // A backslash-escaped marker is literal text.
-const INLINE = /\[([^\]]+)\]\(([^\s)]+)\)|<(https?:\/\/[^\s>]+)>|`([^`]+)`|(?<!\\)\*\*(.+?)\*\*|(?<![\\\w])__(.+?)__(?!\w)|(?<!\\)\*(?!\s)(.+?)\*|(?<![\\\w])_(?!\s)(.+?)_(?!\w)/g;
+const INLINE =
+  /\[([^\]]+)\]\(([^\s)]+)\)|<(https?:\/\/[^\s>]+)>|`([^`]+)`|(?<!\\)\*\*(.+?)\*\*|(?<![\\\w])__(.+?)__(?!\w)|(?<!\\)\*(?!\s)(.+?)\*|(?<![\\\w])_(?!\s)(.+?)_(?!\w)/g;
 const ESCAPED = /\\([\\`*_{}[\]()#+\-.!>|])/g;
 const RULE = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/;
 const FENCE = /^\s*(?:```|~~~)/;
@@ -49,6 +50,13 @@ function lineText(line) {
  * @returns {string} The plain text.
  */
 export function markdownToText(value) {
-  const lines = String(value ?? "").replace(/\r\n?/g, "\n").split("\n").map(lineText);
-  return lines.join("\n").replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+  const lines = String(value ?? "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map(lineText);
+  return lines
+    .join("\n")
+    .replace(/[ \t]+$/gm, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }

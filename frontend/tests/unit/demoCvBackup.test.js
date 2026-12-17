@@ -1,16 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const files = vi.hoisted(() => new Map());
-const demoLogos = vi.hoisted(() => new Map([
-  ["bluebird-analytics.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>'],
-  ["cedar-systems.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>'],
-  ["northstar-labs.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>'],
-]));
+const demoLogos = vi.hoisted(
+  () =>
+    new Map([
+      ["bluebird-analytics.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>'],
+      ["cedar-systems.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>'],
+      ["northstar-labs.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>'],
+    ]),
+);
 vi.mock("../../demo/fileStore.js", () => ({
   saveFile: vi.fn(async (id, blob) => files.set(String(id), blob)),
   readFile: vi.fn(async (id) => files.get(String(id))),
   deleteFile: vi.fn(async (id) => files.delete(String(id))),
-  replaceFiles: vi.fn(async (replacement) => { files.clear(); replacement.forEach((blob, id) => files.set(String(id), blob)); }),
+  replaceFiles: vi.fn(async (replacement) => {
+    files.clear();
+    replacement.forEach((blob, id) => files.set(String(id), blob));
+  }),
 }));
 
 describe("demo CV library backup", () => {
@@ -19,17 +25,33 @@ describe("demo CV library backup", () => {
     window.localStorage.clear();
     files.clear();
     window.localStorage.setItem("war-room-demo-seed-version", "5");
-    vi.stubGlobal("fetch", vi.fn(async (url) => {
-      const name = String(url).split("/").at(-1);
-      const content = demoLogos.get(name) || '<svg xmlns="http://www.w3.org/2000/svg"/>';
-      return new Response(new Blob([content], { type: "image/svg+xml" }), { status: 200 });
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => {
+        const name = String(url).split("/").at(-1);
+        const content = demoLogos.get(name) || '<svg xmlns="http://www.w3.org/2000/svg"/>';
+        return new Response(new Blob([content], { type: "image/svg+xml" }), { status: 200 });
+      }),
+    );
     const now = new Date();
     const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    window.localStorage.setItem("war-room-demo-data-v13", JSON.stringify([{
-      id: "demo-cv-job", company_name: "Private Company", position_title: "Engineer", status: "ongoing",
-      order_index: 0, created_at: Date.now(), updated_at: Date.now(), stages: [], attachments: [], interviewers: [],
-    }]));
+    window.localStorage.setItem(
+      "war-room-demo-data-v13",
+      JSON.stringify([
+        {
+          id: "demo-cv-job",
+          company_name: "Private Company",
+          position_title: "Engineer",
+          status: "ongoing",
+          order_index: 0,
+          created_at: Date.now(),
+          updated_at: Date.now(),
+          stages: [],
+          attachments: [],
+          interviewers: [],
+        },
+      ]),
+    );
     window.localStorage.setItem("war-room-demo-schedule-date", localToday);
   });
 
@@ -43,7 +65,10 @@ describe("demo CV library backup", () => {
     expect((await demoApi.getJob("demo-cv-job")).search_period_id).toBe(period.id);
     const created = await demoApi.createJob({ position_title: "New role" });
     expect(created.search_period_id).toBe(period.id);
-    const createdWithEmptySelection = await demoApi.createJob({ position_title: "Another new role", search_period_id: "" });
+    const createdWithEmptySelection = await demoApi.createJob({
+      position_title: "Another new role",
+      search_period_id: "",
+    });
     expect(createdWithEmptySelection.search_period_id).toBe(period.id);
     expect((await demoApi.getSearchPeriods())[0].end_date).toBe("");
   });
@@ -88,7 +113,9 @@ describe("demo CV library backup", () => {
     await expect(demoApi.createTechnology({ name: "K8s", aliases: [] })).rejects.toThrow("already exists");
     const rust = await demoApi.createTechnology({ name: "Rust", aliases: ["rs"] });
     await demoApi.updateJob("demo-cv-job", { technology_ids: [rust.id] });
-    expect((await demoApi.getJob("demo-cv-job")).technologies).toEqual([{ id: rust.id, name: "Rust", aliases: ["rs"] }]);
+    expect((await demoApi.getJob("demo-cv-job")).technologies).toEqual([
+      { id: rust.id, name: "Rust", aliases: ["rs"] },
+    ]);
     await expect(demoApi.deleteTechnology(rust.id)).rejects.toThrow("remove its assignments first");
     expect(await demoApi.removeTechnologyAssignments(rust.id)).toEqual({ removed: 1 });
     await demoApi.deleteTechnology(rust.id);
@@ -98,7 +125,9 @@ describe("demo CV library backup", () => {
   it("reuses identical file bytes while retaining version events and selected assignments", async () => {
     const { demoApi } = await import("../../demo/demoStore.js");
     const first = await demoApi.uploadCvVersion(new File(["same cv bytes"], "resume.pdf", { type: "application/pdf" }));
-    const second = await demoApi.uploadCvVersion(new File(["same cv bytes"], "resume-exported.pdf", { type: "application/pdf" }));
+    const second = await demoApi.uploadCvVersion(
+      new File(["same cv bytes"], "resume-exported.pdf", { type: "application/pdf" }),
+    );
     expect(first.version_number).toBe(1);
     expect(second.version_number).toBe(2);
     expect(first.sha256).toBe(second.sha256);
@@ -110,10 +139,16 @@ describe("demo CV library backup", () => {
     expect((await demoApi.getJob("demo-cv-job")).selected_cv_version.id).toBe(second.id);
 
     await expect(demoApi.exportBackup()).rejects.toThrow(/unavailable in the browser demo/);
-    await expect(demoApi.importBackup(new Blob(["unencrypted ZIP"]))).rejects.toThrow(/unavailable in the browser demo/);
+    await expect(
+      /** @type {{ importBackup: (file: Blob) => Promise<void> }} */ (demoApi).importBackup(
+        new Blob(["unencrypted ZIP"]),
+      ),
+    ).rejects.toThrow(/unavailable in the browser demo/);
     expect((await demoApi.getCvVersions()).map((version) => version.id)).toEqual([second.id]);
     expect((await demoApi.getJob("demo-cv-job")).selected_cv_version.id).toBe(second.id);
-    const afterRestore = await demoApi.uploadCvVersion(new File(["a later CV"], "later.pdf", { type: "application/pdf" }));
+    const afterRestore = await demoApi.uploadCvVersion(
+      new File(["a later CV"], "later.pdf", { type: "application/pdf" }),
+    );
     expect(afterRestore.version_number).toBe(3);
   });
 
@@ -130,7 +165,9 @@ describe("demo CV library backup", () => {
     const { demoApi } = await import("../../demo/demoStore.js");
     const before = await demoApi.getJobs("all");
     await expect(demoApi.exportBackup()).rejects.toThrow(/unavailable in the browser demo/);
-    await expect(demoApi.importBackup(new Blob(["PK\x03\x04"]))).rejects.toThrow(/unavailable in the browser demo/);
+    await expect(
+      /** @type {{ importBackup: (file: Blob) => Promise<void> }} */ (demoApi).importBackup(new Blob(["PK\x03\x04"])),
+    ).rejects.toThrow(/unavailable in the browser demo/);
     expect(await demoApi.getJobs("all")).toEqual(before);
   });
 });

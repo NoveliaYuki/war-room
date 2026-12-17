@@ -1,19 +1,33 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  api: { getJobCounts: vi.fn(), getMeetings: vi.fn(), getJobs: vi.fn(), getTechnologies: vi.fn(), getSearchPeriods: vi.fn(), getCvVersions: vi.fn() },
-  renderCardGrid: vi.fn(), renderScheduleView: vi.fn(), closeWithFlip: vi.fn(), cancelPendingFlipClose: vi.fn(),
-  showToast: vi.fn(), confirmAction: vi.fn(),
+  api: {
+    getJobCounts: vi.fn(),
+    getMeetings: vi.fn(),
+    getJobs: vi.fn(),
+    getTechnologies: vi.fn(),
+    getSearchPeriods: vi.fn(),
+    getCvVersions: vi.fn(),
+  },
+  renderCardGrid: vi.fn(),
+  renderScheduleView: vi.fn(),
+  closeWithFlip: vi.fn(),
+  cancelPendingFlipClose: vi.fn(),
+  showToast: vi.fn(),
+  confirmAction: vi.fn(),
 }));
-vi.mock('../../public/js/api.js', () => ({ api: mocks.api }));
-vi.mock('../../public/js/components/cardGrid.js', () => ({ renderCardGrid: mocks.renderCardGrid }));
-vi.mock('../../public/js/components/scheduleView.js', () => ({ renderScheduleView: mocks.renderScheduleView }));
-vi.mock('../../public/js/flip.js', () => ({ closeWithFlip: mocks.closeWithFlip, cancelPendingFlipClose: mocks.cancelPendingFlipClose }));
-vi.mock('../../public/js/utils/toast.js', () => ({ showToast: mocks.showToast }));
-vi.mock('../../public/js/utils/confirmDialog.js', () => ({ confirmAction: mocks.confirmAction }));
+vi.mock("../../public/js/api.js", () => ({ api: mocks.api }));
+vi.mock("../../public/js/components/cardGrid.js", () => ({ renderCardGrid: mocks.renderCardGrid }));
+vi.mock("../../public/js/components/scheduleView.js", () => ({ renderScheduleView: mocks.renderScheduleView }));
+vi.mock("../../public/js/flip.js", () => ({
+  closeWithFlip: mocks.closeWithFlip,
+  cancelPendingFlipClose: mocks.cancelPendingFlipClose,
+}));
+vi.mock("../../public/js/utils/toast.js", () => ({ showToast: mocks.showToast }));
+vi.mock("../../public/js/utils/confirmDialog.js", () => ({ confirmAction: mocks.confirmAction }));
 
-describe('scroll position restore', () => {
-  it('saves the scroll position unless a modal is open', async () => {
+describe("scroll position restore", () => {
+  it("saves the scroll position unless a modal is open", async () => {
     delete document.documentElement.dataset.theme;
     document.body.innerHTML = `
       <header class="app-header"></header>
@@ -41,23 +55,23 @@ describe('scroll position restore', () => {
     mocks.api.getSearchPeriods.mockResolvedValue([]);
     mocks.api.getCvVersions.mockResolvedValue([]);
     mocks.renderScheduleView.mockResolvedValue(undefined);
-    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn() }));
-    await import('../../public/js/app.js');
-    expect(document.body.dataset.appReady).toBe('true');
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() }))); // Partial MediaQueryList.
+    await import("../../public/js/app.js");
+    expect(document.body.dataset.appReady).toBe("true");
 
-    const backdrop = document.querySelector('#modal-backdrop');
-    const setItem = vi.spyOn(window.localStorage, 'setItem');
-    window.dispatchEvent(new Event('scroll'));
-    expect(setItem).toHaveBeenCalledWith('war-room.window-scroll', String(window.scrollY));
+    const backdrop = document.querySelector("#modal-backdrop");
+    const setItem = vi.spyOn(window.localStorage, "setItem");
+    window.dispatchEvent(new Event("scroll"));
+    expect(setItem).toHaveBeenCalledWith("war-room.window-scroll", String(window.scrollY));
     setItem.mockClear();
-    backdrop.classList.add('active');
-    window.dispatchEvent(new Event('scroll'));
+    backdrop.classList.add("active");
+    window.dispatchEvent(new Event("scroll"));
     expect(setItem).not.toHaveBeenCalled();
-    window.dispatchEvent(new Event('pagehide'));
+    window.dispatchEvent(new Event("pagehide"));
     expect(setItem).not.toHaveBeenCalled();
-    backdrop.classList.remove('active');
-    window.dispatchEvent(new Event('pagehide'));
-    expect(setItem).toHaveBeenCalledWith('war-room.window-scroll', String(window.scrollY));
+    backdrop.classList.remove("active");
+    window.dispatchEvent(new Event("pagehide"));
+    expect(setItem).toHaveBeenCalledWith("war-room.window-scroll", String(window.scrollY));
     setItem.mockRestore();
   });
 });

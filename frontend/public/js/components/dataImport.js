@@ -15,8 +15,15 @@ import { readSpreadsheet } from "../utils/spreadsheetReader.js";
 import { showToast } from "../utils/toast.js";
 
 const ACCEPTED_TYPES = [
-  ".xlsx", ".csv", ".tsv", ".txt", ".wrbackup",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/csv", "text/tab-separated-values", "application/octet-stream",
+  ".xlsx",
+  ".csv",
+  ".tsv",
+  ".txt",
+  ".wrbackup",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "text/csv",
+  "text/tab-separated-values",
+  "application/octet-stream",
 ].join(",");
 const BACKUP_EXTENSION = ".wrbackup";
 // Both the current chunked backup format and the older single-shot one start with this marker.
@@ -69,13 +76,21 @@ export function renderDataImport() {
  * @returns {Promise<boolean>} True for a backup; anything else is read as a spreadsheet.
  */
 export async function isBackupFile(file) {
-  if (String(file.name || "").toLowerCase().endsWith(BACKUP_EXTENSION)) return true;
+  if (
+    String(file.name || "")
+      .toLowerCase()
+      .endsWith(BACKUP_EXTENSION)
+  )
+    return true;
   const head = new Uint8Array(await file.slice(0, BACKUP_MAGIC.length).arrayBuffer());
   return String.fromCharCode(...head) === BACKUP_MAGIC;
 }
 
 function processName(job) {
-  return t("card.processAt", { position: job.position_title || "", company: companyText(job.company_name || "Unknown") });
+  return t("card.processAt", {
+    position: job.position_title || "",
+    company: companyText(job.company_name || "Unknown"),
+  });
 }
 
 function columnList(keys) {
@@ -85,10 +100,24 @@ function columnList(keys) {
 /** Describes each record the plan changes, in the order they will be saved. */
 function changeItems(plan) {
   return [
-    ...plan.processUpdates.map(({ job, columns }) => t("spreadsheetImport.processChanged", { name: processName(job), columns: columnList(columns) })),
+    ...plan.processUpdates.map(({ job, columns }) =>
+      t("spreadsheetImport.processChanged", { name: processName(job), columns: columnList(columns) }),
+    ),
     ...plan.processCreates.map(({ values }) => t("spreadsheetImport.processAdded", { name: processName(values) })),
-    ...plan.questionUpdates.map(({ entry, columns }) => t("spreadsheetImport.questionChanged", { name: processName(entry.job), stage: stageName(entry.stage), columns: columnList(columns) })),
-    ...plan.questionCreates.map(({ target, values }) => t("spreadsheetImport.questionAdded", { name: processName(target.job), stage: stageName(target.stage), question: values.question })),
+    ...plan.questionUpdates.map(({ entry, columns }) =>
+      t("spreadsheetImport.questionChanged", {
+        name: processName(entry.job),
+        stage: stageName(entry.stage),
+        columns: columnList(columns),
+      }),
+    ),
+    ...plan.questionCreates.map(({ target, values }) =>
+      t("spreadsheetImport.questionAdded", {
+        name: processName(target.job),
+        stage: stageName(target.stage),
+        question: values.question,
+      }),
+    ),
   ];
 }
 
@@ -111,7 +140,10 @@ export function warningText(warning) {
 
 function listHtml(items) {
   const shown = items.slice(0, LIST_LIMIT).map((item) => `<li>${escapeHtml(item)}</li>`);
-  if (items.length > LIST_LIMIT) shown.push(`<li class="spreadsheet-import-more">${escapeHtml(t("spreadsheetImport.more", { count: items.length - LIST_LIMIT }))}</li>`);
+  if (items.length > LIST_LIMIT)
+    shown.push(
+      `<li class="spreadsheet-import-more">${escapeHtml(t("spreadsheetImport.more", { count: items.length - LIST_LIMIT }))}</li>`,
+    );
   return `<ul class="spreadsheet-import-list">${shown.join("")}</ul>`;
 }
 
@@ -120,14 +152,21 @@ function noticeHtml(heading, items) {
 }
 
 function summaryHtml(plan) {
-  const counts = COUNT_KEYS.filter(([list]) => plan[list].length).map(([list, key]) => `<li>${escapeHtml(t(key, { count: plan[list].length }))}</li>`);
+  const counts = COUNT_KEYS.filter(([list]) => plan[list].length).map(
+    ([list, key]) => `<li>${escapeHtml(t(key, { count: plan[list].length }))}</li>`,
+  );
   if (!counts.length) return `<p class="spreadsheet-import-empty">${escapeHtml(t("spreadsheetImport.noChanges"))}</p>`;
   return `<ul class="spreadsheet-import-counts">${counts.join("")}</ul>
     <details class="spreadsheet-import-changes" open><summary>${escapeHtml(t("spreadsheetImport.changesHeading"))}</summary>${listHtml(changeItems(plan))}</details>`;
 }
 
 function previewHtml(plan) {
-  const warnings = plan.warnings.length ? noticeHtml(t("spreadsheetImport.warningsHeading", { count: plan.warnings.length }), plan.warnings.map(warningText)) : "";
+  const warnings = plan.warnings.length
+    ? noticeHtml(
+        t("spreadsheetImport.warningsHeading", { count: plan.warnings.length }),
+        plan.warnings.map(warningText),
+      )
+    : "";
   return summaryHtml(plan) + warnings;
 }
 
@@ -219,9 +258,14 @@ async function applySpreadsheet(view, state, onImported) {
   });
   setBusy(view, false);
   clearPicker(view);
-  const failures = result.failures.map(({ sheet, row, message }) => rowMessage(sheet, row, message || t("spreadsheetImport.error.saveFailed")));
-  view.preview.innerHTML = failures.length ? noticeHtml(t("spreadsheetImport.failuresHeading", { count: failures.length }), failures) : "";
-  if (failures.length) showToast(t("spreadsheetImport.partial", { failed: failures.length, total: result.total }), "error");
+  const failures = result.failures.map(({ sheet, row, message }) =>
+    rowMessage(sheet, row, message || t("spreadsheetImport.error.saveFailed")),
+  );
+  view.preview.innerHTML = failures.length
+    ? noticeHtml(t("spreadsheetImport.failuresHeading", { count: failures.length }), failures)
+    : "";
+  if (failures.length)
+    showToast(t("spreadsheetImport.partial", { failed: failures.length, total: result.total }), "error");
   else showToast(t("spreadsheetImport.imported", { count: result.total }), "success");
   await onImported({ close: !failures.length && view.section.isConnected });
 }
@@ -257,6 +301,20 @@ async function importBackup(view, state, onImported, allowEmpty = false) {
 }
 
 /**
+ * @typedef {object} ImportView
+ * @property {HTMLElement} section - The import section.
+ * @property {HTMLInputElement} input - The hidden file input.
+ * @property {HTMLElement} chooser - The button that opens the file picker.
+ * @property {HTMLElement} fileName - Shows the chosen file's name.
+ * @property {HTMLElement} preview - Shows what the file would change.
+ * @property {HTMLElement} backupPanel - The warning and confirmation shown for a backup.
+ * @property {HTMLInputElement} confirm - The backup replacement confirmation.
+ * @property {HTMLButtonElement} backupButton - Restores the chosen backup.
+ * @property {HTMLButtonElement} sheetButton - Applies the chosen spreadsheet.
+ * @property {HTMLElement} status - Reports the outcome.
+ */
+
+/**
  * Wires the import section.
  *
  * @param {ParentNode} root - Element that contains the rendered section.
@@ -265,7 +323,7 @@ async function importBackup(view, state, onImported, allowEmpty = false) {
  *   everything was saved and the dialog is still open.
  */
 export function bindDataImport(root, { demo = false, onImported }) {
-  const view = {
+  const view = /** @type {ImportView} */ ({
     section: root.querySelector("#data-import-section"),
     input: root.querySelector("#data-import-file"),
     chooser: root.querySelector("#data-import-choose"),
@@ -276,11 +334,13 @@ export function bindDataImport(root, { demo = false, onImported }) {
     backupButton: root.querySelector("#btn-import-backup"),
     sheetButton: root.querySelector("#btn-import-spreadsheet"),
     status: root.querySelector("#data-import-status"),
-  };
+  });
   const state = { demo, plan: null, backup: null, request: 0 };
   view.chooser.addEventListener("click", () => view.input.click());
   view.input.addEventListener("change", () => chooseFile(view, state));
-  view.confirm.addEventListener("change", () => { view.backupButton.disabled = !view.confirm.checked || !state.backup; });
+  view.confirm.addEventListener("change", () => {
+    view.backupButton.disabled = !view.confirm.checked || !state.backup;
+  });
   view.sheetButton.addEventListener("click", () => applySpreadsheet(view, state, onImported));
   view.backupButton.addEventListener("click", () => importBackup(view, state, onImported));
 }

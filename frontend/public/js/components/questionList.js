@@ -39,9 +39,10 @@ function captureAncestorScroll(el) {
   for (let node = el; node; node = node.parentElement) {
     if (node.scrollTop) offsets.push([node, node.scrollTop]);
   }
-  return () => offsets.forEach(([node, top]) => {
-    if (node.scrollTop !== top) node.scrollTop = top;
-  });
+  return () =>
+    offsets.forEach(([node, top]) => {
+      if (node.scrollTop !== top) node.scrollTop = top;
+    });
 }
 
 /** Places a placeholder before the first item below the dragged midpoint. */
@@ -156,7 +157,7 @@ export function renderQuestionList(stageId, questions = [], onUpdated) {
   form.addEventListener("submit", async (e) => {
     try {
       e.preventDefault();
-      const input = form.querySelector(".add-question-input");
+      const input = /** @type {HTMLInputElement} */ (form.querySelector(".add-question-input"));
       const val = input.value.trim();
       if (!val) return;
 
@@ -186,7 +187,7 @@ export function renderQuestionList(stageId, questions = [], onUpdated) {
  */
 export function enableQuestionReordering(listEl, stageId, onReordered) {
   if (!listEl) return;
-  const handles = listEl.querySelectorAll(".question-drag-handle");
+  const handles = /** @type {NodeListOf<HTMLElement>} */ (listEl.querySelectorAll(".question-drag-handle"));
 
   handles.forEach((handle) => {
     let dragActive = false;
@@ -196,7 +197,7 @@ export function enableQuestionReordering(listEl, stageId, onReordered) {
       sourceEvent.stopPropagation();
       if (dragActive) return;
 
-      const item = handle.closest(".question-item");
+      const item = /** @type {HTMLElement | null} */ (handle.closest(".question-item"));
       if (!item) return;
       dragActive = true;
 
@@ -307,7 +308,7 @@ export function enableQuestionReordering(listEl, stageId, onReordered) {
             autoScrollSpeed = Math.max(1, Math.round(maxSpeed * intensity));
             startAutoScroll();
           } else if (moveEv.clientY < cRect.top + edgeThreshold) {
-            const intensity = Math.min(1, ((cRect.top + edgeThreshold) - moveEv.clientY) / edgeThreshold);
+            const intensity = Math.min(1, (cRect.top + edgeThreshold - moveEv.clientY) / edgeThreshold);
             autoScrollSpeed = -Math.max(1, Math.round(maxSpeed * intensity));
             startAutoScroll();
           } else {
@@ -350,8 +351,7 @@ export function enableQuestionReordering(listEl, stageId, onReordered) {
           .filter(Boolean);
 
         const hasChanged =
-          newOrder.length === initialOrder.length &&
-          newOrder.some((id, idx) => id !== initialOrder[idx]);
+          newOrder.length === initialOrder.length && newOrder.some((id, idx) => id !== initialOrder[idx]);
 
         if (hasChanged) {
           try {
@@ -382,9 +382,13 @@ export function enableQuestionReordering(listEl, stageId, onReordered) {
       startDrag(e);
     });
 
-    handle.addEventListener("touchstart", (e) => {
-      if (e.touches.length !== 1) return;
-      startDrag(e.touches[0], e);
-    }, { passive: false });
+    handle.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length !== 1) return;
+        startDrag(e.touches[0], e);
+      },
+      { passive: false },
+    );
   });
 }

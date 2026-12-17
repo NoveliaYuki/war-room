@@ -27,7 +27,13 @@
   --text-violet: #c084fc;
   --text-danger-soft: #fecdd3;
   --shadow-header: 0 1px 3px rgba(0, 0, 0, 0.4);
-  --header-accent: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.55) 22%, rgba(139, 92, 246, 0.55) 78%, transparent);
+  --header-accent: linear-gradient(
+    90deg,
+    transparent,
+    rgba(59, 130, 246, 0.55) 22%,
+    rgba(139, 92, 246, 0.55) 78%,
+    transparent
+  );
 
   --border-subtle: rgba(207, 219, 239, 0.12);
   --border-medium: rgba(207, 219, 239, 0.2);
@@ -85,11 +91,14 @@
   --duration-slow: 450ms;
 
   /* Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
   --font-mono: "SF Mono", "Fira Code", Menlo, Monaco, Consolas, monospace;
 }
 
-:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
@@ -136,7 +145,13 @@
     --shadow-lg: 0 12px 32px -4px rgba(30, 64, 110, 0.14);
     --shadow-modal: 0 24px 64px -8px rgba(30, 41, 59, 0.22), 0 0 0 1px var(--border-medium);
     --shadow-header: 0 4px 18px rgba(30, 64, 110, 0.08);
-    --header-accent: linear-gradient(90deg, transparent, rgba(37, 99, 235, 0.7) 22%, rgba(124, 58, 237, 0.62) 78%, transparent);
+    --header-accent: linear-gradient(
+      90deg,
+      transparent,
+      rgba(37, 99, 235, 0.7) 22%,
+      rgba(124, 58, 237, 0.62) 78%,
+      transparent
+    );
   }
 }
 
@@ -184,5 +199,11 @@
   --shadow-lg: 0 12px 32px -4px rgba(30, 64, 110, 0.14);
   --shadow-modal: 0 24px 64px -8px rgba(30, 41, 59, 0.22), 0 0 0 1px var(--border-medium);
   --shadow-header: 0 4px 18px rgba(30, 64, 110, 0.08);
-  --header-accent: linear-gradient(90deg, transparent, rgba(37, 99, 235, 0.7) 22%, rgba(124, 58, 237, 0.62) 78%, transparent);
+  --header-accent: linear-gradient(
+    90deg,
+    transparent,
+    rgba(37, 99, 235, 0.7) 22%,
+    rgba(124, 58, 237, 0.62) 78%,
+    transparent
+  );
 }

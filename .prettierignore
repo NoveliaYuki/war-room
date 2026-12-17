@@ -1,0 +1,26 @@
+# Dependencies and build or coverage output (also listed in .gitignore, which the Docker test image does not copy).
+node_modules
+coverage
+backend/coverage
+frontend/coverage
+frontend/dist-demo
+/data
+/backend/data
+
+# Lock files and checksums are written by their package managers.
+package-lock.json
+go.sum
+go.work.sum
+
+# Not source text: vector images and the license text.
+*.svg
+LICENSE
+
+# scripts/check-version.mjs parses these two files, so they must stay byte for byte as written.
+VERSION
+CHANGELOG.md
+
+# These two files are each one bare function expression that the Go Playwright tests embed and pass to page.Evaluate.
+# Prettier would end them with a semicolon, which Playwright's function detection does not accept.
+e2e/tests/testdata/language_check.js
+e2e/tests/testdata/language_data.js

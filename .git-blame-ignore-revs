@@ -1,0 +1,5 @@
+# Commit that only formats the tree with Prettier, gofmt, and goimports.
+19e6d7d71032c01cc66607a28274ed3535f6b8b9
+
+# Commit that formats the three files that were held back from the first formatting commit.
+ecf16a4cb3470d010d92d9ea418717bd7dca502f

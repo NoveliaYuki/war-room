@@ -3,7 +3,7 @@
  * Coordinates global state, filter tabs, instant search, and keyboard shortcuts.
  */
 
-import { api } from "./api.js";
+import { api as backendApi } from "./api.js";
 import { LANGUAGE_CHANGE_EVENT, getLocale, setTranslatedAttribute, setTranslatedText, t } from "./i18n.js";
 import { renderCardGrid } from "./components/cardGrid.js";
 import { renderScheduleView } from "./components/scheduleView.js";
@@ -13,7 +13,12 @@ import { openDetailModal } from "./components/detailModal.js";
 import { openCvLibrary } from "./components/cvLibrary.js";
 import { openTechnologyLibrary } from "./components/technologyLibrary.js";
 import { mountBackupSchedule } from "./components/backupSchedule.js";
-import { bindJobImport, renderJobImportStatus, renderProcessEntry, renderTechnologySuggestions } from "./components/jobImport.js";
+import {
+  bindJobImport,
+  renderJobImportStatus,
+  renderProcessEntry,
+  renderTechnologySuggestions,
+} from "./components/jobImport.js";
 import { bindDataExport, renderDataExport } from "./components/dataExport.js";
 import { bindDataImport, renderDataImport } from "./components/dataImport.js";
 import { closeWithFlip, cancelPendingFlipClose } from "./flip.js";
@@ -31,8 +36,10 @@ import { filterJobs } from "./utils/processFilters.js";
 import { arrangementLabel, statusLabel } from "./utils/labels.js";
 import { readSavedSortMode, sortJobsForDisplay } from "./utils/processOrdering.js";
 
+const api = /** @type {AppApi} */ (backendApi);
+
 if (typeof window !== "undefined") {
-  window.showToast = showToast;
+  window.showToast = /** @type {(message: string, type?: string, duration?: number) => void} */ (showToast);
 }
 
 /** Shows the generated fallback when a company logo request fails. */
@@ -40,7 +47,7 @@ function handleAvatarImageError(event) {
   const image = event.target;
   if (!(image instanceof HTMLImageElement) || !image.hasAttribute("data-avatar-fallback")) return;
   image.style.display = "none";
-  const fallback = image.nextElementSibling;
+  const fallback = /** @type {HTMLElement | null} */ (image.nextElementSibling);
   if (fallback) fallback.style.display = "block";
 }
 
@@ -90,7 +97,11 @@ const viewScrollPositions = { board: 0, schedule: 0 };
 let restoringPageState = true;
 let appRefreshRequestId = 0;
 if (currentFilter !== "schedule") {
-  try { window.localStorage.setItem(STATUS_FILTER_STORAGE_KEY, currentStatusFilter); } catch { /* Keep the restored status filter for this page. */ }
+  try {
+    window.localStorage.setItem(STATUS_FILTER_STORAGE_KEY, currentStatusFilter);
+  } catch {
+    /* Keep the restored status filter for this page. */
+  }
 }
 let currentSearch = "";
 let searchDebounceTimer = null;
@@ -108,73 +119,97 @@ function resolveSalaryType(minimum, maximum) {
   return null;
 }
 
-const cardGridEl = document.querySelector("#cards-grid");
-const appLoadErrorEl = document.querySelector("#app-load-error");
-const appLoadRetryButton = document.querySelector("#app-load-retry");
-const processToolbarEl = document.querySelector("#process-toolbar");
-const processSortControlEl = document.querySelector(".process-sort-control");
-const modalEl = document.querySelector("#detail-modal");
-const backdropEl = document.querySelector("#modal-backdrop");
-const searchInput = document.querySelector("#search-input");
-const searchFocusButton = document.querySelector(".search-focus");
-const statusFilterControls = document.querySelectorAll('input[name="process-status-filter"]');
-const boardButton = document.querySelector("#tab-board");
-const scheduleButton = document.querySelector("#tab-schedule");
-const newProcessButtons = document.querySelectorAll(".new-process-trigger");
-const menuToggle = document.querySelector("#btn-menu-toggle");
-const headerControls = document.querySelector("#header-controls");
-const dataManagementButton = document.querySelector("#btn-data-management-menu");
+const cardGridEl = /** @type {HTMLElement} */ (document.querySelector("#cards-grid"));
+const appLoadErrorEl = /** @type {HTMLElement} */ (document.querySelector("#app-load-error"));
+const appLoadRetryButton = /** @type {HTMLButtonElement} */ (document.querySelector("#app-load-retry"));
+const processToolbarEl = /** @type {HTMLElement} */ (document.querySelector("#process-toolbar"));
+const processSortControlEl = /** @type {HTMLElement} */ (document.querySelector(".process-sort-control"));
+const modalEl = /** @type {HTMLElement} */ (document.querySelector("#detail-modal"));
+const backdropEl = /** @type {HTMLElement} */ (document.querySelector("#modal-backdrop"));
+const searchInput = /** @type {HTMLInputElement} */ (document.querySelector("#search-input"));
+const searchFocusButton = /** @type {HTMLElement} */ (document.querySelector(".search-focus"));
+const statusFilterControls = /** @type {NodeListOf<HTMLInputElement>} */ (
+  document.querySelectorAll('input[name="process-status-filter"]')
+);
+const boardButton = /** @type {HTMLButtonElement} */ (document.querySelector("#tab-board"));
+const scheduleButton = /** @type {HTMLButtonElement} */ (document.querySelector("#tab-schedule"));
+const newProcessButtons = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".new-process-trigger"));
+const menuToggle = /** @type {HTMLButtonElement} */ (document.querySelector("#btn-menu-toggle"));
+const headerControls = /** @type {HTMLElement} */ (document.querySelector("#header-controls"));
+const dataManagementButton = /** @type {HTMLButtonElement} */ (document.querySelector("#btn-data-management-menu"));
 
-const technologyLibraryButton = document.querySelector("#btn-technology-library");
-const themeToggle = document.querySelector("#btn-theme-toggle");
-const accountMenuButton = document.querySelector("#btn-account-menu");
-const accountMenuPanel = document.querySelector("#account-menu-panel");
-const accountAvatarImg = document.querySelector("#account-avatar-img");
-const accountAvatarFallback = document.querySelector("#account-avatar-fallback");
-const accountMenuLabel = document.querySelector("#account-menu-label");
-const accountIdentityBlock = document.querySelector("#account-identity");
-const accountIdentityAvatarImg = document.querySelector("#account-identity-avatar-img");
-const accountIdentityAvatarFallback = document.querySelector("#account-identity-avatar-fallback");
-const accountIdentityName = document.querySelector("#account-identity-name");
-const accountIdentityEmail = document.querySelector("#account-identity-email");
-const changeAvatarButton = document.querySelector("#btn-change-avatar");
-const removeAvatarButton = document.querySelector("#btn-remove-avatar");
-const avatarFileInput = document.querySelector("#avatar-upload-file");
-const signOutButton = document.querySelector("#btn-sign-out");
-const googleAccountSection = document.querySelector("#google-account-section");
-const themeCurrentLabel = document.querySelector("#theme-current-label");
-const processFilterTrigger = document.querySelector("#process-filter-trigger");
-const searchPeriodFilter = document.querySelector("#search-period-filter");
-const searchPeriodTrigger = document.querySelector("#search-period-trigger");
-const searchPeriodCurrent = document.querySelector("#search-period-current");
-const searchPeriodMenu = document.querySelector("#search-period-menu");
-const searchPeriodSelectWrap = document.querySelector(".search-period-select-wrap");
-const processFilterPanel = document.querySelector("#process-filter-panel");
-const processFilterArrangements = document.querySelectorAll('input[name="process-filter-arrangement"]');
-const processFilterPostedSalaryMin = document.querySelector("#process-filter-posted-salary-min");
-const processFilterPostedSalaryMax = document.querySelector("#process-filter-posted-salary-max");
-const processFilterExpectedSalary = document.querySelector("#process-filter-expected-salary");
-const processFilterCurrency = document.querySelector("#process-filter-currency");
-const processFilterReferral = document.querySelector("#process-filter-referral");
-const processFilterNoReferral = document.querySelector("#process-filter-no-referral");
-const processFilterTechnologySearch = document.querySelector("#process-filter-technology-search");
-const processFilterTechnologyOptions = document.querySelector("#process-filter-technology-options");
-const processFilterClear = document.querySelector("#process-filter-clear");
-const processFilterPanelFooter = document.querySelector("#process-filter-panel-footer");
-const processFilterChips = document.querySelector("#process-filter-chips");
-const mobileProcessFilterChips = document.querySelector("[data-mobile-filter-chips]");
-const processToolbarActiveState = document.querySelector("#process-toolbar-active-state");
-const processSortTrigger = document.querySelector("#process-sort-trigger");
-const processSortCurrent = document.querySelector("#process-sort-current");
-const processSortMenu = document.querySelector("#process-sort-menu");
-const processSortOptions = document.querySelectorAll("[data-sort-mode]");
-const processFilterAnyReferral = document.querySelector("#process-filter-any-referral");
+const technologyLibraryButton = /** @type {HTMLButtonElement} */ (document.querySelector("#btn-technology-library"));
+const themeToggle = /** @type {HTMLButtonElement} */ (document.querySelector("#btn-theme-toggle"));
+const accountMenuButton = /** @type {HTMLButtonElement} */ (document.querySelector("#btn-account-menu"));
+const accountMenuPanel = /** @type {HTMLElement} */ (document.querySelector("#account-menu-panel"));
+const accountAvatarImg = /** @type {HTMLImageElement} */ (document.querySelector("#account-avatar-img"));
+const accountAvatarFallback = /** @type {HTMLElement} */ (document.querySelector("#account-avatar-fallback"));
+const accountMenuLabel = /** @type {HTMLElement} */ (document.querySelector("#account-menu-label"));
+const accountIdentityBlock = /** @type {HTMLElement} */ (document.querySelector("#account-identity"));
+const accountIdentityAvatarImg = /** @type {HTMLImageElement} */ (
+  document.querySelector("#account-identity-avatar-img")
+);
+const accountIdentityAvatarFallback = /** @type {HTMLElement} */ (
+  document.querySelector("#account-identity-avatar-fallback")
+);
+const accountIdentityName = /** @type {HTMLElement} */ (document.querySelector("#account-identity-name"));
+const accountIdentityEmail = /** @type {HTMLElement} */ (document.querySelector("#account-identity-email"));
+const changeAvatarButton = /** @type {HTMLButtonElement} */ (document.querySelector("#btn-change-avatar"));
+const removeAvatarButton = /** @type {HTMLButtonElement} */ (document.querySelector("#btn-remove-avatar"));
+const avatarFileInput = /** @type {HTMLInputElement} */ (document.querySelector("#avatar-upload-file"));
+const signOutButton = /** @type {HTMLButtonElement} */ (document.querySelector("#btn-sign-out"));
+const googleAccountSection = /** @type {HTMLElement} */ (document.querySelector("#google-account-section"));
+const themeCurrentLabel = /** @type {HTMLElement} */ (document.querySelector("#theme-current-label"));
+const processFilterTrigger = /** @type {HTMLButtonElement} */ (document.querySelector("#process-filter-trigger"));
+const searchPeriodFilter = /** @type {HTMLInputElement} */ (document.querySelector("#search-period-filter"));
+const searchPeriodTrigger = /** @type {HTMLButtonElement} */ (document.querySelector("#search-period-trigger"));
+const searchPeriodCurrent = /** @type {HTMLElement} */ (document.querySelector("#search-period-current"));
+const searchPeriodMenu = /** @type {HTMLElement} */ (document.querySelector("#search-period-menu"));
+const searchPeriodSelectWrap = /** @type {HTMLElement} */ (document.querySelector(".search-period-select-wrap"));
+const processFilterPanel = /** @type {HTMLElement} */ (document.querySelector("#process-filter-panel"));
+const processFilterArrangements = /** @type {NodeListOf<HTMLInputElement>} */ (
+  document.querySelectorAll('input[name="process-filter-arrangement"]')
+);
+const processFilterPostedSalaryMin = /** @type {HTMLInputElement} */ (
+  document.querySelector("#process-filter-posted-salary-min")
+);
+const processFilterPostedSalaryMax = /** @type {HTMLInputElement} */ (
+  document.querySelector("#process-filter-posted-salary-max")
+);
+const processFilterExpectedSalary = /** @type {HTMLInputElement} */ (
+  document.querySelector("#process-filter-expected-salary")
+);
+const processFilterCurrency = /** @type {HTMLSelectElement} */ (document.querySelector("#process-filter-currency"));
+const processFilterReferral = /** @type {HTMLInputElement} */ (document.querySelector("#process-filter-referral"));
+const processFilterNoReferral = /** @type {HTMLInputElement} */ (document.querySelector("#process-filter-no-referral"));
+const processFilterTechnologySearch = /** @type {HTMLInputElement} */ (
+  document.querySelector("#process-filter-technology-search")
+);
+const processFilterTechnologyOptions = /** @type {HTMLElement} */ (
+  document.querySelector("#process-filter-technology-options")
+);
+const processFilterClear = /** @type {HTMLButtonElement} */ (document.querySelector("#process-filter-clear"));
+const processFilterPanelFooter = /** @type {HTMLElement} */ (document.querySelector("#process-filter-panel-footer"));
+const processFilterChips = /** @type {HTMLElement} */ (document.querySelector("#process-filter-chips"));
+const mobileProcessFilterChips = /** @type {HTMLElement} */ (document.querySelector("[data-mobile-filter-chips]"));
+const processToolbarActiveState = /** @type {HTMLElement} */ (document.querySelector("#process-toolbar-active-state"));
+const processSortTrigger = /** @type {HTMLButtonElement} */ (document.querySelector("#process-sort-trigger"));
+const processSortCurrent = /** @type {HTMLElement} */ (document.querySelector("#process-sort-current"));
+const processSortMenu = /** @type {HTMLElement} */ (document.querySelector("#process-sort-menu"));
+const processSortOptions = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("[data-sort-mode]"));
+const processFilterAnyReferral = /** @type {HTMLInputElement} */ (
+  document.querySelector("#process-filter-any-referral")
+);
 let managementReturnJobId = "";
 
 /** Stores the page scroll position so a reload returns to the same content. */
 function saveWindowScrollPosition() {
   if (restoringPageState || backdropEl?.classList.contains("active")) return;
-  try { window.localStorage.setItem(SCROLL_POSITION_STORAGE_KEY, String(window.scrollY)); } catch { /* Keep the current page usable if storage is unavailable. */ }
+  try {
+    window.localStorage.setItem(SCROLL_POSITION_STORAGE_KEY, String(window.scrollY));
+  } catch {
+    /* Keep the current page usable if storage is unavailable. */
+  }
 }
 
 /** Restores a valid saved window scroll position after the selected view renders. */
@@ -192,11 +227,17 @@ function saveOpenJob(jobId) {
   try {
     if (jobId) window.localStorage.setItem(OPEN_JOB_STORAGE_KEY, String(jobId));
     else window.localStorage.removeItem(OPEN_JOB_STORAGE_KEY);
-  } catch { /* Keep job details usable if storage is unavailable. */ }
+  } catch {
+    /* Keep job details usable if storage is unavailable. */
+  }
 }
 
 function getSavedOpenJob() {
-  try { return window.localStorage.getItem(OPEN_JOB_STORAGE_KEY) || ""; } catch { return ""; }
+  try {
+    return window.localStorage.getItem(OPEN_JOB_STORAGE_KEY) || "";
+  } catch {
+    return "";
+  }
 }
 
 /** Returns the selected theme, falling back to the current system preference. */
@@ -212,7 +253,8 @@ function updateThemeToggle() {
   const labelKey = getActiveTheme() === "dark" ? "theme.switchToLight" : "theme.switchToDark";
   setTranslatedAttribute(themeToggle, "aria-label", labelKey);
   setTranslatedAttribute(themeToggle, "title", labelKey);
-  if (themeCurrentLabel) setTranslatedText(themeCurrentLabel, getActiveTheme() === "dark" ? "theme.currentDark" : "theme.currentLight");
+  if (themeCurrentLabel)
+    setTranslatedText(themeCurrentLabel, getActiveTheme() === "dark" ? "theme.currentDark" : "theme.currentLight");
 }
 
 themeToggle?.addEventListener("click", () => {
@@ -220,7 +262,8 @@ themeToggle?.addEventListener("click", () => {
   const root = document.documentElement;
   root.classList.add("theme-switching");
   root.dataset.theme = nextTheme;
-  const scheduleFrame = window.requestAnimationFrame?.bind(window) ?? ((callback) => window.setTimeout(callback, THEME_FRAME_FALLBACK_MS));
+  const scheduleFrame =
+    window.requestAnimationFrame?.bind(window) ?? ((callback) => window.setTimeout(callback, THEME_FRAME_FALLBACK_MS));
   scheduleFrame(() => scheduleFrame(() => root.classList.remove("theme-switching")));
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
@@ -244,7 +287,9 @@ signOutButton?.addEventListener("click", () => void handleSignOut());
 async function handleSignOut() {
   try {
     await api.signOut();
-  } catch { /* Reload regardless; the goal is to drop the local session either way. */ }
+  } catch {
+    /* Reload regardless; the goal is to drop the local session either way. */
+  }
   window.location.reload();
 }
 
@@ -274,7 +319,9 @@ async function loadAccountInfo() {
   let accountInfo = null;
   try {
     accountInfo = await api.getAuthMe();
-  } catch { accountInfo = null; }
+  } catch {
+    accountInfo = null;
+  }
   jobImportEnabled = accountInfo?.job_import_enabled !== false;
   renderAccountAvatar(accountInfo);
   renderAccountIdentity(accountInfo);
@@ -289,7 +336,10 @@ function renderAccountAvatar(accountInfo) {
 /** Populates the full-detail identity block at the top of the opened account panel (also the only identity UI visible on mobile). */
 function renderAccountIdentity(accountInfo) {
   if (!accountIdentityBlock) return;
-  if (!accountInfo) { accountIdentityBlock.hidden = true; return; }
+  if (!accountInfo) {
+    accountIdentityBlock.hidden = true;
+    return;
+  }
   accountIdentityBlock.hidden = false;
   setAccountName(accountIdentityName, accountInfo.name?.trim() || accountInfo.email || "");
   if (accountIdentityEmail) accountIdentityEmail.textContent = accountInfo.email || "";
@@ -308,7 +358,11 @@ function applyAvatarPhoto(imgEl, fallbackEl, accountInfo) {
     return;
   }
   imgEl.onerror = () => {
-    if (accountInfo.avatar_url && accountInfo.picture_url && imgEl.src !== new URL(accountInfo.picture_url, window.location.href).href) {
+    if (
+      accountInfo.avatar_url &&
+      accountInfo.picture_url &&
+      imgEl.src !== new URL(accountInfo.picture_url, window.location.href).href
+    ) {
       imgEl.src = accountInfo.picture_url;
       return;
     }
@@ -385,7 +439,7 @@ accountMenuButton?.addEventListener("click", () => {
 });
 document.addEventListener("click", (event) => {
   if (!accountMenuPanel || accountMenuPanel.hidden) return;
-  if (!event.target.closest?.(".account-menu")) setAccountMenuOpen(false);
+  if (!(/** @type {Element} */ (event.target).closest?.(".account-menu"))) setAccountMenuOpen(false);
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") setAccountMenuOpen(false);
@@ -423,10 +477,17 @@ function renderGoogleAccount() {
 /** Renders the connected Google account with folder and backup actions. */
 function renderConnectedGoogleAccount() {
   const folder = googleStatus.folder_name || t("google.rootFolder");
-  const last = googleStatus.last_backup_at ? t("google.lastBackup", { date: new Date(googleStatus.last_backup_at).toLocaleString(getLocale()) }) : t("google.noBackup");
-  const failedKey = { error: "google.lastBackupFailed", reauth_required: "google.reauthRequired" }[googleStatus.last_status];
+  const last = googleStatus.last_backup_at
+    ? t("google.lastBackup", { date: new Date(googleStatus.last_backup_at).toLocaleString(getLocale()) })
+    : t("google.noBackup");
+  const failedKey = { error: "google.lastBackupFailed", reauth_required: "google.reauthRequired" }[
+    googleStatus.last_status
+  ];
   const failed = failedKey ? `<p class="account-note account-error">${escapeHtml(t(failedKey))}</p>` : "";
-  const cleanupPending = googleStatus.last_status === "cleanup_pending" ? `<p class="account-note">${escapeHtml(t("google.cleanupPending"))}</p>` : "";
+  const cleanupPending =
+    googleStatus.last_status === "cleanup_pending"
+      ? `<p class="account-note">${escapeHtml(t("google.cleanupPending"))}</p>`
+      : "";
   googleAccountSection.innerHTML = `<div class="account-status-card">
       <p class="account-heading">${icon("cloud", 15)} ${escapeHtml(t("google.heading"))}</p>
       <p class="account-note">${icon("folder", 13)} ${escapeHtml(t("google.folder", { folder }))}</p>
@@ -447,10 +508,15 @@ function renderConnectedGoogleAccount() {
 }
 
 async function refreshGoogleStatus() {
-  if (isDemoMode) { renderGoogleAccount(); return; }
+  if (isDemoMode) {
+    renderGoogleAccount();
+    return;
+  }
   try {
     googleStatus = await api.getGoogleStatus();
-  } catch { googleStatus = null; }
+  } catch {
+    googleStatus = null;
+  }
   renderGoogleAccount();
 }
 
@@ -477,14 +543,15 @@ function setFolderPickerMessage(element, text) {
 let pickerScriptPromise;
 function loadGooglePicker() {
   if (window.gapi?.load) return Promise.resolve();
-  if (!pickerScriptPromise) pickerScriptPromise = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://apis.google.com/js/api.js";
-    script.async = true;
-    script.onload = resolve;
-    script.onerror = () => reject(new Error(t("google.pickerLoadFailed")));
-    document.head.append(script);
-  });
+  if (!pickerScriptPromise)
+    pickerScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://apis.google.com/js/api.js";
+      script.async = true;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error(t("google.pickerLoadFailed")));
+      document.head.append(script);
+    });
   return pickerScriptPromise;
 }
 
@@ -559,7 +626,8 @@ function googleBackupMessage() {
   if (isDemoMode) return `<p>${escapeHtml(t("google.dataDemoUnavailable"))}</p>`;
   if (!googleStatus) return `<p>${escapeHtml(t("google.checkingConnection"))}</p>`;
   if (!googleStatus.configured) return `<p>${escapeHtml(t("google.dataNotConfigured"))}</p>`;
-  if (!googleStatus.connected) return `<p>${escapeHtml(t("google.signInToUpload"))}</p><a class="btn-primary" id="btn-google-drive-backup" href="/api/google/connect">${escapeHtml(t("google.connectDrive"))}</a>`;
+  if (!googleStatus.connected)
+    return `<p>${escapeHtml(t("google.signInToUpload"))}</p><a class="btn-primary" id="btn-google-drive-backup" href="/api/google/connect">${escapeHtml(t("google.connectDrive"))}</a>`;
   return "";
 }
 
@@ -636,11 +704,17 @@ async function revokeGoogleDriveAccess() {
 (function handleGoogleReturn() {
   const params = new URLSearchParams(window.location.search);
   const result = params.get("google");
-  if (!result) { void refreshGoogleStatus(); return; }
+  if (!result) {
+    void refreshGoogleStatus();
+    return;
+  }
   params.delete("google");
   const rest = params.toString();
   window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
-  showToast(result === "connected" ? t("google.connected") : t("google.signInFailed"), result === "connected" ? "success" : "error");
+  showToast(
+    result === "connected" ? t("google.connected") : t("google.signInFailed"),
+    result === "connected" ? "success" : "error",
+  );
   void refreshGoogleStatus();
 })();
 
@@ -655,11 +729,12 @@ function closeMobileMenu() {
 /** Updates the selected status filter and top-level board view. */
 function updateFilterSummary() {
   statusFilterControls.forEach((control) => {
-    control.checked = control.value === "all"
-      ? !processFilters.statuses.length && currentFilter === "all"
-      : processFilters.statuses.length
-        ? processFilters.statuses.includes(control.value)
-        : control.value === currentStatusFilter;
+    control.checked =
+      control.value === "all"
+        ? !processFilters.statuses.length && currentFilter === "all"
+        : processFilters.statuses.length
+          ? processFilters.statuses.includes(control.value)
+          : control.value === currentStatusFilter;
   });
   boardButton?.classList.toggle("active", currentFilter !== "schedule");
   boardButton?.setAttribute("aria-pressed", String(currentFilter !== "schedule"));
@@ -669,6 +744,7 @@ function updateFilterSummary() {
 
 /**
  * Updates filter counters and re-renders cards.
+ * @param {{ restoreScrollY?: number }} [options] Scroll position to restore after rendering.
  */
 async function refreshApp({ restoreScrollY } = {}) {
   const requestId = ++appRefreshRequestId;
@@ -696,7 +772,7 @@ async function refreshApp({ restoreScrollY } = {}) {
 
 /** Shows a quiet status only when loading takes long enough to be noticeable. */
 function setViewLoading(visible) {
-  const status = document.querySelector("#view-loading-status");
+  const status = /** @type {HTMLElement | null} */ (document.querySelector("#view-loading-status"));
   if (status) status.hidden = !visible;
 }
 
@@ -743,7 +819,8 @@ async function renderSelectedBoardView({ allPeriodCounts, scopedCounts, meetings
   if (currentFilter === "schedule") {
     cardGridEl.classList.add("schedule-mode");
     await renderScheduleView(cardGridEl, modalEl, backdropEl, refreshApp, {
-      showLoading: restoringPageState, meetings,
+      showLoading: restoringPageState,
+      meetings,
     });
   } else {
     await renderProcessCards(allPeriodCounts, scopedCounts, requestId);
@@ -760,14 +837,22 @@ async function renderProcessCards(allPeriodCounts, scopedCounts, requestId) {
   const sortMode = readSavedSortMode(window.localStorage, currentFilter);
   const loadingView = restoringPageState ? captureLoadingView(cardGridEl) : null;
   cardGridEl.classList.remove("schedule-mode");
-  renderCardGrid(cardGridEl, sortJobsForDisplay(filteredJobs, currentFilter, sortMode), modalEl, backdropEl, refreshApp, sortMode, {
-    filter: currentFilter,
-    totalCount: allPeriodCounts.all,
-    statusCount: scopedCounts[currentFilter] ?? scopedCounts.all,
-    hasCustomView: hasActiveCustomView(),
-    groupByStatus: processFilters.statuses.length > 1,
-    onResetView: resetSearchAndFilters,
-  });
+  renderCardGrid(
+    cardGridEl,
+    sortJobsForDisplay(filteredJobs, currentFilter, sortMode),
+    modalEl,
+    backdropEl,
+    refreshApp,
+    sortMode,
+    {
+      filter: currentFilter,
+      totalCount: allPeriodCounts.all,
+      statusCount: scopedCounts[currentFilter] ?? scopedCounts.all,
+      hasCustomView: hasActiveCustomView(),
+      groupByStatus: processFilters.statuses.length > 1,
+      onResetView: resetSearchAndFilters,
+    },
+  );
   revealLoadedContent(cardGridEl, loadingView);
 }
 
@@ -786,9 +871,11 @@ function hasActiveProcessFilters() {
 }
 
 function hasActiveCustomView() {
-  return Boolean(currentSearch.trim())
-    || (currentFilter !== "all" && currentFilter !== "schedule")
-    || hasActiveProcessFilters();
+  return (
+    Boolean(currentSearch.trim()) ||
+    (currentFilter !== "all" && currentFilter !== "schedule") ||
+    hasActiveProcessFilters()
+  );
 }
 
 function clearAppLoadError() {
@@ -816,9 +903,10 @@ async function getCountsForSelectedPeriod(allPeriodCounts) {
   const jobs = await api.getJobs("all");
   const counts = { all: 0, waiting: 0, ongoing: 0, accepted: 0, rejected: 0 };
   for (const job of jobs) {
-    const matchesPeriod = processFilters.searchPeriod === "unassigned"
-      ? !job.search_period_id
-      : job.search_period_id === processFilters.searchPeriod;
+    const matchesPeriod =
+      processFilters.searchPeriod === "unassigned"
+        ? !job.search_period_id
+        : job.search_period_id === processFilters.searchPeriod;
     if (!matchesPeriod) continue;
     counts.all += 1;
     if (Object.hasOwn(counts, job.status) && job.status !== "all") counts[job.status] += 1;
@@ -842,7 +930,17 @@ function loadProcessFilters() {
       technologies: readSavedTechnologies(saved.technologies),
     };
   } catch {
-    return { arrangements: [], statuses: [], searchPeriod: "all", expectedSalaryQuery: "", postedSalaryMin: null, postedSalaryMax: null, currency: "", referral: "", technologies: [] };
+    return {
+      arrangements: [],
+      statuses: [],
+      searchPeriod: "all",
+      expectedSalaryQuery: "",
+      postedSalaryMin: null,
+      postedSalaryMax: null,
+      currency: "",
+      referral: "",
+      technologies: [],
+    };
   }
 }
 
@@ -856,18 +954,28 @@ function renderSearchPeriodOptions() {
   const options = [
     { value: "all", labelKey: "searchPeriods.all", menuLabel: t("searchPeriods.all") },
     { value: "unassigned", labelKey: "searchPeriods.none", menuLabel: t("searchPeriods.none") },
-    ...searchPeriods.map((period) => ({ value: period.id, label: period.name, menuLabel: formatSearchPeriodLabel(period) })),
+    ...searchPeriods.map((period) => ({
+      value: period.id,
+      label: period.name,
+      menuLabel: formatSearchPeriodLabel(period),
+    })),
   ];
-  const selected = searchPeriods.some((period) => period.id === processFilters.searchPeriod)
-    || ["all", "unassigned"].includes(processFilters.searchPeriod) ? processFilters.searchPeriod : "all";
+  const selected =
+    searchPeriods.some((period) => period.id === processFilters.searchPeriod) ||
+    ["all", "unassigned"].includes(processFilters.searchPeriod)
+      ? processFilters.searchPeriod
+      : "all";
   processFilters.searchPeriod = selected;
   searchPeriodFilter.value = selected;
   const selectedOption = options.find((option) => option.value === selected);
   showSearchPeriodName(selectedOption);
-  searchPeriodCurrent.dataset.compactLabel = selected === "all" ? t("searchPeriods.compactAll") : searchPeriodCurrent.textContent;
+  searchPeriodCurrent.dataset.compactLabel =
+    selected === "all" ? t("searchPeriods.compactAll") : searchPeriodCurrent.textContent;
   searchPeriodTrigger.dataset.selected = String(selected !== "all");
   setTranslatedAttribute(searchPeriodTrigger, "title", "searchPeriods.trigger", { period: selectedOption.menuLabel });
-  setTranslatedAttribute(searchPeriodTrigger, "aria-label", "searchPeriods.trigger", { period: selectedOption.menuLabel });
+  setTranslatedAttribute(searchPeriodTrigger, "aria-label", "searchPeriods.trigger", {
+    period: selectedOption.menuLabel,
+  });
   searchPeriodMenu.innerHTML = `
     <div class="search-period-menu-options" role="presentation">${options.map((option) => `<button type="button" role="menuitemradio" aria-checked="${option.value === selected}" data-search-period="${escapeHtml(option.value)}">${escapeHtml(option.menuLabel)}</button>`).join("")}</div>
     <div class="search-period-menu-footer"><button type="button" role="menuitem" data-manage-search-periods>${escapeHtml(t("searchPeriods.manage"))}</button></div>`;
@@ -890,14 +998,21 @@ function showSearchPeriodName(option) {
 
 function periodForToday() {
   const now = new Date();
-  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
   return searchPeriods.find((period) => period.start_date <= today && (!period.end_date || period.end_date >= today));
 }
 
 function searchPeriodOptions(selectedID) {
   return [
     `<option value="">${escapeHtml(t("searchPeriods.none"))}</option>`,
-    ...searchPeriods.map((period) => `<option value="${escapeHtml(period.id)}" ${period.id === selectedID ? "selected" : ""}>${escapeHtml(formatSearchPeriodLabel(period))}</option>`),
+    ...searchPeriods.map(
+      (period) =>
+        `<option value="${escapeHtml(period.id)}" ${period.id === selectedID ? "selected" : ""}>${escapeHtml(formatSearchPeriodLabel(period))}</option>`,
+    ),
   ].join("");
 }
 
@@ -959,16 +1074,22 @@ async function loadAvailableTechnologies() {
 function renderTechnologyFilterOptions() {
   if (!processFilterTechnologyOptions) return;
   const query = (processFilterTechnologySearch?.value || "").trim().toLocaleLowerCase();
-  const technologies = availableTechnologies.filter((technology) => technology.name.toLocaleLowerCase().includes(query));
-  processFilterTechnologyOptions.innerHTML = technologies.map((technology) => `
+  const technologies = availableTechnologies.filter((technology) =>
+    technology.name.toLocaleLowerCase().includes(query),
+  );
+  processFilterTechnologyOptions.innerHTML = technologies
+    .map(
+      (technology) => `
     <label><input type="checkbox" name="process-filter-technology" value="${escapeHtml(technology.id)}" ${processFilters.technologies.includes(technology.id) ? "checked" : ""} />${escapeHtml(technology.name)}</label>
-  `).join("");
+  `,
+    )
+    .join("");
 }
 
 /** Updates the compact filter count and active filter summary. */
 function updateProcessFilterSummary() {
   const count = getActiveProcessFilterCount();
-  const badge = document.querySelector("#process-filter-count");
+  const badge = /** @type {HTMLElement | null} */ (document.querySelector("#process-filter-count"));
   const summary = document.querySelector("#process-filter-summary");
   if (badge) {
     badge.textContent = String(count);
@@ -978,31 +1099,37 @@ function updateProcessFilterSummary() {
   const chips = getProcessFilterChips();
   if (processFilterChips) processFilterChips.innerHTML = chips.map(renderProcessFilterChip).join("");
   if (mobileProcessFilterChips) mobileProcessFilterChips.innerHTML = chips.map(renderProcessFilterChip).join("");
-  const mobileActiveFilters = document.querySelector(".process-filter-active");
+  const mobileActiveFilters = /** @type {HTMLElement | null} */ (document.querySelector(".process-filter-active"));
   if (mobileActiveFilters) mobileActiveFilters.hidden = chips.length === 0;
   if (processToolbarActiveState) processToolbarActiveState.hidden = chips.length === 0;
   if (processFilterClear) processFilterClear.hidden = count === 0;
-  if (processFilterPanelFooter) processFilterPanelFooter.hidden = count === 0 && !window.matchMedia("(max-width: 640px)").matches;
+  if (processFilterPanelFooter)
+    processFilterPanelFooter.hidden = count === 0 && !window.matchMedia("(max-width: 640px)").matches;
   if (summary) summary.textContent = "";
 }
 
 function renderProcessFilterChip({ category, label, value = "" }) {
   const valueAttribute = value ? `data-filter-value="${escapeHtml(value)}"` : "";
   const clearLabel = t(category === "searchPeriod" ? "filters.clearSearchPeriod" : "filters.clearFilter", { label });
-  const periodIcon = category === "searchPeriod" ? '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>' : "";
+  const periodIcon =
+    category === "searchPeriod"
+      ? '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>'
+      : "";
   return `<button type="button" class="process-filter-chip${category === "searchPeriod" ? " search-period-scope-chip" : ""}" data-remove-filter="${category}" ${valueAttribute} aria-label="${escapeHtml(clearLabel)}" title="${escapeHtml(label)}">${periodIcon}<span>${escapeHtml(label)}</span><svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="m3 3 6 6m0-6L3 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>`;
 }
 
 function getActiveProcessFilterCount() {
-  return Number(currentFilter !== "all" && currentFilter !== "schedule")
-    + Number(processFilters.statuses.length > 0)
-    + Number(processFilters.searchPeriod !== "all")
-    + Number(processFilters.arrangements.length > 0)
-    + Number(Boolean(processFilters.expectedSalaryQuery))
-    + Number(processFilters.postedSalaryMin !== null || processFilters.postedSalaryMax !== null)
-    + Number(Boolean(processFilters.currency))
-    + Number(Boolean(processFilters.referral))
-    + Number(processFilters.technologies.length > 0);
+  return (
+    Number(currentFilter !== "all" && currentFilter !== "schedule") +
+    Number(processFilters.statuses.length > 0) +
+    Number(processFilters.searchPeriod !== "all") +
+    Number(processFilters.arrangements.length > 0) +
+    Number(Boolean(processFilters.expectedSalaryQuery)) +
+    Number(processFilters.postedSalaryMin !== null || processFilters.postedSalaryMax !== null) +
+    Number(Boolean(processFilters.currency)) +
+    Number(Boolean(processFilters.referral)) +
+    Number(processFilters.technologies.length > 0)
+  );
 }
 
 function updateProcessFilterTriggerLabel(activeFilterCount) {
@@ -1014,8 +1141,19 @@ function updateProcessFilterTriggerLabel(activeFilterCount) {
 
 function getProcessFilterChips() {
   return [
-    ...(processFilters.statuses.length ? [{ category: "statuses", label: t("filters.statusChip", { statuses: processFilters.statuses.map(statusLabel).join(", ") }) }] : []),
-    ...processFilters.arrangements.map((value) => ({ category: "arrangement", value, label: arrangementLabel(value) || value })),
+    ...(processFilters.statuses.length
+      ? [
+          {
+            category: "statuses",
+            label: t("filters.statusChip", { statuses: processFilters.statuses.map(statusLabel).join(", ") }),
+          },
+        ]
+      : []),
+    ...processFilters.arrangements.map((value) => ({
+      category: "arrangement",
+      value,
+      label: arrangementLabel(value) || value,
+    })),
     ...getReferralFilterChips(),
     ...getSalaryFilterChips(),
     ...getTechnologyFilterChips(),
@@ -1029,10 +1167,20 @@ function getReferralFilterChips() {
 
 function getSalaryFilterChips() {
   const chips = [];
-  if (processFilters.expectedSalaryQuery) chips.push({ category: "expectedSalary", label: t("filters.targetChip", { query: processFilters.expectedSalaryQuery }) });
+  if (processFilters.expectedSalaryQuery)
+    chips.push({
+      category: "expectedSalary",
+      label: t("filters.targetChip", { query: processFilters.expectedSalaryQuery }),
+    });
   if (processFilters.postedSalaryMin !== null || processFilters.postedSalaryMax !== null || processFilters.currency) {
-    const lower = processFilters.postedSalaryMin === null ? t("filters.any") : processFilters.postedSalaryMin.toLocaleString(getLocale());
-    const upper = processFilters.postedSalaryMax === null ? t("filters.any") : processFilters.postedSalaryMax.toLocaleString(getLocale());
+    const lower =
+      processFilters.postedSalaryMin === null
+        ? t("filters.any")
+        : processFilters.postedSalaryMin.toLocaleString(getLocale());
+    const upper =
+      processFilters.postedSalaryMax === null
+        ? t("filters.any")
+        : processFilters.postedSalaryMax.toLocaleString(getLocale());
     const range = `${lower}–${upper}${processFilters.currency ? ` ${processFilters.currency}` : ""}`;
     chips.push({ category: "postingSalary", label: t("filters.postingChip", { range }) });
   }
@@ -1049,19 +1197,27 @@ function getTechnologyFilterChips() {
 }
 
 function initializeProcessFilterControls() {
-  processFilterArrangements.forEach((control) => { control.checked = processFilters.arrangements.includes(control.value); });
+  processFilterArrangements.forEach((control) => {
+    control.checked = processFilters.arrangements.includes(control.value);
+  });
   if (processFilterAnyReferral) processFilterAnyReferral.checked = !processFilters.referral;
   if (processFilterReferral) processFilterReferral.checked = processFilters.referral === "yes";
   if (processFilterNoReferral) processFilterNoReferral.checked = processFilters.referral === "no";
   if (processFilterExpectedSalary) processFilterExpectedSalary.value = processFilters.expectedSalaryQuery;
-  if (processFilterPostedSalaryMin) processFilterPostedSalaryMin.value = processFilters.postedSalaryMin ?? "";
-  if (processFilterPostedSalaryMax) processFilterPostedSalaryMax.value = processFilters.postedSalaryMax ?? "";
+  if (processFilterPostedSalaryMin)
+    processFilterPostedSalaryMin.value = /** @type {string} */ (processFilters.postedSalaryMin ?? "");
+  if (processFilterPostedSalaryMax)
+    processFilterPostedSalaryMax.value = /** @type {string} */ (processFilters.postedSalaryMax ?? "");
   if (processFilterCurrency) processFilterCurrency.value = processFilters.currency;
   updateProcessFilterSummary();
 }
 
 function saveProcessFilters() {
-  const visibleTechnologyControls = [...(processFilterTechnologyOptions?.querySelectorAll('input[name="process-filter-technology"]') || [])];
+  const visibleTechnologyControls = [
+    .../** @type {NodeListOf<HTMLInputElement>} */ (
+      processFilterTechnologyOptions?.querySelectorAll('input[name="process-filter-technology"]') || []
+    ),
+  ];
   const visibleTechnologyIds = visibleTechnologyControls.map((control) => control.value);
   const hiddenSelectedTechnologies = processFilters.technologies.filter((id) => !visibleTechnologyIds.includes(id));
   processFilters = {
@@ -1073,9 +1229,16 @@ function saveProcessFilters() {
     postedSalaryMax: parseFilterNumber(processFilterPostedSalaryMax?.value),
     currency: processFilterCurrency?.value || "",
     referral: processFilterReferral?.checked ? "yes" : processFilterNoReferral?.checked ? "no" : "",
-    technologies: [...hiddenSelectedTechnologies, ...visibleTechnologyControls.filter((control) => control.checked).map((control) => control.value)],
+    technologies: [
+      ...hiddenSelectedTechnologies,
+      ...visibleTechnologyControls.filter((control) => control.checked).map((control) => control.value),
+    ],
   };
-  try { window.localStorage.setItem(PROCESS_FILTER_STORAGE_KEY, JSON.stringify(processFilters)); } catch { /* Filters remain active until this page closes. */ }
+  try {
+    window.localStorage.setItem(PROCESS_FILTER_STORAGE_KEY, JSON.stringify(processFilters));
+  } catch {
+    /* Filters remain active until this page closes. */
+  }
   updateProcessFilterSummary();
   void refreshApp();
 }
@@ -1116,12 +1279,12 @@ processSortTrigger?.addEventListener("keydown", (event) => {
   event.preventDefault();
   processSortMenu.hidden = false;
   processSortTrigger.setAttribute("aria-expanded", "true");
-  const selected = processSortMenu.querySelector('[aria-checked="true"]');
+  const selected = /** @type {HTMLElement | null} */ (processSortMenu.querySelector('[aria-checked="true"]'));
   (selected || processSortOptions[0])?.focus();
 });
 
 processSortMenu?.addEventListener("click", (event) => {
-  const option = event.target.closest("[data-sort-mode]");
+  const option = /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest("[data-sort-mode]"));
   if (!option) return;
   try {
     window.localStorage.setItem(`war-room.process.sort.${currentFilter}`, option.dataset.sortMode);
@@ -1141,7 +1304,7 @@ processSortMenu?.addEventListener("keydown", (event) => {
     return;
   }
   const options = [...processSortOptions];
-  const index = options.indexOf(event.target);
+  const index = options.indexOf(/** @type {HTMLElement} */ (event.target));
   if (index < 0) return;
   let nextIndex = null;
   if (event.key === "ArrowDown") nextIndex = (index + 1) % options.length;
@@ -1167,9 +1330,9 @@ function resolveSubmittedSalaryType(data, minValue, maxValue) {
 
 /** Returns the work details an import found, which have no visible form field. */
 function importedClassification(data) {
-  return Object.fromEntries(["work_arrangement", "employment_type"]
-    .map((name) => [name, data.get(name)])
-    .filter(([, value]) => value));
+  return Object.fromEntries(
+    ["work_arrangement", "employment_type"].map((name) => [name, data.get(name)]).filter(([, value]) => value),
+  );
 }
 
 /** Converts the creation form into the backend job payload. */
@@ -1177,8 +1340,8 @@ function buildJobPayload(form) {
   const data = new FormData(form);
   const minValue = data.get("salary_min");
   const maxValue = data.get("salary_max");
-  const salaryMin = minValue ? parseInt(minValue, 10) : null;
-  const salaryMax = maxValue ? parseInt(maxValue, 10) : null;
+  const salaryMin = minValue ? parseInt(/** @type {string} */ (minValue), 10) : null;
+  const salaryMax = maxValue ? parseInt(/** @type {string} */ (maxValue), 10) : null;
   return {
     company_name: data.get("company_name") || "Unknown",
     position_title: data.get("position_title"),
@@ -1231,12 +1394,21 @@ function setFilter(filter, { preserveStatusSelection = false } = {}) {
   if (filter !== "all" && !preserveStatusSelection) processFilters.statuses = [];
   if (filter !== "schedule") {
     currentStatusFilter = filter;
-    try { window.localStorage.setItem(STATUS_FILTER_STORAGE_KEY, filter); } catch { /* Keep the status filter active for this page. */ }
+    try {
+      window.localStorage.setItem(STATUS_FILTER_STORAGE_KEY, filter);
+    } catch {
+      /* Keep the status filter active for this page. */
+    }
   }
   try {
     const saved = JSON.parse(window.localStorage.getItem(PROCESS_FILTER_STORAGE_KEY) || "{}");
-    window.localStorage.setItem(PROCESS_FILTER_STORAGE_KEY, JSON.stringify({ ...saved, statuses: processFilters.statuses }));
-  } catch { /* Keep the status selection active for this page. */ }
+    window.localStorage.setItem(
+      PROCESS_FILTER_STORAGE_KEY,
+      JSON.stringify({ ...saved, statuses: processFilters.statuses }),
+    );
+  } catch {
+    /* Keep the status selection active for this page. */
+  }
   try {
     window.localStorage.setItem(FILTER_STORAGE_KEY, filter);
   } catch {
@@ -1261,7 +1433,10 @@ function syncBoardViewSwitchOffset() {
 
 /** Returns whether keyboard focus is currently in an editable control. */
 function isTypingTarget(target = document.activeElement) {
-  return ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName) || Boolean(target?.isContentEditable);
+  return (
+    ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName) ||
+    Boolean(/** @type {HTMLElement | null} */ (target)?.isContentEditable)
+  );
 }
 
 /** Returns whether an event requests the new-process form. */
@@ -1279,7 +1454,7 @@ function requestsSearch(event, isTyping) {
 /** Maps a numeric shortcut to a filter, if one is available. */
 function filterFromShortcut(event, isTyping) {
   if (isTyping || event.metaKey || event.ctrlKey || event.altKey) return null;
-  const filters = { "1": "waiting", "2": "ongoing", "3": "accepted", "4": "rejected", "5": "all", "6": "schedule" };
+  const filters = { 1: "waiting", 2: "ongoing", 3: "accepted", 4: "rejected", 5: "all", 6: "schedule" };
   return filters[event.key] || null;
 }
 
@@ -1312,7 +1487,10 @@ function closeDataModal() {
 
 function defaultSearchPeriodName(startDate, endDate) {
   if (!startDate) return "";
-  const formatMonth = (value) => new Intl.DateTimeFormat(getLocale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
+  const formatMonth = (value) =>
+    new Intl.DateTimeFormat(getLocale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(
+      new Date(`${value}T00:00:00Z`),
+    );
   const startLabel = formatMonth(startDate);
   if (!endDate) return startLabel;
   const endLabel = formatMonth(endDate);
@@ -1351,16 +1529,18 @@ async function openSearchPeriodsModal() {
       <div id="search-period-list" class="search-period-list"></div>
     </div>`;
   const closeButton = modalEl.querySelector("#btn-close-search-periods");
-  const initialFocus = window.matchMedia?.("(max-width: 600px)").matches ? "#btn-close-search-periods" : '[name="name"]';
+  const initialFocus = window.matchMedia?.("(max-width: 600px)").matches
+    ? "#btn-close-search-periods"
+    : '[name="name"]';
   activateModal(modalEl, initialFocus);
-  const form = modalEl.querySelector("#search-period-form");
-  const list = modalEl.querySelector("#search-period-list");
-  const idField = form.elements.id;
-  const nameField = form.elements.name;
-  const startField = form.elements.start_date;
-  const endField = form.elements.end_date;
-  const submitButton = form.querySelector('[type="submit"]');
-  const cancelEdit = modalEl.querySelector("#btn-cancel-search-period-edit");
+  const form = /** @type {SearchPeriodForm} */ (modalEl.querySelector("#search-period-form"));
+  const list = /** @type {HTMLElement} */ (modalEl.querySelector("#search-period-list"));
+  const idField = /** @type {HTMLInputElement} */ (form.elements.id);
+  const nameField = /** @type {HTMLInputElement} */ (form.elements.name);
+  const startField = /** @type {HTMLInputElement} */ (form.elements.start_date);
+  const endField = /** @type {HTMLInputElement} */ (form.elements.end_date);
+  const submitButton = /** @type {HTMLButtonElement} */ (form.querySelector('[type="submit"]'));
+  const cancelEdit = /** @type {HTMLElement} */ (modalEl.querySelector("#btn-cancel-search-period-edit"));
   let autoName = true;
 
   const resetForm = () => {
@@ -1371,17 +1551,23 @@ async function openSearchPeriodsModal() {
     cancelEdit.hidden = true;
   };
   const renderList = () => {
-    list.innerHTML = searchPeriods.length ? searchPeriods.map((period) => `
+    list.innerHTML = searchPeriods.length
+      ? searchPeriods
+          .map(
+            (period) => `
       <article class="search-period-row">
         <div><strong>${escapeHtml(period.name)}</strong><span>${escapeHtml(period.start_date)} – ${escapeHtml(period.end_date || t("searchPeriods.present"))}</span><small>${escapeHtml(t("searchPeriods.jobCount", { count: period.job_count }))}</small></div>
         <div class="search-period-actions">
           <button class="btn-secondary" type="button" data-edit-period="${escapeHtml(period.id)}">${escapeHtml(t("common.edit"))}</button>
           <button class="btn-secondary" type="button" data-delete-period="${escapeHtml(period.id)}">${escapeHtml(t("common.delete"))}</button>
         </div>
-      </article>`).join("") : `<div class="search-period-empty"><strong>${escapeHtml(t("searchPeriods.emptyTitle"))}</strong><span>${escapeHtml(t("searchPeriods.emptyBody"))}</span></div>`;
+      </article>`,
+          )
+          .join("")
+      : `<div class="search-period-empty"><strong>${escapeHtml(t("searchPeriods.emptyTitle"))}</strong><span>${escapeHtml(t("searchPeriods.emptyBody"))}</span></div>`;
   };
   const focusPeriodAfterDelete = (id, fallbackIndex) => {
-    const deleteButtons = [...list.querySelectorAll("[data-delete-period]")];
+    const deleteButtons = [.../** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll("[data-delete-period]"))];
     const fallback = deleteButtons[Math.max(0, Math.min(fallbackIndex, deleteButtons.length - 1))];
     (deleteButtons.find((button) => button.dataset.deletePeriod === id) || fallback || nameField)?.focus();
   };
@@ -1392,10 +1578,14 @@ async function openSearchPeriodsModal() {
   };
   closeButton.addEventListener("click", () => closeManagementModal(searchPeriodTrigger));
   cancelEdit.addEventListener("click", resetForm);
-  nameField.addEventListener("input", () => { autoName = false; });
-  [startField, endField].forEach((input) => input.addEventListener("change", () => {
-    if (autoName || !nameField.value) nameField.value = defaultSearchPeriodName(startField.value, endField.value);
-  }));
+  nameField.addEventListener("input", () => {
+    autoName = false;
+  });
+  [startField, endField].forEach((input) =>
+    input.addEventListener("change", () => {
+      if (autoName || !nameField.value) nameField.value = defaultSearchPeriodName(startField.value, endField.value);
+    }),
+  );
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const payload = { name: nameField.value, start_date: startField.value, end_date: endField.value };
@@ -1410,15 +1600,25 @@ async function openSearchPeriodsModal() {
         processFilters.searchPeriod = createdPeriod.id;
         if (searchPeriodFilter) searchPeriodFilter.value = createdPeriod.id;
         renderSearchPeriodOptions();
-        try { window.localStorage.setItem(PROCESS_FILTER_STORAGE_KEY, JSON.stringify(processFilters)); } catch { /* Keep the new period selected until this page closes. */ }
+        try {
+          window.localStorage.setItem(PROCESS_FILTER_STORAGE_KEY, JSON.stringify(processFilters));
+        } catch {
+          /* Keep the new period selected until this page closes. */
+        }
       }
       await refreshApp();
       showToast(t("searchPeriods.saved"), "success");
-    } catch (error) { showToast(error.message, "error"); }
+    } catch (error) {
+      showToast(error.message, "error");
+    }
   });
   list.addEventListener("click", async (event) => {
-    const editButton = event.target.closest("[data-edit-period]");
-    const deleteButton = event.target.closest("[data-delete-period]");
+    const editButton = /** @type {HTMLElement | null} */ (
+      /** @type {Element} */ (event.target).closest("[data-edit-period]")
+    );
+    const deleteButton = /** @type {HTMLElement | null} */ (
+      /** @type {Element} */ (event.target).closest("[data-delete-period]")
+    );
     if (editButton) {
       const period = searchPeriods.find((item) => item.id === editButton.dataset.editPeriod);
       if (!period) return;
@@ -1434,8 +1634,9 @@ async function openSearchPeriodsModal() {
     if (deleteButton) {
       const period = searchPeriods.find((item) => item.id === deleteButton.dataset.deletePeriod);
       if (!period) return;
-      const fallbackIndex = [...list.querySelectorAll("[data-delete-period]")]
-        .findIndex((button) => button.dataset.deletePeriod === period.id);
+      const fallbackIndex = [
+        .../** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll("[data-delete-period]")),
+      ].findIndex((button) => button.dataset.deletePeriod === period.id);
       const confirmed = await confirmAction({
         title: t("searchPeriods.deleteTitle"),
         message: t("searchPeriods.deleteMessage", { count: period.job_count }),
@@ -1447,13 +1648,19 @@ async function openSearchPeriodsModal() {
         await api.deleteSearchPeriod(period.id);
         if (processFilters.searchPeriod === period.id) {
           processFilters.searchPeriod = "all";
-          try { window.localStorage.setItem(PROCESS_FILTER_STORAGE_KEY, JSON.stringify(processFilters)); } catch { /* Keep the filter reset for this session. */ }
+          try {
+            window.localStorage.setItem(PROCESS_FILTER_STORAGE_KEY, JSON.stringify(processFilters));
+          } catch {
+            /* Keep the filter reset for this session. */
+          }
         }
         await reload();
         focusPeriodAfterDelete(period.id, fallbackIndex);
         await refreshApp();
         showToast(t("searchPeriods.deleted"), "success");
-      } catch (error) { showToast(error.message, "error"); }
+      } catch (error) {
+        showToast(error.message, "error");
+      }
     }
   });
   try {
@@ -1521,8 +1728,10 @@ function openDataModal() {
     </div>`;
   backdropEl.classList.add("active");
   activateModal(modalEl, "#btn-close-data-modal");
-  const scheduleContainer = modalEl.querySelector("#google-backup-schedule");
-  void refreshDataGoogleStatus().then(() => mountBackupSchedule(scheduleContainer, { demo: isDemoMode, driveStatus: googleStatus }));
+  const scheduleContainer = /** @type {HTMLElement} */ (modalEl.querySelector("#google-backup-schedule"));
+  void refreshDataGoogleStatus().then(() =>
+    mountBackupSchedule(scheduleContainer, { demo: isDemoMode, driveStatus: googleStatus }),
+  );
   modalEl.querySelector("#btn-close-data-modal").addEventListener("click", closeDataModal);
   bindDataExport(modalEl, { spreadsheet: downloadBoardWorkbook, backup: downloadBackup });
   bindDataImport(modalEl, { demo: isDemoMode, onImported: handleDataImported });
@@ -1559,7 +1768,12 @@ async function downloadBoardWorkbook(event) {
     const [jobs, periods] = await Promise.all([api.getJobs("all"), api.getSearchPeriods()]);
     const ordered = sortJobsForDisplay(jobs, currentFilter, readSavedSortMode(window.localStorage, currentFilter));
     const stages = await loadJobStages(ordered, (id) => api.getJob(id));
-    saveBlob(new Blob([buildBoardWorkbook(ordered, periods, stages)], { type: XLSX_MIME }), boardWorkbookFilename());
+    saveBlob(
+      new Blob([/** @type {Uint8Array<ArrayBuffer>} */ (buildBoardWorkbook(ordered, periods, stages))], {
+        type: XLSX_MIME,
+      }),
+      boardWorkbookFilename(),
+    );
     showToast(t("data.spreadsheetDownloaded"), "success");
   } catch (err) {
     showToast(err.message || t("data.spreadsheetFailed"), "error");
@@ -1662,12 +1876,16 @@ function openNewProcessModal() {
         </div>
       </div>
 
-      ${searchPeriods.length ? `<div>
+      ${
+        searchPeriods.length
+          ? `<div>
         <label class="meta-label" for="create-search-period">${escapeHtml(t("form.searchPeriod"))}</label>
         <select id="create-search-period" name="search_period_id">
           ${searchPeriodOptions(periodForToday()?.id || "")}
         </select>
-      </div>` : ""}
+      </div>`
+          : ""
+      }
 
       <h3 class="edit-section-heading">${escapeHtml(t("newProcess.linksHeading"))}</h3>
       <div class="form-grid form-grid-two">
@@ -1812,22 +2030,31 @@ function openNewProcessModal() {
   `;
 
   const form = modalEl.querySelector("#new-process-form");
-  const initialFocus = window.matchMedia?.("(max-width: 600px)").matches ? ".modal-close-btn" : jobImportEnabled ? "#job-import-url" : "#create-position-title";
+  const initialFocus = window.matchMedia?.("(max-width: 600px)").matches
+    ? ".modal-close-btn"
+    : jobImportEnabled
+      ? "#job-import-url"
+      : "#create-position-title";
   activateModal(modalEl, initialFocus);
-  const keywordInput = form.querySelector('input[name="keyword_note"]');
+  const keywordInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="keyword_note"]'));
   const countEl = modalEl.querySelector("#keyword-char-count");
   const closeBtn = modalEl.querySelector(".modal-close-btn");
   const cancelBtn = modalEl.querySelector(".btn-cancel");
-  const overviewInput = form.querySelector("#create-company-overview");
-  const overviewSource = form.querySelector("#create-overview-source-panel");
-  const overviewPreview = form.querySelector("#create-overview-preview");
-  const overviewTabs = [...form.querySelectorAll('[role="tablist"] .markdown-editor-tab')];
+  const overviewInput = /** @type {HTMLInputElement} */ (form.querySelector("#create-company-overview"));
+  const overviewSource = /** @type {HTMLElement} */ (form.querySelector("#create-overview-source-panel"));
+  const overviewPreview = /** @type {HTMLElement} */ (form.querySelector("#create-overview-preview"));
+  const overviewTabs = [
+    .../** @type {NodeListOf<HTMLElement>} */ (form.querySelectorAll('[role="tablist"] .markdown-editor-tab')),
+  ];
 
   const activateOverviewTab = (index) => {
     const isPreview = index === 1;
     overviewSource.hidden = isPreview;
     overviewPreview.hidden = !isPreview;
-    if (isPreview) overviewPreview.innerHTML = renderMarkdown(overviewInput.value) || `<span class="empty-note">${escapeHtml(t("markdown.nothingToPreview"))}</span>`;
+    if (isPreview)
+      overviewPreview.innerHTML =
+        renderMarkdown(overviewInput.value) ||
+        `<span class="empty-note">${escapeHtml(t("markdown.nothingToPreview"))}</span>`;
     overviewTabs.forEach((tab, tabIndex) => {
       tab.classList.toggle("is-active", tabIndex === index);
       tab.setAttribute("aria-selected", String(tabIndex === index));
@@ -1838,9 +2065,16 @@ function openNewProcessModal() {
   overviewTabs.forEach((tab, index) => {
     tab.addEventListener("click", () => activateOverviewTab(index));
     tab.addEventListener("keydown", (event) => {
-      const nextIndex = event.key === "ArrowRight" ? (index + 1) % overviewTabs.length
-        : event.key === "ArrowLeft" ? (index + overviewTabs.length - 1) % overviewTabs.length
-          : event.key === "Home" ? 0 : event.key === "End" ? overviewTabs.length - 1 : -1;
+      const nextIndex =
+        event.key === "ArrowRight"
+          ? (index + 1) % overviewTabs.length
+          : event.key === "ArrowLeft"
+            ? (index + overviewTabs.length - 1) % overviewTabs.length
+            : event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? overviewTabs.length - 1
+                : -1;
       if (nextIndex < 0) return;
       event.preventDefault();
       activateOverviewTab(nextIndex);
@@ -1849,7 +2083,7 @@ function openNewProcessModal() {
   });
 
   keywordInput.addEventListener("input", () => {
-    countEl.textContent = keywordInput.value.length;
+    countEl.textContent = String(keywordInput.value.length);
   });
 
   const closeForm = () => {
@@ -1863,9 +2097,9 @@ function openNewProcessModal() {
   closeBtn.addEventListener("click", closeForm);
   cancelBtn.addEventListener("click", closeForm);
 
-  const minInput = form.querySelector('input[name="salary_min"]');
-  const maxInput = form.querySelector('input[name="salary_max"]');
-  const salaryTypeSelect = form.querySelector('select[name="salary_type"]');
+  const minInput = /** @type {HTMLInputElement | null} */ (form.querySelector('input[name="salary_min"]'));
+  const maxInput = /** @type {HTMLInputElement | null} */ (form.querySelector('input[name="salary_max"]'));
+  const salaryTypeSelect = /** @type {HTMLSelectElement | null} */ (form.querySelector('select[name="salary_type"]'));
   const updateSalaryTypeFromInputs = () => {
     const minVal = minInput?.value ? parseInt(minInput.value, 10) : null;
     const maxVal = maxInput?.value ? parseInt(maxInput.value, 10) : null;
@@ -1878,18 +2112,24 @@ function openNewProcessModal() {
   form.addEventListener("submit", (event) => submitNewJobForm(event, form, closeForm, jobImport.technologyIds));
 }
 
-statusFilterControls.forEach((control) => control.addEventListener("change", () => {
-  if (control.value === "all") {
-    processFilters.statuses = [];
-    statusFilterControls.forEach((option) => { if (option.value !== "all") option.checked = false; });
-    setFilter("all");
-    return;
-  }
-  processFilters.statuses = [...statusFilterControls]
-    .filter((option) => option.value !== "all" && option.checked)
-    .map((option) => option.value);
-  setFilter(processFilters.statuses.length === 1 ? processFilters.statuses[0] : "all", { preserveStatusSelection: true });
-}));
+statusFilterControls.forEach((control) =>
+  control.addEventListener("change", () => {
+    if (control.value === "all") {
+      processFilters.statuses = [];
+      statusFilterControls.forEach((option) => {
+        if (option.value !== "all") option.checked = false;
+      });
+      setFilter("all");
+      return;
+    }
+    processFilters.statuses = [...statusFilterControls]
+      .filter((option) => option.value !== "all" && option.checked)
+      .map((option) => option.value);
+    setFilter(processFilters.statuses.length === 1 ? processFilters.statuses[0] : "all", {
+      preserveStatusSelection: true,
+    });
+  }),
+);
 boardButton?.addEventListener("click", () => setFilter(currentStatusFilter, { preserveStatusSelection: true }));
 scheduleButton?.addEventListener("click", () => {
   setFilter("schedule", { preserveStatusSelection: true });
@@ -1925,7 +2165,7 @@ function openProcessFilterPanel() {
   if (isMobile) {
     processFilterPanel.setAttribute("aria-modal", "true");
     document.body.classList.add("process-filter-open");
-    document.querySelector(".process-filter-close")?.focus();
+    /** @type {HTMLElement | null} */ (document.querySelector(".process-filter-close"))?.focus();
   } else {
     processFilterPanel.removeAttribute("aria-modal");
   }
@@ -1940,8 +2180,16 @@ function closeProcessFilterPanel(restoreFocus = false) {
   if (restoreFocus) processFilterTrigger?.focus();
 }
 
-[...processFilterArrangements, processFilterCurrency, processFilterAnyReferral, processFilterReferral, processFilterNoReferral].forEach((control) => control?.addEventListener("change", saveProcessFilters));
-[processFilterPostedSalaryMin, processFilterPostedSalaryMax].forEach((control) => control?.addEventListener("change", saveProcessFilters));
+[
+  ...processFilterArrangements,
+  processFilterCurrency,
+  processFilterAnyReferral,
+  processFilterReferral,
+  processFilterNoReferral,
+].forEach((control) => control?.addEventListener("change", saveProcessFilters));
+[processFilterPostedSalaryMin, processFilterPostedSalaryMax].forEach((control) =>
+  control?.addEventListener("change", saveProcessFilters),
+);
 processFilterExpectedSalary?.addEventListener("change", saveProcessFilters);
 processFilterTechnologySearch?.addEventListener("input", renderTechnologyFilterOptions);
 processFilterTechnologyOptions?.addEventListener("change", saveProcessFilters);
@@ -1957,18 +2205,20 @@ searchPeriodTrigger?.addEventListener("keydown", (event) => {
   event.preventDefault();
   searchPeriodMenu.hidden = false;
   searchPeriodTrigger.setAttribute("aria-expanded", "true");
-  const selected = searchPeriodMenu.querySelector('[aria-checked="true"]');
-  (selected || searchPeriodMenu.querySelector("button"))?.focus();
+  const selected = /** @type {HTMLElement | null} */ (searchPeriodMenu.querySelector('[aria-checked="true"]'));
+  (selected || /** @type {HTMLElement | null} */ (searchPeriodMenu.querySelector("button")))?.focus();
 });
 searchPeriodMenu?.addEventListener("click", (event) => {
   event.stopPropagation();
-  if (event.target.closest("[data-manage-search-periods]")) {
+  if (/** @type {Element} */ (event.target).closest("[data-manage-search-periods]")) {
     searchPeriodMenu.hidden = true;
     searchPeriodTrigger?.setAttribute("aria-expanded", "false");
     openSearchPeriodsModal();
     return;
   }
-  const option = event.target.closest("[data-search-period]");
+  const option = /** @type {HTMLElement | null} */ (
+    /** @type {Element} */ (event.target).closest("[data-search-period]")
+  );
   if (!option || !searchPeriodFilter || !searchPeriodTrigger || !searchPeriodMenu) return;
   searchPeriodFilter.value = option.dataset.searchPeriod;
   processFilters.searchPeriod = option.dataset.searchPeriod;
@@ -1986,8 +2236,12 @@ searchPeriodMenu?.addEventListener("keydown", (event) => {
     searchPeriodTrigger?.focus();
     return;
   }
-  const options = [...searchPeriodMenu.querySelectorAll('button[role="menuitemradio"], button[role="menuitem"]')];
-  const index = options.indexOf(event.target);
+  const options = [
+    .../** @type {NodeListOf<HTMLButtonElement>} */ (
+      searchPeriodMenu.querySelectorAll('button[role="menuitemradio"], button[role="menuitem"]')
+    ),
+  ];
+  const index = options.indexOf(/** @type {HTMLButtonElement} */ (event.target));
   if (index < 0 || !options.length) return;
   let nextIndex = null;
   if (event.key === "ArrowDown") nextIndex = (index + 1) % options.length;
@@ -2017,30 +2271,47 @@ function handleProcessFilterChipClick(event, chipContainer) {
   if (!keyboardActivated) return;
   const remainingChips = [...chipContainer.querySelectorAll("[data-remove-filter]")];
   const nextChip = remainingChips[Math.min(chipIndex, remainingChips.length - 1)];
-  (nextChip || (chipContainer === mobileProcessFilterChips ? document.querySelector(".process-filter-done") : processFilterTrigger))?.focus();
+  (
+    nextChip ||
+    (chipContainer === mobileProcessFilterChips ? document.querySelector(".process-filter-done") : processFilterTrigger)
+  )?.focus();
 }
 
 processFilterChips?.addEventListener("click", (event) => handleProcessFilterChipClick(event, processFilterChips));
-mobileProcessFilterChips?.addEventListener("click", (event) => handleProcessFilterChipClick(event, mobileProcessFilterChips));
+mobileProcessFilterChips?.addEventListener("click", (event) =>
+  handleProcessFilterChipClick(event, mobileProcessFilterChips),
+);
 
 function clearProcessFilterCategory(category, value = "") {
   switch (category) {
-    case "arrangement": clearArrangementFilter(value); break;
-    case "statuses": processFilters.statuses = []; setFilter("all"); break;
+    case "arrangement":
+      clearArrangementFilter(value);
+      break;
+    case "statuses":
+      processFilters.statuses = [];
+      setFilter("all");
+      break;
     case "searchPeriod":
       processFilters.searchPeriod = "all";
       if (searchPeriodFilter) searchPeriodFilter.value = "all";
       renderSearchPeriodOptions();
       break;
-    case "referral": clearReferralFilter(); break;
-    case "expectedSalary": clearExpectedSalaryFilter(); break;
-    case "postingSalary": clearPostingSalaryFilter(); break;
+    case "referral":
+      clearReferralFilter();
+      break;
+    case "expectedSalary":
+      clearExpectedSalaryFilter();
+      break;
+    case "postingSalary":
+      clearPostingSalaryFilter();
+      break;
     case "technology": {
       processFilters.technologies = processFilters.technologies.filter((id) => id !== value);
       renderTechnologyFilterOptions();
       break;
     }
-    default: return;
+    default:
+      return;
   }
   saveProcessFilters();
 }
@@ -2073,13 +2344,17 @@ processFilterClear?.addEventListener("click", (event) => {
   try {
     window.localStorage.setItem(FILTER_STORAGE_KEY, "all");
     window.localStorage.setItem(STATUS_FILTER_STORAGE_KEY, "all");
-  } catch { /* Keep the reset status active for this page. */ }
+  } catch {
+    /* Keep the reset status active for this page. */
+  }
   updateFilterSummary();
   if (searchPeriodFilter) searchPeriodFilter.value = "all";
   processFilters.searchPeriod = "all";
   processFilters.statuses = [];
   renderSearchPeriodOptions();
-  processFilterArrangements.forEach((control) => { control.checked = false; });
+  processFilterArrangements.forEach((control) => {
+    control.checked = false;
+  });
   if (processFilterExpectedSalary) processFilterExpectedSalary.value = "";
   if (processFilterPostedSalaryMin) processFilterPostedSalaryMin.value = "";
   if (processFilterPostedSalaryMax) processFilterPostedSalaryMax.value = "";
@@ -2101,11 +2376,20 @@ function resetSearchAndFilters() {
   try {
     window.localStorage.setItem(FILTER_STORAGE_KEY, "all");
     window.localStorage.setItem(STATUS_FILTER_STORAGE_KEY, "all");
-  } catch { /* Keep the reset view active for this page. */ }
+  } catch {
+    /* Keep the reset view active for this page. */
+  }
   updateFilterSummary();
   processFilters = {
-    arrangements: [], statuses: [], searchPeriod: "all", expectedSalaryQuery: "",
-    postedSalaryMin: null, postedSalaryMax: null, currency: "", referral: "", technologies: [],
+    arrangements: [],
+    statuses: [],
+    searchPeriod: "all",
+    expectedSalaryQuery: "",
+    postedSalaryMin: null,
+    postedSalaryMax: null,
+    currency: "",
+    referral: "",
+    technologies: [],
   };
   if (searchPeriodFilter) searchPeriodFilter.value = "all";
   initializeProcessFilterControls();
@@ -2116,14 +2400,24 @@ function resetSearchAndFilters() {
 }
 
 document.addEventListener("click", (event) => {
-  if (!searchPeriodMenu || searchPeriodMenu.hidden || !(event.target instanceof Element) || event.target.closest(".search-period-select-wrap")) return;
+  if (
+    !searchPeriodMenu ||
+    searchPeriodMenu.hidden ||
+    !(event.target instanceof Element) ||
+    event.target.closest(".search-period-select-wrap")
+  )
+    return;
   searchPeriodMenu.hidden = true;
   searchPeriodTrigger?.setAttribute("aria-expanded", "false");
 });
 
 document.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
-  if (!event.target.closest(".process-filter-control, .process-toolbar-active-state, .process-filter-panel") && processFilterPanel && !processFilterPanel.hidden) {
+  if (
+    !event.target.closest(".process-filter-control, .process-toolbar-active-state, .process-filter-panel") &&
+    processFilterPanel &&
+    !processFilterPanel.hidden
+  ) {
     closeProcessFilterPanel();
   }
   if (!event.target.closest(".process-sort-control")) closeSortMenu();
@@ -2187,9 +2481,7 @@ window.addEventListener("resize", syncBoardViewSwitchOffset, { passive: true });
 if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
 const savedScrollPosition = getSavedWindowScrollPosition();
 const savedOpenJob = getSavedOpenJob();
-const detailReady = savedOpenJob
-  ? openDetailModal(modalEl, backdropEl, savedOpenJob, refreshApp)
-  : Promise.resolve();
+const detailReady = savedOpenJob ? openDetailModal(modalEl, backdropEl, savedOpenJob, refreshApp) : Promise.resolve();
 await refreshApp();
 if (savedOpenJob && backdropEl.classList.contains("active")) {
   setModalBackgroundScrollPosition(savedScrollPosition);

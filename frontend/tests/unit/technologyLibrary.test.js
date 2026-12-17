@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { api, toast } = vi.hoisted(() => ({
-  api: { getTechnologies: vi.fn(), createTechnology: vi.fn(), updateTechnology: vi.fn(), removeTechnologyAssignments: vi.fn(), deleteTechnology: vi.fn() },
+  api: {
+    getTechnologies: vi.fn(),
+    createTechnology: vi.fn(),
+    updateTechnology: vi.fn(),
+    removeTechnologyAssignments: vi.fn(),
+    deleteTechnology: vi.fn(),
+  },
   toast: vi.fn(),
 }));
 vi.mock("../../public/js/api.js", () => ({ api }));
@@ -9,7 +15,14 @@ vi.mock("../../public/js/utils/toast.js", () => ({ showToast: toast }));
 
 import { openTechnologyLibrary } from "../../public/js/components/technologyLibrary.js";
 
-const catalog = [{ id: "k8s", name: "Kubernetes", aliases: ["K8s"], jobs: [{ id: "job-1", company_name: "Example", position_title: "Engineer" }] }];
+const catalog = [
+  {
+    id: "k8s",
+    name: "Kubernetes",
+    aliases: ["K8s"],
+    jobs: [{ id: "job-1", company_name: "Example", position_title: "Engineer" }],
+  },
+];
 
 describe("technology library", () => {
   beforeEach(() => {
@@ -27,15 +40,15 @@ describe("technology library", () => {
     await openTechnologyLibrary(modal, vi.fn());
     expect(modal.textContent).toContain("Kubernetes");
     expect(modal.textContent).toContain("K8s");
-    modal.querySelector(".technology-remove").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-remove")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(modal.textContent).toContain("Example — Engineer");
-    modal.querySelector(".technology-remove").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-remove")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(modal.querySelector(".technology-removal-impact")).toBeNull();
-    modal.querySelector(".technology-remove").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-remove")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    modal.querySelector(".technology-remove-assignments").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-remove-assignments")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(api.removeTechnologyAssignments).toHaveBeenCalledWith("k8s");
     expect(api.deleteTechnology).toHaveBeenCalledWith("k8s");
@@ -48,7 +61,7 @@ describe("technology library", () => {
     await openTechnologyLibrary(modal, vi.fn());
     expect(modal.textContent).not.toContain("No aliases");
     expect(modal.textContent).toContain("0 processes");
-    modal.querySelector(".technology-remove").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-remove")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(modal.textContent).toContain("Delete technology");
     api.getTechnologies.mockResolvedValue([]);
@@ -58,18 +71,25 @@ describe("technology library", () => {
     modal.querySelector("#technology-library-list").append(staleButton);
     staleButton.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(modal.querySelector("#technology-name").value).toBe("");
+    expect(/** @type {HTMLInputElement} */ (modal.querySelector("#technology-name")).value).toBe("");
     modal.querySelector("#technology-library-list").dispatchEvent(new Event("click", { bubbles: true }));
   });
 
   it("lists every process affected by removal", async () => {
-    api.getTechnologies.mockResolvedValue([{ id: "go", name: "Go", aliases: [], jobs: [
-      { id: "one", company_name: "Acme", position_title: "Engineer" },
-      { id: "two", company_name: "Globex", position_title: "Developer" },
-    ] }]);
+    api.getTechnologies.mockResolvedValue([
+      {
+        id: "go",
+        name: "Go",
+        aliases: [],
+        jobs: [
+          { id: "one", company_name: "Acme", position_title: "Engineer" },
+          { id: "two", company_name: "Globex", position_title: "Developer" },
+        ],
+      },
+    ]);
     const modal = document.querySelector("#detail-modal");
     await openTechnologyLibrary(modal, vi.fn());
-    modal.querySelector(".technology-remove").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-remove")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(modal.textContent).toContain("Used by 2 processes");
     expect(modal.textContent).toContain("Acme — Engineer");
@@ -82,9 +102,9 @@ describe("technology library", () => {
     await openTechnologyLibrary(modal, vi.fn());
     expect(modal.textContent).not.toContain("Aliases: No aliases");
     expect(modal.textContent).toContain("0 processes");
-    modal.querySelector(".technology-edit").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-edit")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(modal.querySelector("#technology-aliases").value).toBe("");
+    expect(/** @type {HTMLInputElement} */ (modal.querySelector("#technology-aliases")).value).toBe("");
   });
 
   it("uses fallback messages when catalog operations fail without details", async () => {
@@ -93,19 +113,19 @@ describe("technology library", () => {
     await openTechnologyLibrary(modal, vi.fn());
     expect(modal.querySelector("#technology-library-status").textContent).toBe("Could not load the catalog");
     api.getTechnologies.mockResolvedValue([]);
-    modal.querySelector("#technology-retry").click();
+    /** @type {HTMLElement} */ (modal.querySelector("#technology-retry")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     api.createTechnology.mockRejectedValueOnce(new Error(""));
-    modal.querySelector("#technology-name").value = "Go";
+    /** @type {HTMLInputElement} */ (modal.querySelector("#technology-name")).value = "Go";
     modal.querySelector("#technology-form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(modal.querySelector("#technology-library-status").textContent).toBe("Could not save technology");
     api.getTechnologies.mockResolvedValue([{ id: "unused", name: "Go", aliases: [], jobs: [] }]);
     api.deleteTechnology.mockRejectedValueOnce(new Error(""));
     await openTechnologyLibrary(modal, vi.fn());
-    modal.querySelector(".technology-remove").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-remove")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    modal.querySelector(".technology-confirm-delete").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-confirm-delete")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(modal.querySelector("#technology-library-status").textContent).toBe("Could not delete technology");
   });
@@ -115,9 +135,9 @@ describe("technology library", () => {
     api.removeTechnologyAssignments.mockRejectedValueOnce(new Error(""));
     const modal = document.querySelector("#detail-modal");
     await openTechnologyLibrary(modal, vi.fn());
-    modal.querySelector(".technology-remove").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-remove")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    const button = modal.querySelector(".technology-remove-assignments");
+    const button = /** @type {HTMLElement} */ (modal.querySelector(".technology-remove-assignments"));
     button.click();
     button.remove();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -128,18 +148,18 @@ describe("technology library", () => {
     api.getTechnologies.mockResolvedValueOnce(catalog).mockResolvedValueOnce([]);
     const modal = document.querySelector("#detail-modal");
     await openTechnologyLibrary(modal, vi.fn());
-    const staleButton = modal.querySelector(".technology-edit");
+    const staleButton = /** @type {HTMLElement} */ (modal.querySelector(".technology-edit"));
     staleButton.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(modal.querySelector("#technology-name").value).toBe("");
+    expect(/** @type {HTMLInputElement} */ (modal.querySelector("#technology-name")).value).toBe("");
   });
 
   it("creates a canonical entry with comma or line separated aliases", async () => {
     api.getTechnologies.mockResolvedValue([]);
     const modal = document.querySelector("#detail-modal");
     await openTechnologyLibrary(modal, vi.fn());
-    modal.querySelector("#technology-name").value = "PostgreSQL";
-    modal.querySelector("#technology-aliases").value = "Postgres\nPG";
+    /** @type {HTMLInputElement} */ (modal.querySelector("#technology-name")).value = "PostgreSQL";
+    /** @type {HTMLInputElement} */ (modal.querySelector("#technology-aliases")).value = "Postgres\nPG";
     modal.querySelector("#technology-form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(api.createTechnology).toHaveBeenCalledWith({ name: "PostgreSQL", aliases: ["Postgres", "PG"] });
@@ -150,17 +170,17 @@ describe("technology library", () => {
     const modal = document.querySelector("#detail-modal");
     await openTechnologyLibrary(modal, vi.fn());
     api.getTechnologies.mockResolvedValue(catalog);
-    modal.querySelector(".technology-edit").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-edit")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(modal.querySelector("#technology-name").value).toBe("Kubernetes");
-    modal.querySelector("#technology-aliases").value = "K8s, kube";
+    expect(/** @type {HTMLInputElement} */ (modal.querySelector("#technology-name")).value).toBe("Kubernetes");
+    /** @type {HTMLInputElement} */ (modal.querySelector("#technology-aliases")).value = "K8s, kube";
     modal.querySelector("#technology-form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(api.updateTechnology).toHaveBeenCalledWith("k8s", { name: "Kubernetes", aliases: ["K8s", "kube"] });
     expect(toast).toHaveBeenCalledWith("Technology updated", "success");
-    modal.querySelector(".technology-edit").click();
-    modal.querySelector("#technology-cancel-edit").click();
-    expect(modal.querySelector("#technology-name").value).toBe("");
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-edit")).click();
+    /** @type {HTMLElement} */ (modal.querySelector("#technology-cancel-edit")).click();
+    expect(/** @type {HTMLInputElement} */ (modal.querySelector("#technology-name")).value).toBe("");
   });
 
   it("retries a failed catalog load and deletes an unused technology", async () => {
@@ -168,13 +188,13 @@ describe("technology library", () => {
     const modal = document.querySelector("#detail-modal");
     await openTechnologyLibrary(modal, vi.fn());
     expect(modal.querySelector("#technology-library-status").textContent).toBe("offline");
-    modal.querySelector("#technology-retry").click();
+    /** @type {HTMLElement} */ (modal.querySelector("#technology-retry")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     api.getTechnologies.mockResolvedValue([{ id: "unused", name: "Go", aliases: [], jobs: [] }]);
     await openTechnologyLibrary(modal, vi.fn());
-    modal.querySelector(".technology-remove").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-remove")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    modal.querySelector(".technology-confirm-delete").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-confirm-delete")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(api.deleteTechnology).toHaveBeenCalledWith("unused");
     expect(toast).toHaveBeenCalledWith("Technology deleted", "success");
@@ -186,13 +206,13 @@ describe("technology library", () => {
     api.removeTechnologyAssignments.mockRejectedValueOnce(new Error("assignment cleanup failed"));
     const modal = document.querySelector("#detail-modal");
     await openTechnologyLibrary(modal, vi.fn());
-    modal.querySelector("#technology-name").value = "PostgreSQL";
+    /** @type {HTMLInputElement} */ (modal.querySelector("#technology-name")).value = "PostgreSQL";
     modal.querySelector("#technology-form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(modal.querySelector("#technology-library-status").textContent).toBe("duplicate name");
-    modal.querySelector(".technology-remove").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-remove")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    modal.querySelector(".technology-remove-assignments").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-remove-assignments")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(modal.querySelector("#technology-library-status").textContent).toBe("assignment cleanup failed");
     expect(api.deleteTechnology).not.toHaveBeenCalled();
@@ -205,15 +225,15 @@ describe("technology library", () => {
     const modal = document.querySelector("#detail-modal");
     await openTechnologyLibrary(modal, vi.fn());
     api.getTechnologies.mockResolvedValue([{ id: "unused", name: "Go", aliases: [], jobs: [] }]);
-    modal.querySelector(".technology-edit").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-edit")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    modal.querySelector("#technology-name").value = "Go Lang";
+    /** @type {HTMLInputElement} */ (modal.querySelector("#technology-name")).value = "Go Lang";
     modal.querySelector("#technology-form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(modal.querySelector("#technology-library-status").textContent).toBe("rename failed");
-    modal.querySelector(".technology-remove").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-remove")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    modal.querySelector(".technology-confirm-delete").click();
+    /** @type {HTMLElement} */ (modal.querySelector(".technology-confirm-delete")).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(modal.querySelector("#technology-library-status").textContent).toBe("delete failed");
   });

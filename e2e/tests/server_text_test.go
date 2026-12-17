@@ -22,8 +22,9 @@ var serverTextPatterns = []*regexp.Regexp{
 // invalidFieldPattern finds the details sent after "request contains an invalid field value: ".
 var invalidFieldPattern = regexp.MustCompile(`fmt\.Errorf\("%w: ([^"%]+)", ErrInvalidField`)
 
-// translationKeyPattern finds the quoted message keys of a translation map in serverMessages.js.
-var translationKeyPattern = regexp.MustCompile(`(?m)^\s*"((?:[^"\\]|\\.)+)":`)
+// translationKeyPattern finds the quoted message keys of a translation map in serverMessages.js,
+// whether the entries sit on their own lines or share one.
+var translationKeyPattern = regexp.MustCompile(`(?m)(?:^|[{,])\s*"((?:[^"\\]|\\.)+)"\s*:`)
 
 // echoedErrorPattern finds service errors whose own message a handler sends.
 var echoedErrorPattern = regexp.MustCompile(`var (Err\w+) = errors\.New\("((?:[^"\\]|\\.)+)"\)`)
@@ -98,15 +99,27 @@ func historyActions(t *testing.T) []string {
 // translationKeys returns the messages a named translation map in serverMessages.js lists.
 func translationKeys(t *testing.T, source, name string) map[string]bool {
 	t.Helper()
-	block := regexp.MustCompile(`const ` + name + ` = new Map\(Object\.entries\(\{([^}]*)\}\)\);`).FindStringSubmatch(source)
-	if block == nil {
+	keys, found := parseTranslationKeys(source, name)
+	if !found {
 		t.Fatalf("found no %s map in frontend/public/js/utils/serverMessages.js", name)
+	}
+	return keys
+}
+
+// parseTranslationKeys reads the quoted keys of `const name = new Map(Object.entries({ ... }));` from JavaScript source.
+// It accepts any whitespace and line breaks around the call, such as Prettier's layout with
+// the arguments on their own lines, and an optional trailing comma. It reports false when the map is missing or lists no keys.
+func parseTranslationKeys(source, name string) (map[string]bool, bool) {
+	pattern := regexp.MustCompile(`(?s)const ` + regexp.QuoteMeta(name) + `\s*=\s*new Map\(\s*Object\.entries\(\s*\{(.*?)\}\s*\)\s*,?\s*\)\s*;`)
+	block := pattern.FindStringSubmatch(source)
+	if block == nil {
+		return nil, false
 	}
 	keys := map[string]bool{}
 	for _, match := range translationKeyPattern.FindAllStringSubmatch(block[1], -1) {
 		keys[match[1]] = true
 	}
-	return keys
+	return keys, len(keys) > 0
 }
 
 // serverMessages lists every literal message the backend can send to the interface,

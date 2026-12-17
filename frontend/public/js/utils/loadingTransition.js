@@ -51,22 +51,32 @@ export function revealLoadedContent(container, snapshot) {
   overlay.inert = true;
   overlay.setAttribute("aria-hidden", "true");
   Object.assign(overlay.style, {
-    top: `${snapshot.top}px`, left: `${snapshot.left}px`,
-    width: `${snapshot.width}px`, height: `${snapshot.height}px`,
+    top: `${snapshot.top}px`,
+    left: `${snapshot.left}px`,
+    width: `${snapshot.width}px`,
+    height: `${snapshot.height}px`,
   });
   overlay.append(snapshot.element);
   container.classList.add("loading-content-host");
   container.append(overlay);
-  const totalDuration = Math.round(160 + 80 * (1 - Math.exp(-(snapshot.loadDurationMs - LOADING_FEEDBACK_DELAY_MS) / 1000)));
+  const totalDuration = Math.round(
+    160 + 80 * (1 - Math.exp(-(snapshot.loadDurationMs - LOADING_FEEDBACK_DELAY_MS) / 1000)),
+  );
   const revealDelay = Math.round(totalDuration * 0.28);
   const contentTiming = {
-    duration: totalDuration - revealDelay, delay: revealDelay,
-    easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "both",
+    duration: totalDuration - revealDelay,
+    delay: revealDelay,
+    easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+    fill: "both",
   };
   const animations = contents.map((element) => element.animate([{ opacity: 0 }, { opacity: 1 }], contentTiming));
-  animations.push(overlay.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: Math.round(totalDuration * 0.32), easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "both",
-  }));
+  animations.push(
+    overlay.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: Math.round(totalDuration * 0.32),
+      easing: "cubic-bezier(0.4, 0, 1, 1)",
+      fill: "both",
+    }),
+  );
   void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
     overlay.remove();
     animations.forEach((animation) => animation.cancel());

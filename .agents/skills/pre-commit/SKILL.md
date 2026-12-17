@@ -17,30 +17,38 @@ For how to run the full suite and set up the browser, emulator, and simulator ch
 
 ## 2. Quick Reference
 
-| Gate | Required result |
-| --- | --- |
-| Git/data boundary | Local records, images, attachments, databases, and secrets are untracked |
-| Fresh install | New databases start empty; no company-specific images are bundled |
-| Configuration | `.env` values flow through Compose to their consuming service |
-| Code and schema | Quality, complexity, security, and data-model checks pass |
-| Tests | Static demo build, unit, integration, and Go Playwright suites pass in order |
-| Languages | Every supported language shows only its own text, without overflow, signed in and in the demo |
-| MCP | Every API route has an MCP tool or a recorded reason; tools match the current API |
-| UI runtime | Reloaded app is visually and behaviorally verified in Chrome and mobile simulators, in every supported language |
-| Containers | Compose is valid; runtime images are multi-stage and healthy |
+| Gate              | Required result                                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| Git/data boundary | Local records, images, attachments, databases, and secrets are untracked                                        |
+| Fresh install     | New databases start empty; no company-specific images are bundled                                               |
+| Configuration     | `.env` values flow through Compose to their consuming service                                                   |
+| Code and schema   | Quality, complexity, security, and data-model checks pass                                                       |
+| Tests             | Static demo build, unit, integration, and Go Playwright suites pass in order                                    |
+| Languages         | Every supported language shows only its own text, without overflow, signed in and in the demo                   |
+| MCP               | Every API route has an MCP tool or a recorded reason; tools match the current API                               |
+| UI runtime        | Reloaded app is visually and behaviorally verified in Chrome and mobile simulators, in every supported language |
+| Containers        | Compose is valid; runtime images are multi-stage and healthy                                                    |
+
+The quick check includes `npm run lint:types` (`tsc` with `checkJs` for the frontend), and the Docker image runs the same lint.
+The quick check also checks formatting for every language in the repository: `npm run lint:format` (`gofmt`), `npm run lint:backend` (the `gofmt` and `goimports` formatters of `golangci-lint`, set in `backend/.golangci.yml`), and `npm run lint:prettier` (Prettier 3 for JavaScript, CSS, HTML, JSON, YAML, and Markdown, set in `.prettierrc.json` and `.prettierignore`), and the Docker image runs the same checks.
+Run `npm run format` to fix formatting before committing; it rewrites the files with Prettier and formats the Go sources in the Docker test container.
+The quick check also measures coverage: backend statements across every package including `cmd` (95% minimum),
+the frontend including `demo` and `frontend/scripts` (95% statements, lines, and functions; 90% branches, set in
+`frontend/vitest.config.js`), and the root `scripts` (90% lines, branches, and functions).
+The reports go to `backend/coverage/`, `frontend/coverage/`, and `coverage/`, all of which are gitignored.
 
 ## 3. Step 1 — Inspect Data and Configuration
 
 Check `git status --short`, `git diff --check`, tracked files, and staged/untracked paths.
 Never print private job-selection records, attachment contents, credentials, or secret values.
 
-| Path or file | Requirement |
-| --- | --- |
-| `data/`, `backend/data/` | Entire directories ignored by `.gitignore` |
-| Docker build contexts | Exclude runtime data, databases, logos, uploads, and backups |
-| Fresh database | No job-selection records; synthetic data belongs only in tests |
-| `.env` | Local and ignored; never commit credentials |
-| `.env.example` | Safe defaults only; document each variable |
+| Path or file             | Requirement                                                    |
+| ------------------------ | -------------------------------------------------------------- |
+| `data/`, `backend/data/` | Entire directories ignored by `.gitignore`                     |
+| Docker build contexts    | Exclude runtime data, databases, logos, uploads, and backups   |
+| Fresh database           | No job-selection records; synthetic data belongs only in tests |
+| `.env`                   | Local and ignored; never commit credentials                    |
+| `.env.example`           | Safe defaults only; document each variable                     |
 
 Trace every setting through `.env` → Compose → container environment → consumer.
 Check for hardcoded secrets, user-specific paths, and duplicated configuration values.
@@ -109,15 +117,15 @@ vulnerability scans, a tracked-source secret scan, and Semgrep Community Edition
 SAST using the `p/security-audit` ruleset. Confirm these CI checks pass before
 requesting a merge.
 
-| Order | Gate | Minimum result |
-| --- | --- | --- |
-| 1 | Version synchronization | Exact authorized SemVer bump |
-| 2 | Format and lint | Go and frontend checks pass; complexity ≤10 |
-| 3 | Static demo output | Build contains demo mode config and root security headers |
-| 4 | Backend unit tests | At least 90% statement coverage |
-| 5 | Frontend unit tests | At least 90% configured coverage |
-| 6 | Backend integration tests | All pass |
-| 7 | Go Playwright tests | All pass after both test services are healthy, including the every-language screen check |
+| Order | Gate                      | Minimum result                                                                                                                               |
+| ----- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Version synchronization   | Exact authorized SemVer bump                                                                                                                 |
+| 2     | Format and lint           | Formatting (`gofmt`, `goimports`, Prettier), Go, frontend, and type checks (`npm run lint:types`, `tsc` with `checkJs`) pass; complexity ≤10 |
+| 3     | Static demo output        | Build contains demo mode config and root security headers                                                                                    |
+| 4     | Backend unit tests        | At least 95% statement coverage                                                                                                              |
+| 5     | Frontend unit tests       | Pass the `frontend/vitest.config.js` coverage thresholds                                                                                     |
+| 6     | Backend integration tests | All pass                                                                                                                                     |
+| 7     | Go Playwright tests       | All pass after both test services are healthy, including the every-language screen check                                                     |
 
 ## 6. Step 4 — Verify the Reloaded UI in Browsers and Mobile Simulators
 

@@ -3,7 +3,7 @@
  * checking each local header against its directory entry.
  */
 
-import { crc32 } from '../../public/js/utils/zip.js';
+import { crc32 } from "../../public/js/utils/zip.js";
 
 const decoder = new TextDecoder();
 
@@ -18,7 +18,10 @@ function readEntry(bytes, view, position) {
     offset: view.getUint32(position + 42, true),
     name: decoder.decode(bytes.subarray(position + 46, position + 46 + nameLength)),
   };
-  return { entry, next: position + 46 + nameLength + view.getUint16(position + 30, true) + view.getUint16(position + 32, true) };
+  return {
+    entry,
+    next: position + 46 + nameLength + view.getUint16(position + 30, true) + view.getUint16(position + 32, true),
+  };
 }
 
 function readData(bytes, view, entry) {
@@ -34,15 +37,16 @@ function readData(bytes, view, entry) {
  * Reads every entry of an archive.
  *
  * @param {Uint8Array} bytes - Archive bytes.
- * @returns {{entries: object[], files: Map<string, string>}} Directory entries and each file decoded as UTF-8.
+ * @returns {{entries: {flags: number, method: number, crc: number, size: number, offset: number, name: string}[], files: Map<string, string>}}
+ *   Directory entries and each file decoded as UTF-8.
  */
 export function readZip(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const end = bytes.length - 22;
-  if (view.getUint32(end, true) !== 0x06054b50) throw new Error('no end of central directory record');
+  if (view.getUint32(end, true) !== 0x06054b50) throw new Error("no end of central directory record");
   const count = view.getUint16(end + 10, true);
   let position = view.getUint32(end + 16, true);
-  if (position + view.getUint32(end + 12, true) !== end) throw new Error('central directory size is wrong');
+  if (position + view.getUint32(end + 12, true) !== end) throw new Error("central directory size is wrong");
   const entries = [];
   const files = new Map();
   for (let index = 0; index < count; index += 1) {

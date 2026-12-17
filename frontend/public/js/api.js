@@ -5,7 +5,10 @@
 import { t } from "./i18n.js";
 import { serverMessage } from "./utils/serverMessages.js";
 
-/** Fetches a resource, reporting a failed connection in the selected language. */
+/**
+ * Fetches a resource, reporting a failed connection in the selected language.
+ * @param {Parameters<typeof fetch>} request - The fetch arguments.
+ */
 async function send(...request) {
   try {
     return await fetch(...request);
@@ -18,7 +21,11 @@ async function send(...request) {
 /** Throws the server's error message in the selected language, or fallback when it sent none. */
 async function throwResponseError(res, fallback) {
   let body = {};
-  try { body = await res.json(); } catch { /* A response without a JSON body gets the fallback. */ }
+  try {
+    body = await res.json();
+  } catch {
+    /* A response without a JSON body gets the fallback. */
+  }
   throw new Error(serverMessage(body?.error, fallback));
 }
 
@@ -83,7 +90,9 @@ const backendApi = {
     const res = await send("/api/backup/import", { method: "POST", body: form });
     if (!res.ok) {
       const error = await res.json().catch(() => ({ error: t("api.importBackupFailed") }));
-      const exception = new Error(serverMessage(error.error, t("api.importBackupFailed")));
+      const exception = /** @type {Error & { requiresEmptyConfirmation?: boolean }} */ (
+        new Error(serverMessage(error.error, t("api.importBackupFailed")))
+      );
       exception.requiresEmptyConfirmation = error.requires_confirmation === true;
       throw exception;
     }
@@ -120,7 +129,8 @@ const backendApi = {
   /** Saves the chosen Drive backup folder (empty id means Drive root). */
   async setGoogleFolder(folderId, folderName) {
     const res = await send("/api/google/folder", {
-      method: "PUT", headers: { "Content-Type": "application/json" },
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ folder_id: folderId, folder_name: folderName }),
     });
     if (!res.ok) {
@@ -147,7 +157,8 @@ const backendApi = {
   /** Saves the automatic Drive backup schedule. */
   async saveBackupSchedule(schedule) {
     const res = await send("/api/google/backup-schedule", {
-      method: "PUT", headers: { "Content-Type": "application/json" },
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(schedule),
     });
     if (!res.ok) {
@@ -237,7 +248,9 @@ const backendApi = {
   /** Creates a dated job-search period. */
   async createSearchPeriod(payload) {
     const res = await send("/api/search-periods", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
     });
     if (!res.ok) {
       const error = await res.json().catch(() => ({ error: t("api.createSearchPeriodFailed") }));
@@ -249,7 +262,9 @@ const backendApi = {
   /** Updates a dated job-search period. */
   async updateSearchPeriod(id, payload) {
     const res = await send(`/api/search-periods/${pathSegment(id)}`, {
-      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
     });
     if (!res.ok) {
       const error = await res.json().catch(() => ({ error: t("api.updateSearchPeriodFailed") }));
@@ -299,7 +314,10 @@ const backendApi = {
     });
     const body = await res.json().catch(() => ({}));
     if (res.ok) return body;
-    throw Object.assign(new Error(serverMessage(body.error, t("api.importPostingFailed"))), { code: body.code, duplicate: body.duplicate });
+    throw Object.assign(new Error(serverMessage(body.error, t("api.importPostingFailed"))), {
+      code: body.code,
+      duplicate: body.duplicate,
+    });
   },
 
   /**
@@ -347,14 +365,28 @@ const backendApi = {
   },
 
   async createTechnology(payload) {
-    const res = await send("/api/technologies", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    if (!res.ok) { const error = await res.json().catch(() => ({ error: t("api.createTechnologyFailed") })); throw new Error(serverMessage(error.error, t("api.createTechnologyFailed"))); }
+    const res = await send("/api/technologies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({ error: t("api.createTechnologyFailed") }));
+      throw new Error(serverMessage(error.error, t("api.createTechnologyFailed")));
+    }
     return res.json();
   },
 
   async updateTechnology(id, payload) {
-    const res = await send(`/api/technologies/${pathSegment(id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    if (!res.ok) { const error = await res.json().catch(() => ({ error: t("api.updateTechnologyFailed") })); throw new Error(serverMessage(error.error, t("api.updateTechnologyFailed"))); }
+    const res = await send(`/api/technologies/${pathSegment(id)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({ error: t("api.updateTechnologyFailed") }));
+      throw new Error(serverMessage(error.error, t("api.updateTechnologyFailed")));
+    }
     return res.json();
   },
 
@@ -366,7 +398,10 @@ const backendApi = {
 
   async deleteTechnology(id) {
     const res = await send(`/api/technologies/${pathSegment(id)}`, { method: "DELETE" });
-    if (!res.ok) { const error = await res.json().catch(() => ({ error: t("api.deleteTechnologyFailed") })); throw new Error(serverMessage(error.error, t("api.deleteTechnologyFailed"))); }
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({ error: t("api.deleteTechnologyFailed") }));
+      throw new Error(serverMessage(error.error, t("api.deleteTechnologyFailed")));
+    }
     return res.json();
   },
 
@@ -542,9 +577,16 @@ export function useApiAdapter(adapter) {
   activeApi = adapter;
 }
 
+/** @typedef {typeof backendApi} Api The browser API client: one method per backend or demo operation. */
+
 /** Dispatches API calls to the currently selected backend or demo adapter. */
-export const api = new Proxy({}, {
-  get(_target, property) {
-    return activeApi[property];
-  },
-});
+export const api = /** @type {Api} */ (
+  new Proxy(
+    {},
+    {
+      get(_target, property) {
+        return activeApi[property];
+      },
+    },
+  )
+);

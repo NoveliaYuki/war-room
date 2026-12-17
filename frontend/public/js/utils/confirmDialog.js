@@ -3,7 +3,13 @@ import { t } from "../i18n.js";
 let dialogSequence = 0;
 
 /** Shows a themed confirmation dialog and resolves to whether the action was confirmed. */
-export function confirmAction({ title, message, confirmLabel = t("common.continue"), cancelLabel = t("common.cancel"), danger = false }) {
+export function confirmAction({
+  title,
+  message,
+  confirmLabel = t("common.continue"),
+  cancelLabel = t("common.cancel"),
+  danger = false,
+}) {
   const dialog = document.createElement("dialog");
   if (typeof dialog.showModal !== "function") {
     return Promise.resolve(window.confirm(`${title}\n\n${message}`));
@@ -62,8 +68,11 @@ export function confirmAction({ title, message, confirmLabel = t("common.continu
     dialog.addEventListener("click", (event) => {
       if (event.target !== dialog) return;
       const bounds = dialog.getBoundingClientRect();
-      const outside = event.clientX < bounds.left || event.clientX > bounds.right
-        || event.clientY < bounds.top || event.clientY > bounds.bottom;
+      const outside =
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom;
       if (outside) settle(false);
     });
     document.body.append(dialog);
