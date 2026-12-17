@@ -549,7 +549,7 @@ describe("card grid", () => {
     card.dispatchEvent(new MouseEvent("mousemove", { clientX: 15, clientY: 26 }));
     expect(card.style.getPropertyValue("--mouse-x")).toBe("10px");
     card.querySelector(".editable-card-company").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-    let edit = card.querySelector("input");
+    const edit = card.querySelector("input");
     edit.value = "New Co";
     edit.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
     card

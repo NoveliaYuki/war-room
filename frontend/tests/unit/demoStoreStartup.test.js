@@ -12,7 +12,6 @@ import {
   freezeClock,
   KEYS,
   loadStore,
-  localDay,
   makeJob,
   makeStage,
   NOW,
