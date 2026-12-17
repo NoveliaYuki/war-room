@@ -5,7 +5,10 @@
 
 import { setTranslatedText } from "../i18n.js";
 
-/** Returns the signed-in user, or null when there is no active session. */
+/**
+ * Asks the backend who is signed in.
+ * @returns {Promise<ApiRecord | null>} The signed-in user's record, or null when there is no active session.
+ */
 export async function checkSession() {
   const response = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" });
   return response.ok ? response.json() : null;

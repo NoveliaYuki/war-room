@@ -24,7 +24,11 @@ export function crc32(bytes) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-/** Packs a local date and time into MS-DOS date and time fields. */
+/**
+ * Packs a local date and time into MS-DOS date and time fields.
+ * @param {Date} date - The time to store; years before 1980 are stored as 1980.
+ * @returns {{ time: number, date: number }} The 16-bit time and date values.
+ */
 function dosDateTime(date) {
   const year = Math.max(date.getFullYear(), 1980);
   return {
@@ -33,7 +37,12 @@ function dosDateTime(date) {
   };
 }
 
-/** Returns a little-endian writer over a new buffer of the given size. */
+/**
+ * Returns a little-endian writer over a new buffer of the given size.
+ * @param {number} size - Length of the record in bytes.
+ * @returns {{ bytes: Uint8Array, u16: (offset: number, value: number) => void, u32: (offset: number, value: number) => void }}
+ *   The zero-filled buffer and functions that write 16-bit and 32-bit values at a byte offset.
+ */
 function record(size) {
   const bytes = new Uint8Array(size);
   const view = new DataView(bytes.buffer);
@@ -44,7 +53,13 @@ function record(size) {
   };
 }
 
-/** Writes the fields the local header and central directory entry share, starting at offset. */
+/**
+ * Writes the fields the local header and central directory entry share, starting at offset.
+ * @param {ReturnType<typeof record>} writer - Writer over the header being built.
+ * @param {number} offset - Where the shared fields start in the header.
+ * @param {{ name: Uint8Array, data: Uint8Array, crc: number }} entry - The archive entry.
+ * @param {{ time: number, date: number }} stamp - The MS-DOS modification time and date.
+ */
 function writeCommonFields(writer, offset, entry, stamp) {
   writer.u16(offset, VERSION);
   writer.u16(offset + 2, UTF8_NAMES);
@@ -85,7 +100,11 @@ function endOfCentralDirectory(count, size, offset) {
   return writer.bytes;
 }
 
-/** Joins byte arrays into one. */
+/**
+ * Joins byte arrays into one.
+ * @param {Uint8Array[]} parts - Arrays to join, in order.
+ * @returns {Uint8Array} A new array holding all the bytes.
+ */
 function concat(parts) {
   const output = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
   let offset = 0;

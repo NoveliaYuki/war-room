@@ -21,13 +21,21 @@ import { buildWorkbook, columnName, dateSerial, sheetName } from "./xlsx.js";
 /** MIME type of an .xlsx workbook. */
 export const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-/** Returns a local calendar date as YYYY-MM-DD. */
+/**
+ * Returns a local calendar date as YYYY-MM-DD.
+ * @param {Date} date - The date to format.
+ * @returns {string} The date's local year, month, and day.
+ */
 function isoDate(date) {
   const pad = (value) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Converts Unix seconds to the serial number of its local calendar date, or null when unset. */
+/**
+ * Converts Unix seconds to the serial number of its local calendar date, or null when unset.
+ * @param {number | string | null | undefined} seconds - Unix timestamp in seconds; 0 and missing values count as unset.
+ * @returns {number | null} The spreadsheet date serial, or null.
+ */
 function timestampSerial(seconds) {
   const value = Number(seconds);
   if (!seconds || !Number.isFinite(value)) return null;
@@ -35,17 +43,30 @@ function timestampSerial(seconds) {
   return dateSerial(date.getFullYear(), date.getMonth() + 1, date.getDate());
 }
 
-/** Converts a stored YYYY-MM-DD date to a serial number; any other value is kept as text. */
+/**
+ * Converts a stored YYYY-MM-DD date to a serial number; any other value is kept as text.
+ * @param {unknown} value - A stored date, or anything else saved in the field.
+ * @returns {unknown} The spreadsheet date serial for a YYYY-MM-DD date, otherwise the value as it was.
+ */
 function calendarSerial(value) {
   const parts = String(value ?? "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
   return parts ? dateSerial(Number(parts[1]), Number(parts[2]), Number(parts[3])) : value;
 }
 
+/**
+ * Translates a flag to the workbook's Yes or No text.
+ * @param {unknown} value - Any truthy or falsy value.
+ * @returns {string} The translated "Yes" or "No".
+ */
 function yesNo(value) {
   return t(value ? "workbook.yes" : "workbook.no");
 }
 
-/** Returns the translated name of a job's current stage. */
+/**
+ * Returns the translated name of a job's current stage.
+ * @param {ApiRecord} job - The job.
+ * @returns {string} The stage name in the selected language, or "" when the job has no current stage.
+ */
 function currentStage(job) {
   if (!job.current_stage_title) return "";
   return job.current_stage_title_is_type
@@ -62,6 +83,7 @@ function currentStage(job) {
  */
 
 /**
+ * Creates one sheet column description.
  * @param {string} key - The i18n key of the column header.
  * @param {SheetColumn["kind"]} kind - How the column's cells are written and styled.
  * @param {number} width - Column width in characters.
@@ -144,15 +166,23 @@ export const QUESTION_COLUMNS = Object.freeze([
   column("workbook.question", "wrap", 50, ({ question }) => question.question),
   column("workbook.answerNotes", "wrap", 60, ({ question }) => question.answer_notes),
   column("workbook.asked", "text", 12, ({ question }) => yesNo(question.is_asked)),
-  // Identifiers let an edited sheet be matched back to its questions; they stay hidden.
   { ...column("workbook.processId", "text", 38, ({ job }) => job.id), hidden: true },
   { ...column("workbook.stageId", "text", 38, ({ stage }) => stage.id), hidden: true },
   { ...column("workbook.questionId", "text", 38, ({ question }) => question.id), hidden: true },
 ]);
 
+/**
+ * Wraps a column title as a header cell.
+ * @param {string} value - The column title.
+ * @returns {{ kind: "header", value: string }} The cell.
+ */
 const headerCell = (value) => ({ kind: "header", value });
 
-/** Returns the numbered group header row and the merged range of each group. */
+/**
+ * Returns the numbered group header row and the merged range of each group.
+ * @returns {{ cells: import("./xlsx.js").CellSpec[], merges: string[] }} The header cells, one per column, and the
+ *   range each group spans, such as "A1:K1".
+ */
 function groupHeaders() {
   const cells = [];
   const merges = [];
@@ -211,11 +241,22 @@ export function boardSheet(jobs, searchPeriods = []) {
   };
 }
 
+/**
+ * Compares two records by their saved position, for use with `sort`.
+ * @param {ApiRecord} left - First record.
+ * @param {ApiRecord} right - Second record.
+ * @returns {number} Negative when the left record comes first, positive when it comes second.
+ */
 function byOrder(left, right) {
   return (left.order_index ?? 0) - (right.order_index ?? 0);
 }
 
-/** Lists every question as its job, stage, and question, in job, stage, then question order. */
+/**
+ * Lists every question as its job, stage, and question, in job, stage, then question order.
+ * @param {ApiRecord[]} jobs - Job processes, in the order to export.
+ * @param {Map<string, ApiRecord[]>} stagesByJob - Each job's stages, with their questions, by job ID.
+ * @returns {{ job: ApiRecord, stage: ApiRecord, question: ApiRecord }[]} One entry per question.
+ */
 function questionEntries(jobs, stagesByJob) {
   return jobs.flatMap((job) =>
     [...(stagesByJob.get(job.id) || [])]
@@ -244,7 +285,10 @@ export function questionsSheet(jobs, stagesByJob) {
   };
 }
 
-/** Revokes attachment links created in this browser, which the browser demo adds and the export never uses. */
+/**
+ * Revokes attachment links created in this browser, which the browser demo adds and the export never uses.
+ * @param {ApiRecord} job - A loaded job with its attachments.
+ */
 function releaseAttachmentUrls(job) {
   for (const attachment of job.attachments || []) {
     if (String(attachment.download_url || "").startsWith("blob:")) URL.revokeObjectURL(attachment.download_url);

@@ -1,6 +1,14 @@
+/**
+ * @fileoverview Renders the Markdown subset used in job overviews to HTML, escaping everything else.
+ */
+
 import { escapeHtml, safeUrl } from "./sanitize.js";
 
-/** Renders a safe Markdown subset for job overviews. */
+/**
+ * Renders a safe Markdown subset for job overviews.
+ * @param {unknown} value - Markdown source; null and undefined render as nothing.
+ * @returns {string} HTML for headings, lists, quotes, paragraphs, and inline formatting, with all other text escaped.
+ */
 export function renderMarkdown(value) {
   const lines = String(value || "")
     .replace(/\r\n?/g, "\n")
@@ -53,7 +61,11 @@ export function renderMarkdown(value) {
   return output.join("");
 }
 
-/** Identifies an ordered or unordered list item. */
+/**
+ * Identifies an ordered or unordered list item.
+ * @param {string} line - One line of Markdown.
+ * @returns {{ type: "ul" | "ol", text: string } | null} The list type and item text, or null when the line is not an item.
+ */
 function parseListItem(line) {
   const unordered = line.match(/^\s*[-*+•]\s+(.+)$/);
   if (unordered) return { type: "ul", text: unordered[1] };
@@ -61,7 +73,11 @@ function parseListItem(line) {
   return ordered ? { type: "ol", text: ordered[1] } : null;
 }
 
-/** Escapes plain text while rendering inline emphasis, code, and safe links. */
+/**
+ * Escapes plain text while rendering inline emphasis, code, and safe links.
+ * @param {string} value - Text of one paragraph, heading, quote, or list item.
+ * @returns {string} HTML for the text; links with an unsafe address keep only their label.
+ */
 function renderInlineMarkdown(value) {
   const tokens = /\[([^\]]+)\]\(([^\s)]+)\)|`([^`]+)`|\*\*(.+?)\*\*|__(.+?)__|\*(?!\s)(.+?)\*|_(?!\s)(.+?)_/g;
   let result = "";

@@ -83,7 +83,13 @@ function readDirectory(bytes, limits) {
   return { view, entries };
 }
 
-/** Returns the bytes an entry stores, as sized by the central directory (local sizes may be zero). */
+/**
+ * Returns the bytes an entry stores, as sized by the central directory (local sizes may be zero).
+ * @param {Uint8Array} bytes - Archive bytes.
+ * @param {DataView} view - View over the same archive bytes.
+ * @param {{ offset: number, compressedSize: number }} entry - The entry's central directory record.
+ * @returns {Uint8Array} The entry's data as stored, still compressed when it is deflated.
+ */
 function compressedData(bytes, view, entry) {
   if (entry.offset + 30 > bytes.length || view.getUint32(entry.offset, true) !== LOCAL_SIGNATURE)
     throw readError("unreadable");
@@ -102,7 +108,12 @@ function concat(chunks, size) {
   return output;
 }
 
-/** Inflates raw DEFLATE data, stopping as soon as the output passes its declared size. */
+/**
+ * Inflates raw DEFLATE data, stopping as soon as the output passes its declared size.
+ * @param {Uint8Array} data - Compressed bytes.
+ * @param {number} declaredSize - Uncompressed size the archive claims for the entry.
+ * @returns {Promise<Uint8Array>} The uncompressed bytes.
+ */
 async function inflate(data, declaredSize) {
   const source = new ReadableStream({
     start(controller) {

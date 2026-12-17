@@ -38,7 +38,6 @@ export function showToast(message, type = "info", duration = 2200) {
   toast.appendChild(text);
   container.appendChild(toast);
 
-  // Trigger smooth CSS slide/fade entrance
   const safeRaf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (cb) => setTimeout(cb, 16);
   safeRaf(() => {
     toast.classList.add("toast-show");

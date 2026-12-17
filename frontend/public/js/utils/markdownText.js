@@ -11,7 +11,17 @@ const ESCAPED = /\\([\\`*_{}[\]()#+\-.!>|])/g;
 const RULE = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/;
 const FENCE = /^\s*(?:```|~~~)/;
 
-/** Rewrites one inline match as text: a link becomes "label (url)", and markers around code or emphasis are dropped. */
+/**
+ * Rewrites one inline match as text: a link becomes "label (url)", and markers around code or emphasis are dropped.
+ * @param {string} match - The whole matched text; unused, but it comes first in a replace callback.
+ * @param {string | undefined} label - Link label, when the match is a link.
+ * @param {string | undefined} url - Link address, when the match is a link.
+ * @param {string | undefined} autolink - Address in angle brackets, when the match is an autolink.
+ * @param {string | undefined} code - Code text, when the match is inline code.
+ * @param {...(string | undefined)} emphasis - The four emphasis capture groups (only one is set), then the match offset and
+ *   the whole string, which are ignored.
+ * @returns {string} The text that replaces the match.
+ */
 function inlineMatch(match, label, url, autolink, code, ...emphasis) {
   if (label !== undefined) return label === url ? url : `${inlineText(label)} (${url})`;
   if (autolink !== undefined) return autolink;
@@ -19,15 +29,29 @@ function inlineMatch(match, label, url, autolink, code, ...emphasis) {
   return inlineText(emphasis.slice(0, 4).find((text) => text !== undefined));
 }
 
+/**
+ * Converts the inline Markdown in a piece of text to plain text.
+ * @param {string} text - Text that may hold links, code, emphasis, and escaped markers.
+ * @returns {string} The text without its inline markers.
+ */
 function inlineText(text) {
   return text.replace(INLINE, inlineMatch).replace(ESCAPED, "$1");
 }
 
+/**
+ * Replaces tabs with two spaces so list indentation reads the same everywhere.
+ * @param {string} prefix - The whitespace before a list marker.
+ * @returns {string} The prefix with each tab written as two spaces.
+ */
 function indent(prefix) {
   return prefix.replace(/\t/g, "  ");
 }
 
-/** Converts one Markdown line to text. */
+/**
+ * Converts one Markdown line to text.
+ * @param {string} line - One line of Markdown.
+ * @returns {string} The line as plain text; rules and code fences become empty.
+ */
 function lineText(line) {
   if (RULE.test(line) || FENCE.test(line)) return "";
   const heading = line.match(/^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/);

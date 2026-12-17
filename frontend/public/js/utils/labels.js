@@ -61,46 +61,85 @@ export const LABEL_KEYS = Object.freeze({
   employmentType: EMPLOYMENT_TYPE_KEYS,
 });
 
+/**
+ * Translates a stored value through a table of message keys.
+ * @param {Record<string, string>} keys - Message keys by stored value.
+ * @param {string} value - The stored value to translate.
+ * @param {string} fallback - Returned when the table has no entry for the value.
+ * @returns {string} The translated label, or the fallback.
+ */
 function lookup(keys, value, fallback) {
   return Object.hasOwn(keys, value) ? t(keys[value]) : fallback;
 }
 
-/** Returns the label for a work arrangement, or "" when it is not set. */
+/**
+ * Returns the label for a work arrangement, or "" when it is not set.
+ * @param {string} value - Stored work arrangement: "remote", "hybrid", or "on_site".
+ * @returns {string} The label in the selected language.
+ */
 export function arrangementLabel(value) {
   return lookup(ARRANGEMENT_KEYS, value, "");
 }
 
-/** Returns the label for an employment type, or "" when it is not set. */
+/**
+ * Returns the label for an employment type, or "" when it is not set.
+ * @param {string} value - Stored employment type: "permanent", "b2b", or "permanent_b2b".
+ * @returns {string} The label in the selected language.
+ */
 export function employmentTypeLabel(value) {
   return lookup(EMPLOYMENT_TYPE_KEYS, value, "");
 }
 
-/** Returns the label for a process status, falling back to the stored value. */
+/**
+ * Returns the label for a process status, falling back to the stored value.
+ * @param {string} status - Stored status: "waiting", "ongoing", "accepted", or "rejected".
+ * @returns {string} The label in the selected language.
+ */
 export function statusLabel(status) {
   return lookup(STATUS_KEYS, status, String(status ?? ""));
 }
 
-/** Returns the label for a stage type, falling back to the stored value. */
+/**
+ * Returns the label for a stage type, falling back to the stored value.
+ * @param {string} type - Stored stage type, such as "HR" or "Technical".
+ * @returns {string} The label in the selected language.
+ */
 export function stageTypeLabel(type) {
   return lookup(STAGE_TYPE_KEYS, type, String(type ?? ""));
 }
 
-/** Returns a stage's custom title, or its translated type when it has none. */
+/**
+ * Returns a stage's custom title, or its translated type when it has none.
+ * @param {ApiRecord} stage - The interview stage.
+ * @returns {string} The name to show for the stage.
+ */
 export function stageName(stage) {
   return stage.custom_title ? stageTitleLabel(stage.custom_title) : stageTypeLabel(stage.stage_type);
 }
 
-/** Returns a stage title, translating a default stage title and keeping any other title as written. */
+/**
+ * Returns a stage title, translating a default stage title and keeping any other title as written.
+ * @param {string} title - Stored stage title.
+ * @returns {string} The translated title for a default stage title, otherwise the title unchanged.
+ */
 export function stageTitleLabel(title) {
   return lookup(DEFAULT_STAGE_TITLE_KEYS, title, title);
 }
 
-/** Returns a stage description, translating the description of a default stage and keeping any other as written. */
+/**
+ * Returns a stage description, translating the description of a default stage and keeping any other as written.
+ * @param {string} description - Stored stage description.
+ * @returns {string} The translated description for a default stage, otherwise the description unchanged.
+ */
 export function stageDescriptionText(description) {
   return lookup(DEFAULT_STAGE_DESCRIPTION_KEYS, description, description);
 }
 
-/** Returns a card history entry in the selected language; unrecognized entries are shown as saved. */
+/**
+ * Returns a card history entry in the selected language; unrecognized entries are shown as saved.
+ * @param {string} action - Stored history entry, such as "created" or "moved to ongoing".
+ * @returns {string} The translated entry, or the entry as saved when it is not recognized.
+ */
 export function historyActionLabel(action) {
   const text = String(action);
   if (!text.startsWith("moved to ")) return lookup(HISTORY_ACTION_KEYS, text, text);
@@ -108,7 +147,11 @@ export function historyActionLabel(action) {
   return lookup(HISTORY_STATUS_KEYS, status, t("history.movedTo", { status }));
 }
 
-/** Returns the label for a meeting format; unknown formats read as video calls. */
+/**
+ * Returns the label for a meeting format; unknown formats read as video calls.
+ * @param {string} type - Stored meeting format: "phone", "onsite", or "video".
+ * @returns {string} The label in the selected language.
+ */
 export function meetingFormatLabel(type) {
   return lookup(MEETING_FORMAT_KEYS, type, t(MEETING_FORMAT_KEYS.video));
 }
@@ -116,7 +159,11 @@ export function meetingFormatLabel(type) {
 // The API stores an undisclosed company as this English placeholder.
 const UNDISCLOSED_COMPANY = "unknown";
 
-/** Returns whether a stored company name is the placeholder for an undisclosed company. */
+/**
+ * Returns whether a stored company name is the placeholder for an undisclosed company.
+ * @param {unknown} name - Stored company name.
+ * @returns {boolean} True for the placeholder, in any letter case.
+ */
 export function isUndisclosedCompany(name) {
   return (
     String(name ?? "")
@@ -125,12 +172,20 @@ export function isUndisclosedCompany(name) {
   );
 }
 
-/** Returns a company name to show in text, translating the undisclosed placeholder. */
+/**
+ * Returns a company name to show in text, translating the undisclosed placeholder.
+ * @param {string} name - Stored company name.
+ * @returns {string} The name, or the translated "unknown company" text.
+ */
 export function companyText(name) {
   return isUndisclosedCompany(name) ? t("company.unknown") : name;
 }
 
-/** Returns the value an edit field starts with; the undisclosed placeholder starts empty. */
+/**
+ * Returns the value an edit field starts with; the undisclosed placeholder starts empty.
+ * @param {string} name - Stored company name.
+ * @returns {string} The name, or "" for the placeholder.
+ */
 export function editableCompanyName(name) {
   return isUndisclosedCompany(name) ? "" : name;
 }
