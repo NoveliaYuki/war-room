@@ -1,3 +1,12 @@
+/**
+ * @fileoverview Migrates a demo job saved by an earlier version of the demo to the current sample employer.
+ */
+
+/**
+ * Copies the sample company's identifying and salary fields onto a saved demo job.
+ * @param {ApiRecord} job - The saved demo job, changed in place.
+ * @param {ApiRecord} updatedSeed - The current sample job that supplies the new values.
+ */
 function updateSeedFields(job, updatedSeed) {
   for (const field of [
     "company_name",
@@ -23,6 +32,12 @@ function updateSeedFields(job, updatedSeed) {
   }
 }
 
+/**
+ * Swaps the retired company name and keyword in a saved demo job's free-text fields.
+ * @param {ApiRecord} job - The saved demo job, changed in place.
+ * @param {ApiRecord} updatedSeed - The current sample job that supplies the new company name and keyword.
+ * @param {string} oldCompany - The retired company name to replace.
+ */
 function updateJobText(job, updatedSeed, oldCompany) {
   for (const field of ["description", "company_overview"]) {
     if (typeof job[field] === "string") job[field] = job[field].replaceAll(oldCompany, updatedSeed.company_name);
@@ -34,6 +49,12 @@ function updateJobText(job, updatedSeed, oldCompany) {
   }
 }
 
+/**
+ * Swaps the retired company name in a saved demo job's stage descriptions and recruiter agency.
+ * @param {ApiRecord} job - The saved demo job, changed in place.
+ * @param {string} oldCompany - The retired company name to replace.
+ * @param {string} newCompany - The company name that replaces it.
+ */
 function updateStageText(job, oldCompany, newCompany) {
   for (const stage of job.stages || []) {
     if (typeof stage.description === "string") stage.description = stage.description.replaceAll(oldCompany, newCompany);
@@ -42,7 +63,12 @@ function updateStageText(job, oldCompany, newCompany) {
   }
 }
 
-/** Updates the saved demo's retired sample employer while preserving interview progress. */
+/**
+ * Updates the saved demo's retired sample employer while preserving interview progress.
+ * @param {ApiRecord[]} records - The saved demo jobs, changed in place.
+ * @param {ApiRecord} updatedSeed - The current sample job that replaces the retired employer.
+ * @returns {boolean} Whether a legacy demo job was found and updated.
+ */
 export function migrateLegacyDemoJob(records, updatedSeed) {
   if (!Array.isArray(records) || !updatedSeed) return false;
   const job = records.find((record) => {

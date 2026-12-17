@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Reads and applies the card ordering chosen for each status tab of the board.
+ */
+
 const SORT_MODE_STORAGE_PREFIX = "war-room.process.sort.";
 const VALID_SORT_MODES = [
   "added-newest",
@@ -9,7 +13,12 @@ const VALID_SORT_MODES = [
   "manual",
 ];
 
-/** Returns a validated saved card ordering, including the earlier key names. */
+/**
+ * Returns a validated saved card ordering, including the earlier key names.
+ * @param {Pick<Storage, "getItem">} storage - Where the orderings are saved, such as localStorage.
+ * @param {string} status - The status tab whose ordering is wanted.
+ * @returns {string} The saved sort mode, or "added-newest" when none is saved, it is unknown, or storage fails.
+ */
 export function readSavedSortMode(storage, status) {
   try {
     const mode = storage.getItem(`${SORT_MODE_STORAGE_PREFIX}${status}`);
@@ -21,7 +30,13 @@ export function readSavedSortMode(storage, status) {
   }
 }
 
-/** Sorts status tabs by creation date, status-change date, or interview progress. */
+/**
+ * Sorts status tabs by creation date, status-change date, or interview progress.
+ * @param {ApiRecord[]} jobs - Processes to order; the array itself is not changed.
+ * @param {string} status - The status tab being shown.
+ * @param {string} mode - One of the valid sort modes; unknown modes sort like "added-newest".
+ * @returns {ApiRecord[]} A new array holding the processes in display order.
+ */
 export function sortJobsForDisplay(jobs, status, mode) {
   if (mode === "manual") return [...jobs].sort((a, b) => a.order_index - b.order_index);
   const progress = (job) =>

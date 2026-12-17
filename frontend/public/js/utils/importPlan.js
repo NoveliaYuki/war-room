@@ -26,6 +26,42 @@ import {
 import { markdownToText } from "./markdownText.js";
 import { readError } from "./unzip.js";
 
+/**
+ * @typedef {import("./importCells.js").ImportContext} ImportContext
+ */
+
+/**
+ * @typedef {object} RecognizedSheet A sheet whose header row was matched to a sheet kind.
+ * @property {"board" | "questions"} kind - Which export sheet it is.
+ * @property {number} headerRow - Zero-based index of its header row.
+ * @property {Map<string, number>} columns - Zero-based cell index of each column found, by column key.
+ * @property {string} language - Language code its headers are written in.
+ * @property {unknown[][]} rows - Every row of the sheet, header included.
+ */
+
+/**
+ * @typedef {object} DataRow A non-empty row below the header.
+ * @property {unknown[]} cells - The row's cell values.
+ * @property {number} number - One-based row number in the file.
+ */
+
+/**
+ * @typedef {object} RowChanges What a row would change in a record.
+ * @property {ApiRecord} changes - New values by stored field name.
+ * @property {string[]} columns - Keys of the columns that changed a value.
+ * @property {ApiRecord[]} problems - Cells that could not be read, each with its column.
+ * @property {string[]} readOnly - Keys of read-only columns that were edited.
+ */
+
+/**
+ * @typedef {object} RowSpec How rows of one sheet are read and compared.
+ * @property {RecognizedSheet} sheet - The sheet being planned.
+ * @property {ImportContext} context - Saved data and labels.
+ * @property {ApiRecord} fields - Importable columns by key, each with its stored field and reader.
+ * @property {(key: string, record: ApiRecord) => unknown} [exported] - Returns what the export writes in a column for a record.
+ * @property {(key: string, cell: unknown, record: ApiRecord) => boolean} matchesExport - Tells whether a cell still holds the exported value.
+ */
+
 const PROCESS_ID = "workbook.processId";
 const STAGE_ID = "workbook.stageId";
 const QUESTION_ID = "workbook.questionId";
@@ -94,7 +130,11 @@ function addHeaderForm(forms, form, key, language) {
   forms.set(form, entry);
 }
 
-/** Maps every header a sheet kind can have, numbered or not and in every language, to its column key and languages. */
+/**
+ * Maps every header a sheet kind can have, numbered or not and in every language, to its column key and languages.
+ * @param {{ columns: ReadonlyArray<{ key: string }>, titles: () => string[] }} kind - The sheet kind's columns and its header titles in the selected language.
+ * @returns {Map<string, { key: string, languages: Set<string> }>} The column key and languages of each folded header text.
+ */
 function headerForms({ columns, titles }) {
   const forms = new Map();
   for (const { code } of LANGUAGES) {
@@ -118,7 +158,11 @@ function matchHeader(row, forms) {
   return { columns, votes };
 }
 
-/** Picks the language most headers are written in, preferring the interface language on a tie. */
+/**
+ * Picks the language most headers are written in, preferring the interface language on a tie.
+ * @param {Map<string, number>} votes - How many headers matched each language code.
+ * @returns {string} The code of the language with the most matched headers.
+ */
 function headerLanguage(votes) {
   const top = Math.max(...votes.values());
   const leaders = /** @type {string[]} */ (LANGUAGES.map(({ code }) => code)).filter((code) => votes.get(code) === top);
@@ -129,7 +173,12 @@ function isKnownSheet(kind, columns) {
   return columns.size >= 3 && kind.identifies.some((key) => columns.has(key));
 }
 
-/** Finds the header row that matches a sheet kind best within the first rows, or null. */
+/**
+ * Finds the header row that matches a sheet kind best within the first rows, or null.
+ * @param {{ rows: unknown[][] }} sheet - A sheet of the file.
+ * @param {ApiRecord[]} kinds - The sheet kinds with their header forms.
+ * @returns {RecognizedSheet | null} The best match, or null when no kind fits.
+ */
 function recognizeSheet(sheet, kinds) {
   let best = null;
   sheet.rows.slice(0, HEADER_SCAN_ROWS).forEach((row, headerRow) => {
@@ -155,7 +204,7 @@ function recognizeSheet(sheet, kinds) {
  * supported language, whatever the sheets are named.
  *
  * @param {{name: string, rows: unknown[][]}[]} sheets - Sheets in tab order.
- * @returns {{board?: object, questions?: object}} Each recognized sheet with its header row, columns, and language.
+ * @returns {{board?: RecognizedSheet, questions?: RecognizedSheet}} Each recognized sheet with its header row, columns, and language.
  */
 export function recognizeSheets(sheets) {
   const kinds = SHEET_KINDS.map((kind) => ({ ...kind, forms: headerForms(kind) }));
@@ -167,7 +216,11 @@ export function recognizeSheets(sheets) {
   return found;
 }
 
-/** Lists a sheet's non-empty rows below its header with their one-based row numbers. */
+/**
+ * Lists a sheet's non-empty rows below its header with their one-based row numbers.
+ * @param {RecognizedSheet} sheet - The recognized sheet.
+ * @returns {DataRow[]} The rows that hold at least one value.
+ */
 function dataRows(sheet) {
   return sheet.rows
     .slice(sheet.headerRow + 1)
@@ -184,7 +237,14 @@ function warning(sheet, row, problem, params = {}) {
   return { sheet, row: row.number, problem, params };
 }
 
-/** Reads one changed cell into the result: a new value, a problem, or an edit to a read-only column. */
+/**
+ * Reads one changed cell into the result: a new value, a problem, or an edit to a read-only column.
+ * @param {RowChanges} result - Collects what the row changes, changed in place.
+ * @param {string} key - The cell's column key.
+ * @param {unknown} cell - The cell value.
+ * @param {ApiRecord} record - The saved record the row is compared with.
+ * @param {RowSpec} spec - How the sheet is read.
+ */
 function readCell(result, key, cell, record, spec) {
   const fieldSpec = spec.fields[key];
   if (!fieldSpec) {
@@ -199,7 +259,14 @@ function readCell(result, key, cell, record, spec) {
   }
 }
 
-/** Compares a row with a record, reading every cell that unchanged() does not skip. */
+/**
+ * Compares a row with a record, reading every cell that unchanged() does not skip.
+ * @param {DataRow} row - The row.
+ * @param {RowSpec} spec - How the sheet is read.
+ * @param {ApiRecord} record - The saved record, or an empty object for a new one.
+ * @param {(key: string, cell: unknown) => boolean} unchanged - Tells whether a cell needs no reading.
+ * @returns {RowChanges} What the row would change.
+ */
 function rowChanges(row, spec, record, unchanged) {
   const result = { changes: {}, columns: [], problems: [], readOnly: [] };
   for (const [key, index] of spec.sheet.columns) {
@@ -225,7 +292,13 @@ function boardSpec(sheet, context) {
   return { sheet, context, fields: BOARD_FIELDS, exported, matchesExport };
 }
 
-/** Returns whether the process changed in War Room after the file's Last updated date. */
+/**
+ * Returns whether the process changed in War Room after the file's Last updated date.
+ * @param {DataRow} row - The process's row.
+ * @param {RowSpec} spec - How the board sheet is read.
+ * @param {ApiRecord} job - The saved process.
+ * @returns {boolean} True when the saved process is newer than the file's copy.
+ */
 function changedSinceExport(row, spec, job) {
   const fileDate = isoDateOf(cellAt(row, spec.sheet, LAST_UPDATED), spec.context.dateOffset);
   const savedDate = isoDateOf(spec.exported(LAST_UPDATED, job));
@@ -243,14 +316,28 @@ function claim(job, row, seen) {
   return { job };
 }
 
-/** Matches a row from a sheet without a Process ID column by its company and role. */
+/**
+ * Matches a row from a sheet without a Process ID column by its company and role.
+ * @param {DataRow} row - The process's row.
+ * @param {RecognizedSheet} sheet - The board sheet.
+ * @param {ImportContext} context - Saved data and labels.
+ * @param {Map<string, number>} seen - Row numbers of processes already matched, by process ID; added to here.
+ * @returns {ApiRecord} `{ job }` for exactly one match, or `{ problem }` when there is none or several.
+ */
 function processByName(row, sheet, context, seen) {
   const key = nameKey(cellAt(row, sheet, "workbook.company"), cellAt(row, sheet, "workbook.role"), context);
   const matches = context.jobs.filter((job) => nameKey(job.company_name, job.position_title, context) === key);
   return matches.length === 1 ? claim(matches[0], row, seen) : { problem: "noMatchingProcess" };
 }
 
-/** Finds a row's process: { job } to update, { job: null } to add, or { problem } to skip. */
+/**
+ * Finds a row's process: { job } to update, { job: null } to add, or { problem } to skip.
+ * @param {DataRow} row - The process's row.
+ * @param {RecognizedSheet} sheet - The board sheet.
+ * @param {ImportContext} context - Saved data and labels.
+ * @param {Map<string, number>} seen - Row numbers of processes already matched, by process ID; added to here.
+ * @returns {ApiRecord} The result, with a problem key and parameters when the row is skipped.
+ */
 function findProcess(row, sheet, context, seen) {
   if (!sheet.columns.has(PROCESS_ID)) return processByName(row, sheet, context, seen);
   const id = normalizeText(cellAt(row, sheet, PROCESS_ID));
@@ -259,7 +346,12 @@ function findProcess(row, sheet, context, seen) {
   return job ? claim(job, row, seen) : { problem: "unknownProcess" };
 }
 
-/** Returns whether an edited Description would replace an overview that has Markdown formatting the cell does not show. */
+/**
+ * Returns whether an edited Description would replace an overview that has Markdown formatting the cell does not show.
+ * @param {ApiRecord} job - The saved process.
+ * @param {ApiRecord} changes - The values the row changes.
+ * @returns {boolean} True when the overview is changed and would lose its formatting.
+ */
 function dropsOverviewFormatting(job, changes) {
   return (
     changes.company_overview !== undefined &&
@@ -314,7 +406,13 @@ function questionIndex(context) {
   return { questions, stages };
 }
 
-/** Builds the question sheet comparison; context columns also match the company and role the board import sets. */
+/**
+ * Builds the question sheet comparison; context columns also match the company and role the board import sets.
+ * @param {RecognizedSheet} sheet - The questions sheet.
+ * @param {ImportContext} context - Saved data and labels.
+ * @param {Map<string, ApiRecord>} plannedJobs - Each process with the board changes applied, by process ID.
+ * @returns {RowSpec} How question rows are read and compared.
+ */
 function questionSpec(sheet, context, plannedJobs) {
   const columns = new Map(QUESTION_COLUMNS.map((column) => [column.key, column]));
   const exported = (key, entry) => withLanguage(sheet.language, () => columns.get(key).value(entry));
@@ -340,7 +438,14 @@ function planNewQuestion(plan, row, spec, index) {
   plan.questionCreates.push({ row: row.number, target, values: result.changes });
 }
 
-/** Finds a question row's saved question, or why the row is skipped. */
+/**
+ * Finds a question row's saved question, or why the row is skipped.
+ * @param {string} id - The row's Question ID.
+ * @param {DataRow} row - The question's row.
+ * @param {{ questions: Map<string, ApiRecord> }} index - Saved questions with their stage and process, by question ID.
+ * @param {Map<string, number>} seen - Row numbers of questions already matched, by question ID; added to here.
+ * @returns {ApiRecord} `{ entry }` for a saved question, or `{ problem }` for a duplicate or unknown ID.
+ */
 function findQuestion(id, row, index, seen) {
   if (seen.has(id)) return { problem: "duplicateQuestion", params: { row: seen.get(id) } };
   seen.set(id, row.number);
@@ -394,7 +499,13 @@ function technologyIndex(technologies) {
  * @property {() => Promise<ApiRecord[]|{versions: ApiRecord[]}>} getCvVersions - Lists CV versions.
  */
 
-/** Loads the saved records, with the browser demo's sample text in the file's language. */
+/**
+ * Loads the saved records, with the browser demo's sample text in the file's language.
+ * @param {ImportSource} source - Reads the saved data.
+ * @param {{ board?: RecognizedSheet, questions?: RecognizedSheet }} sheets - The recognized sheets.
+ * @param {number} dateOffset - Days to add to the file's date serial numbers.
+ * @returns {Promise<ImportContext>} The records and lookups the plan needs.
+ */
 async function loadContext(source, sheets, dateOffset) {
   const language = (sheets.board || sheets.questions).language;
   const [jobs, periods, technologies, cvVersions] = await Promise.all([
@@ -459,16 +570,27 @@ export function planSize(plan) {
   );
 }
 
-/** Returns the salary fields for a pair of bounds; a salary type is required to clear a bound. */
+/**
+ * Returns the salary fields for a pair of bounds; a salary type is required to clear a bound.
+ * @param {number | null | undefined} min - Lower bound, or null for none.
+ * @param {number | null | undefined} max - Upper bound, or null for none.
+ * @returns {{ salary_type: string, salary_min: number | null, salary_max: number | null }} The fields to save.
+ */
 function salaryFields(min, max) {
   const known = [min != null, max != null].join();
   const type = { "true,true": "limited", "true,false": "no_max", "false,true": "no_min" }[known] || "unknown";
   return { salary_type: type, salary_min: min ?? null, salary_max: max ?? null };
 }
 
-/** Builds the update request for changed job fields, completing a salary change with the bound that did not change. */
+/**
+ * Builds the update request for changed job fields, completing a salary change with the bound that did not change.
+ * @param {ApiRecord} changes - New values by stored field name.
+ * @param {ApiRecord} record - The saved process, or an empty object for a new one.
+ * @returns {ApiRecord} The fields to send; the CV version is set separately and left out.
+ */
 function jobPayload(changes, record) {
-  const { salary_min: min, salary_max: max, cv_version_id: _cvVersion, ...payload } = changes;
+  const { salary_min: min, salary_max: max, ...payload } = changes;
+  delete payload.cv_version_id;
   if (min === undefined && max === undefined) return payload;
   return {
     ...payload,
@@ -482,7 +604,11 @@ async function updateProcess(target, job, changes) {
   if (changes.cv_version_id !== undefined) await target.setJobCvVersion(job.id, changes.cv_version_id);
 }
 
-/** Adds a process like the New process form, then sets whatever the new process does not already hold. */
+/**
+ * Adds a process like the New process form, then sets whatever the new process does not already hold.
+ * @param {ApiRecord} target - The API.
+ * @param {ApiRecord} values - The row's values by stored field name.
+ */
 async function createProcess(target, values) {
   const created = await target.createJob({
     ...jobPayload(values, {}),

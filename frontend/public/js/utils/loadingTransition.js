@@ -1,9 +1,27 @@
+/**
+ * @fileoverview Cross-fades a panel's loading placeholders into its loaded content, but only when loading was slow
+ * enough for the placeholders to have been seen.
+ */
+
+/**
+ * @typedef {object} LoadingSnapshot A copy of the loading placeholders taken just before the panel is re-rendered.
+ * @property {number} loadDurationMs - How long the panel was loading, in milliseconds.
+ * @property {Node} element - A clone of the placeholder view.
+ * @property {number} top - Distance of the placeholders from the panel's top padding edge, including its scroll offset.
+ * @property {number} left - Distance of the placeholders from the panel's left padding edge, including its scroll offset.
+ * @property {number} width - Width of the placeholders in pixels.
+ * @property {number} height - Height of the placeholders in pixels.
+ */
+
 const LOADING_VIEW_SELECTOR = ".detail-loading-skeleton, .schedule-loading-state, .board-loading-state";
 const loadingStartTimes = new WeakMap();
 const loadingRevealTimers = new WeakMap();
 const LOADING_FEEDBACK_DELAY_MS = 250;
 
-/** Tracks a loading cycle, preserving its start when the same skeleton is refreshed. */
+/**
+ * Tracks a loading cycle, preserving its start when the same skeleton is refreshed.
+ * @param {Element} container - The panel that shows the loading placeholders.
+ */
 export function markLoadingStarted(container) {
   if (loadingStartTimes.has(container) && container.querySelector(LOADING_VIEW_SELECTOR)) return;
   window.clearTimeout(loadingRevealTimers.get(container));
@@ -15,7 +33,12 @@ export function markLoadingStarted(container) {
   loadingRevealTimers.set(container, timer);
 }
 
-/** Captures the visible loading layout before its contents are replaced. */
+/**
+ * Captures the visible loading layout before its contents are replaced.
+ * @param {Element} container - The panel that showed the loading placeholders.
+ * @returns {LoadingSnapshot | null} The placeholders' copy and position, or null when no cross-fade should play: loading
+ *   was quick, the placeholders were never revealed, animation is unsupported, or reduced motion is requested.
+ */
 export function captureLoadingView(container) {
   const now = performance.now();
   const loadDurationMs = Math.max(0, now - (loadingStartTimes.get(container) ?? now));
@@ -42,7 +65,11 @@ export function captureLoadingView(container) {
   };
 }
 
-/** Dissolves the placeholders before gently revealing content in the same panel. */
+/**
+ * Dissolves the placeholders before gently revealing content in the same panel.
+ * @param {Element} container - The panel whose content has just been replaced.
+ * @param {LoadingSnapshot | null} snapshot - What {@link captureLoadingView} returned; null plays no animation.
+ */
 export function revealLoadedContent(container, snapshot) {
   if (!snapshot) return;
   const contents = [...container.children];
@@ -63,6 +90,7 @@ export function revealLoadedContent(container, snapshot) {
     160 + 80 * (1 - Math.exp(-(snapshot.loadDurationMs - LOADING_FEEDBACK_DELAY_MS) / 1000)),
   );
   const revealDelay = Math.round(totalDuration * 0.28);
+  /** @type {KeyframeAnimationOptions} */
   const contentTiming = {
     duration: totalDuration - revealDelay,
     delay: revealDelay,

@@ -38,25 +38,43 @@ export function parseXml(text) {
   return document;
 }
 
-/** Returns an element's name without a namespace prefix, also from parsers that keep the prefix in localName. */
+/**
+ * Returns an element's name without a namespace prefix, also from parsers that keep the prefix in localName.
+ * @param {Element} element - An XML element.
+ * @returns {string} The name after any "prefix:", such as "row" for "x:row".
+ */
 function baseName(element) {
   return element.localName.replace(/^[^:]*:/, "");
 }
 
-/** Lists descendant elements by name, so prefixed, unprefixed, and Strict OOXML parts read alike. */
+/**
+ * Lists descendant elements by name, so prefixed, unprefixed, and Strict OOXML parts read alike.
+ * @param {Document | Element} node - Where to search.
+ * @param {string} name - Local name to match.
+ * @returns {Element[]} The matching descendants in document order.
+ */
 function elements(node, name) {
   return Array.from(node.getElementsByTagName("*")).filter((element) => baseName(element) === name);
 }
 
-/** Joins a cell's or shared string's text runs, leaving out phonetic guides. */
+/**
+ * Joins a cell's or shared string's text runs, leaving out phonetic guides.
+ * @param {Element} node - A cell or shared string item.
+ * @returns {string} The concatenated text of all runs, without markup.
+ */
 function richText(node) {
   return elements(node, "t")
-    .filter((text) => baseName(text.parentNode) !== "rPh")
+    .filter((text) => baseName(/** @type {Element} */ (text.parentNode)) !== "rPh")
     .map((text) => text.textContent)
     .join("");
 }
 
-/** Resolves a relationship target against the part that refers to it. */
+/**
+ * Resolves a relationship target against the part that refers to it.
+ * @param {string} source - Path of the part that holds the relationship.
+ * @param {string} target - Target as written; absolute when it starts with "/", otherwise relative to the source.
+ * @returns {string} The target's path inside the archive.
+ */
 function resolvePart(source, target) {
   const parts = target.startsWith("/") ? [] : source.split("/").slice(0, -1);
   for (const segment of target.split("/")) {
@@ -76,7 +94,11 @@ async function relationships(zip, part) {
   }));
 }
 
-/** Returns a sheet's relationship ID (r:id), whichever prefix its namespace uses. */
+/**
+ * Returns a sheet's relationship ID (r:id), whichever prefix its namespace uses.
+ * @param {Element} sheet - A sheet element of the workbook.
+ * @returns {string | undefined} The ID, or undefined when the sheet has none.
+ */
 function relationshipId(sheet) {
   return Array.from(sheet.attributes).find((attribute) => /^[^:]+:id$/.test(attribute.name))?.value;
 }
@@ -87,14 +109,24 @@ async function sharedStrings(zip, rels) {
   return elements(parseXml(await zip.text(part)), "si").map(richText);
 }
 
-/** Returns the zero-based column of a reference such as "AA12", or fallback when it has none. */
+/**
+ * Returns the zero-based column of a reference such as "AA12", or fallback when it has none.
+ * @param {string | null} reference - A cell's `r` attribute.
+ * @param {number} fallback - Column to use when the reference does not name one.
+ * @returns {number} The column as an index, where "A" is 0 and "AA" is 26.
+ */
 function referenceColumn(reference, fallback) {
   const letters = /^([A-Z]+)\d*$/i.exec(reference || "")?.[1];
   if (!letters) return fallback;
   return [...letters.toUpperCase()].reduce((index, letter) => index * 26 + letter.charCodeAt(0) - 64, 0) - 1;
 }
 
-/** Returns the zero-based row of a reference such as "12", or fallback when it has none. */
+/**
+ * Returns the zero-based row of a reference such as "12", or fallback when it has none.
+ * @param {string | null} reference - A row's `r` attribute.
+ * @param {number} fallback - Row to use when the reference does not name one.
+ * @returns {number} The row as an index, where row "1" is 0.
+ */
 function referenceRow(reference, fallback) {
   const row = Number.parseInt(reference || "", 10);
   return Number.isInteger(row) && row > 0 ? row - 1 : fallback;
@@ -107,7 +139,12 @@ const CELL_READERS = {
   n: (raw) => (raw.trim() !== "" && Number.isFinite(Number(raw)) ? Number(raw) : raw),
 };
 
-/** Reads a cell's value: a formula's cached result, shared or inline text, a number, or true/false. */
+/**
+ * Reads a cell's value: a formula's cached result, shared or inline text, a number, or true/false.
+ * @param {Element} cell - A cell element.
+ * @param {string[]} strings - The workbook's shared strings.
+ * @returns {string | number | boolean | null} The value; null for an empty cell or an error.
+ */
 function cellValue(cell, strings) {
   const type = cell.getAttribute("t") || "n";
   if (type === "inlineStr") return richText(cell);
@@ -234,7 +271,11 @@ export function decodeText(bytes) {
   }
 }
 
-/** Returns whether bytes look like a binary file, such as an old .xls workbook, rather than text. */
+/**
+ * Returns whether bytes look like a binary file, such as an old .xls workbook, rather than text.
+ * @param {Uint8Array} bytes - File contents.
+ * @returns {boolean} True when the start of the file holds a zero byte and is not UTF-16 text.
+ */
 function looksBinary(bytes) {
   const utf16 = (bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff);
   return !utf16 && bytes.subarray(0, 4096).includes(0);

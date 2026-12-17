@@ -110,7 +110,6 @@ const MESSAGE_KEYS = new Map(
   }),
 );
 
-// Invalid-field errors arrive as "request contains an invalid field value: <detail>".
 const INVALID_FIELD_PREFIX = "request contains an invalid field value: ";
 const INVALID_FIELD_KEYS = new Map(
   Object.entries({
@@ -130,7 +129,11 @@ const INVALID_FIELD_KEYS = new Map(
 
 const IMPORT_STATUS_PATTERN = /^That site answered with status (\d{3})\.$/;
 
-/** Returns the translation key for an invalid-field message, or "" for any other message. */
+/**
+ * Returns the translation key for an invalid-field message, or "" for any other message.
+ * @param {string} message - The `error` text of a response body.
+ * @returns {string} The key of the translated text, or "" when the message is not an invalid-field error.
+ */
 function invalidFieldKey(message) {
   if (!message.startsWith(INVALID_FIELD_PREFIX)) return "";
   const detail = message.slice(INVALID_FIELD_PREFIX.length);
