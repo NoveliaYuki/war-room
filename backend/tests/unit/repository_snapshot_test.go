@@ -8,7 +8,6 @@ import (
 	"war-room/backend/pkg/repository"
 )
 
-// TestReorderRejectsInvalidIDsWithoutPartialUpdates checks scoped and atomic ordering.
 func TestReorderRejectsInvalidIDsWithoutPartialUpdates(t *testing.T) {
 	_, _, repo, _, db := newCoverageDB(t)
 	insertReorderJob(t, repo, "job-a")

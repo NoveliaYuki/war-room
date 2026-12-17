@@ -6,10 +6,8 @@ import (
 	"war-room/backend/pkg/models"
 )
 
-// TestSearchPeriodDatabaseFailuresPropagate exercises the repository's
-// hard-to-trigger error-return branches via the existing dropFailureTable
-// fault-injection pattern, matching TestServicesPropagateDatabaseFailures'
-// coverage of jobs/stages/questions/attachments.
+// TestSearchPeriodDatabaseFailuresPropagate reaches the repository's error branches with the
+// dropFailureTable fault injection that TestServicesPropagateDatabaseFailures uses.
 func TestSearchPeriodDatabaseFailuresPropagate(t *testing.T) {
 	_, jobs, _, _, db := newCoverageDB(t)
 	period, err := jobs.CreateSearchPeriod(testUserID, models.SearchPeriodInput{Name: "Search", StartDate: "2026-01-01", EndDate: "2026-02-01"})

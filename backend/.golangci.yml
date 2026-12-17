@@ -36,15 +36,6 @@ linters:
     # Findings that predate funlen, godot and package-comments. Each entry names one function or file; remove an entry
     # when its finding is fixed. `npm run lint:backend` fails when an entry no longer matches a finding.
     rules:
-      - path: tests/integration/api_test\.go
-        linters: [funlen]
-        text: TestAPI_JSONMutationEndpointsRejectTrailingValues
-      - path: tests/language_ui_test\.go
-        linters: [funlen]
-        text: languageScreens
-      - path: tests/server_text_parse_test\.go
-        linters: [funlen]
-        text: TestParseTranslationKeys
         # baseline-end
 
 formatters:
