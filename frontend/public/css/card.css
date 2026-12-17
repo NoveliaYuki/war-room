@@ -1703,7 +1703,6 @@ body[data-demo="true"] .demo-inactivity-note strong {
   overflow: hidden;
 }
 
-/* Status Pill */
 .status-pill {
   font-size: 12px;
   font-weight: 600;
@@ -2112,7 +2111,6 @@ body[data-demo="true"] .demo-inactivity-note strong {
   box-shadow: 0 0 6px var(--text-info);
 }
 
-/* Quick Add Card in Grid */
 .quick-add-card {
   align-self: start;
   width: 100%;

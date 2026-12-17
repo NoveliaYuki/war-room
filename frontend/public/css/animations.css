@@ -1,9 +1,7 @@
 /**
- * Fluid Animations & FLIP Transition Keyframes
- * Hardware-accelerated transitions utilizing compositor properties (transform, opacity).
+ * Modal FLIP animation classes and the pulse keyframes.
  */
 
-/* Modal FLIP container animation classes */
 .modal-animating {
   pointer-events: none !important;
 }

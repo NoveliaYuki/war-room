@@ -429,7 +429,6 @@
   font-family: var(--font-mono);
 }
 
-/* Primary Action Button */
 .btn-primary {
   display: flex;
   align-items: center;
@@ -462,7 +461,6 @@
   font-family: var(--font-mono);
 }
 
-/* Secondary Button */
 .btn-secondary {
   display: flex;
   align-items: center;
@@ -482,7 +480,6 @@
   border-color: var(--border-medium);
 }
 
-/* Destructive Button */
 .btn-danger {
   display: flex;
   align-items: center;
@@ -501,7 +498,6 @@
   background: rgba(244, 63, 94, 0.22);
 }
 
-/* Empty State */
 .empty-state {
   grid-column: 1 / -1;
   width: min(100%, 720px);

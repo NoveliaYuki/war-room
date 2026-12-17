@@ -2,7 +2,7 @@
  * Modal & Detail View Styling
  * Dual-pane split canvas layout:
  * - Left Pane: Job details & meta, recruiter, panel roster, files, edit controls.
- * - Right Pane: Dedicated Interview Questions & Active Stage Focus (zero scrolling).
+ * - Right Pane: Interview questions and the active stage.
  */
 
 .modal-backdrop {

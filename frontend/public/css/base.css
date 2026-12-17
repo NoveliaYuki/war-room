@@ -83,7 +83,6 @@ html.theme-switching *::after {
   visibility: visible;
 }
 
-/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -176,7 +175,6 @@ a:focus-visible,
   border: 0;
 }
 
-/* Glassmorphism utility */
 .glass {
   background: var(--bg-glass);
   backdrop-filter: blur(16px);
@@ -184,7 +182,6 @@ a:focus-visible,
   border: 1px solid var(--border-subtle);
 }
 
-/* SVG Vector Icons Utility */
 .svg-icon {
   display: inline-block;
   vertical-align: -0.16em;
