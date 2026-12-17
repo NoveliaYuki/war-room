@@ -69,12 +69,7 @@
   border-radius: var(--radius-md);
   background: var(--bg-surface);
 }
-.schedule-skeleton-today-card > span:first-child {
-  width: 52px;
-  height: 52px;
-  flex: 0 0 52px;
-  border-radius: var(--radius-md);
-}
+
 .schedule-skeleton-today-card > div {
   display: grid;
   flex: 1;
@@ -85,14 +80,7 @@
   height: 11px;
   border-radius: 6px;
 }
-.schedule-skeleton-today-card i:last-child {
-  width: min(230px, 70%);
-}
-.schedule-skeleton-today-card > span:last-child {
-  width: 140px;
-  height: 38px;
-  border-radius: var(--radius-md);
-}
+
 .schedule-skeleton-group {
   padding: 0;
   border: 0;
@@ -116,6 +104,20 @@
   height: 17px;
   border-radius: 6px;
 }
+
+.schedule-skeleton-today-card > span:first-child {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  border-radius: var(--radius-md);
+}
+
+.schedule-skeleton-today-card > span:last-child {
+  width: 140px;
+  height: 38px;
+  border-radius: var(--radius-md);
+}
+
 .schedule-skeleton-day-heading i {
   width: 62px;
   height: 24px;
@@ -169,6 +171,11 @@
   height: 40px;
   border-radius: var(--radius-md);
 }
+
+.schedule-skeleton-today-card i:last-child {
+  width: min(230px, 70%);
+}
+
 @keyframes scheduleSkeletonShimmer {
   to {
     background-position-x: -220%;
@@ -311,11 +318,6 @@
   overflow-wrap: anywhere;
 }
 
-.today-meeting-card:hover {
-  border-color: var(--border-medium);
-  background: var(--bg-surface-elevated);
-}
-
 .today-meeting-actions {
   display: flex;
   align-items: stretch;
@@ -330,19 +332,6 @@
   justify-content: center;
   min-height: 36px;
   box-sizing: border-box;
-}
-
-.today-meeting-actions > .btn-join-call,
-.today-meeting-actions > .btn-open-meeting {
-  min-height: 36px;
-  padding: 5px 10px;
-  font-size: 11px;
-  gap: 5px;
-}
-
-.today-meeting-actions > .btn-join-call {
-  --today-meeting-background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  --today-meeting-radius: var(--radius-sm);
 }
 
 .today-meeting-actions > .btn-open-meeting {
@@ -463,15 +452,20 @@
   transition: all var(--duration-fast);
 }
 
+.today-meeting-card,
+.meeting-row-card {
+  cursor: pointer;
+}
+
+.today-meeting-card:hover {
+  border-color: var(--border-medium);
+  background: var(--bg-surface-elevated);
+}
+
 .meeting-row-card:hover {
   border-color: var(--border-medium);
   background: var(--bg-card-hover);
   box-shadow: var(--shadow-md);
-}
-
-.today-meeting-card,
-.meeting-row-card {
-  cursor: pointer;
 }
 
 .meeting-open-trigger {
@@ -669,6 +663,19 @@
   transition: all var(--duration-fast);
 }
 
+.today-meeting-actions > .btn-join-call,
+.today-meeting-actions > .btn-open-meeting {
+  min-height: 36px;
+  padding: 5px 10px;
+  font-size: 11px;
+  gap: 5px;
+}
+
+.today-meeting-actions > .btn-join-call {
+  --today-meeting-background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  --today-meeting-radius: var(--radius-sm);
+}
+
 .btn-join-call:hover {
   background: linear-gradient(135deg, #1d4ed8, #1e40af);
   transform: translateY(-1px);
@@ -823,9 +830,6 @@
     padding: 8px !important;
     white-space: nowrap;
   }
-  .meeting-row-card:not(.has-meeting-url) .meeting-row-right > * {
-    flex-basis: 100%;
-  }
   .today-meeting-actions {
     flex-direction: column;
     align-items: stretch;
@@ -833,6 +837,9 @@
   .today-meeting-actions > * {
     width: 100%;
     min-height: 44px;
+  }
+  .meeting-row-card:not(.has-meeting-url) .meeting-row-right > * {
+    flex-basis: 100%;
   }
 }
 

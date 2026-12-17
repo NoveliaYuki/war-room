@@ -1,47 +1,4 @@
 {
-  "stylelint": {
-    "declaration-block-no-duplicate-properties": {
-      "frontend/public/css/card.css": 1,
-      "frontend/public/css/modal.css": 1,
-      "frontend/public/css/stages.css": 1
-    },
-    "declaration-property-value-keyword-no-deprecated": {
-      "frontend/public/css/modal.css": 1
-    },
-    "no-descending-specificity": {
-      "frontend/public/css/base.css": 2,
-      "frontend/public/css/card.css": 26,
-      "frontend/public/css/layout.css": 4,
-      "frontend/public/css/modal.css": 45,
-      "frontend/public/css/schedule.css": 7
-    },
-    "no-duplicate-selectors": {
-      "frontend/public/css/card.css": 2,
-      "frontend/public/css/layout.css": 1,
-      "frontend/public/css/modal.css": 3
-    },
-    "property-no-deprecated": {
-      "frontend/public/css/base.css": 1,
-      "frontend/public/css/modal.css": 2
-    }
-  },
-  "html-validate": {
-    "aria-label-misuse": {
-      "frontend/index.html": 2
-    },
-    "dialog-name": {
-      "frontend/index.html": 1
-    },
-    "element-required-attributes": {
-      "frontend/index.html": 2
-    },
-    "no-implicit-button-type": {
-      "frontend/index.html": 1
-    },
-    "presentation-role-style": {
-      "frontend/index.html": 5
-    }
-  },
   "quality": {
     "length": {
       "e2e/tests/testdata/language_check.js:anonymous function": 141
