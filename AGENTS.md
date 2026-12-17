@@ -99,6 +99,37 @@ Check both `/` and `/?demo` at phone-sized viewports in Firefox, Google Chrome, 
 - For every minor or major release, add a dated `CHANGELOG.md` entry with `Highlights`, `What changed`, and `References` sections, covering all changes since the previous published release. List every included pull request in `References` as `- <PR link> / <issue link>`, writing `noissue` when it has no issue. Add `Upgrade notes` when users must take manual action. After the release PR merges and CI passes, create and publish the matching GitHub Release tagged `vX.Y.Z`, using those notes as its release description; do not leave a completed release as version or changelog changes only. Never publish patch releases; include them in the next minor or major release.
 - Always merge pull requests with squash so each PR adds one commit to `main`; do not use merge commits or rebase merges.
 
+## Lint tools and limits
+
+`npm run lint` is the one lint command; the quick check, the Docker test image and CI all run it. It checks formatting (`gofmt`, `goimports`, Prettier), Go with `golangci-lint`, the frontend quality rules, types, and then `npm run lint:extra`, which runs every tool below. Run one tool with its own script.
+
+| Script                   | Tool and version                       | Checks                                                                    |
+| ------------------------ | -------------------------------------- | ------------------------------------------------------------------------- |
+| `npm run lint:js`        | ESLint 10 and `eslint-plugin-jsdoc` 65 | Syntax, unused code, `==`, `var`, `eval`, JSDoc tags, types, and comments |
+| `npm run lint:css`       | stylelint 18 (recommended rules)       | CSS errors and duplicate selectors or properties                          |
+| `npm run lint:html`      | html-validate 11                       | HTML validity and accessibility                                           |
+| `npm run lint:json`      | Node `JSON.parse`                      | Every `.json` file, lock files included                                   |
+| `npm run lint:shell`     | shellcheck 0.11.0                      | Shell scripts                                                             |
+| `npm run lint:yaml`      | yamllint 1.38.0 (`.yamllint.yml`)      | Every YAML file                                                           |
+| `npm run lint:workflows` | actionlint 1.7.12                      | GitHub Actions workflows                                                  |
+| `npm run lint:docker`    | hadolint 2.12.0                        | Every Dockerfile                                                          |
+| `npm run lint:nginx`     | `nginx -t`                             | `frontend/nginx.conf` with its security headers                           |
+
+The JavaScript tools are pinned in `frontend/package.json`; the Docker test image (`e2e/Dockerfile`) installs the other tools at pinned versions with checked SHA-256 sums, so nothing is downloaded when the tests run. Outside Docker the shell, YAML, workflow, Dockerfile and nginx tools must be installed (the `Brewfile` lists them); `LINT_SKIP_HOST_TOOLS=1 npm run lint` skips the ones that are missing on a development host, and never skips anything when `CI` is set.
+
+Limits, all checked automatically:
+
+- JavaScript functions: at most 10 paths (cyclomatic complexity, counted by `frontend/scripts/check-quality.mjs`, which scans all first-party JavaScript) and about 60 lines (blank and comment lines are not counted; the callbacks of test `describe()` blocks are exempt).
+- Go functions: `cyclop` allows at most 10 paths, which is stricter than the project limit of 15, and `funlen` allows 60 lines. Tests are included.
+- Comments: Go doc comments follow the Google style (`godot` requires a complete sentence ending in a period on declarations, `revive` requires doc comments on exported names and a package comment); JavaScript uses JSDoc, checked by `eslint-plugin-jsdoc` and by the quality script for exported names.
+
+Findings that existed before a rule was added are recorded as exceptions instead of being hidden:
+
+- `frontend/lint-exceptions.json` lists, per tool and rule, the number of findings allowed in each file (`eslint`, `stylelint`, `html-validate`), and the functions over the complexity or length limit as `path:function` with their current value (`quality`).
+- `backend/.golangci.yml` lists Go findings in its `baseline` block, one entry per function or file.
+
+A finding that is not listed fails the lint, and so does an entry that no longer matches a finding, so removing an exception is part of fixing the code. Never add or raise an exception to make a new finding pass. After fixing findings, run `npm run lint:js -- --tighten` to lower the recorded counts in `frontend/lint-exceptions.json`; for functions and Go entries, edit the value or delete the entry.
+
 ## Checks before handoff
 
 Before committing a PR that changes files outside documentation and agent skills, run `docker compose --project-name war-room-precommit up --build --abort-on-container-exit --exit-code-from test test`. It verifies the single root version source, formatting, Go and JavaScript quality rules, backend, frontend, and root script coverage (backend 95%, frontend per `frontend/vitest.config.js`, scripts 90%), backend integration, and Go Playwright tests in order inside Docker. The Playwright tests include a check of every main screen in every supported language, and the backend tests include the MCP route coverage check. Then run `docker compose --project-name war-room-precommit down`, even if a check fails. PRs limited to documentation or agent skills can skip the full suite. For every PR, run `git diff --check` and inspect staged and untracked files; validate Compose changes when Compose files change. Report blocked checks. Production readiness still requires `AUTH_ALLOWED_EMAILS`, `AUTH_TOKEN_ENCRYPTION_KEY`, and `GOOGLE_BACKUP_ENCRYPTION_KEY` to be set to real values, `SESSION_COOKIE_SECURE` left at its default `true`, and the app served over HTTPS (the session cookie is dropped over plain HTTP); never claim production readiness when any of those does not hold.

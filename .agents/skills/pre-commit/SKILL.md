@@ -62,7 +62,12 @@ Preserve existing volumes; never delete or overwrite user data during checks.
 
 Require correct formatting, lint, typing, and Google-style Go comments/JSDoc where useful.
 Keep cyclomatic complexity at or below 10 and package/module dependencies acyclic.
+Keep functions to about 60 lines; JavaScript `describe()` callbacks are exempt.
 Remove comments that merely restate code; keep security and non-obvious rationale.
+
+`npm run lint` runs every lint tool, so none of this needs a manual review. Besides formatting, `golangci-lint`, the frontend quality script, and `tsc`, it runs `npm run lint:extra`: ESLint with JSDoc rules (`lint:js`), stylelint (`lint:css`), html-validate (`lint:html`), JSON syntax (`lint:json`), shellcheck (`lint:shell`), yamllint (`lint:yaml`), actionlint (`lint:workflows`), hadolint (`lint:docker`), and `nginx -t` (`lint:nginx`). The Docker image installs every tool at a pinned version. On a host, `LINT_SKIP_HOST_TOOLS=1` skips the tools that are not installed, but never in CI.
+Limits: 10 paths per JavaScript function (`frontend/scripts/check-quality.mjs`), `cyclop` 10 for Go (stricter than the project limit of 15), 60 lines per function (`funlen` for Go, the quality script for JavaScript), Go doc comments per `godot` and `revive`, JSDoc per `eslint-plugin-jsdoc`.
+Existing findings are recorded as exceptions in `frontend/lint-exceptions.json` (counts per rule and file, and `path:function` entries for the complexity and length limits) and in the `baseline` block of `backend/.golangci.yml`. An unlisted finding fails, and so does an exception that no longer matches a finding. Delete or lower the entry when you fix the code (`npm run lint:js -- --tighten` lowers the ESLint counts); never add one to hide a new finding.
 
 ### 4.2 Data Model
 
@@ -117,15 +122,15 @@ vulnerability scans, a tracked-source secret scan, and Semgrep Community Edition
 SAST using the `p/security-audit` ruleset. Confirm these CI checks pass before
 requesting a merge.
 
-| Order | Gate                      | Minimum result                                                                                                                               |
-| ----- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | Version synchronization   | Exact authorized SemVer bump                                                                                                                 |
-| 2     | Format and lint           | Formatting (`gofmt`, `goimports`, Prettier), Go, frontend, and type checks (`npm run lint:types`, `tsc` with `checkJs`) pass; complexity ≤10 |
-| 3     | Static demo output        | Build contains demo mode config and root security headers                                                                                    |
-| 4     | Backend unit tests        | At least 95% statement coverage                                                                                                              |
-| 5     | Frontend unit tests       | Pass the `frontend/vitest.config.js` coverage thresholds                                                                                     |
-| 6     | Backend integration tests | All pass                                                                                                                                     |
-| 7     | Go Playwright tests       | All pass after both test services are healthy, including the every-language screen check                                                     |
+| Order | Gate                      | Minimum result                                                                                                                      |
+| ----- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Version synchronization   | Exact authorized SemVer bump                                                                                                        |
+| 2     | Format and lint           | Formatting (`gofmt`, `goimports`, Prettier), Go, frontend, types and `npm run lint:extra` pass; complexity ≤10, functions ≤60 lines |
+| 3     | Static demo output        | Build contains demo mode config and root security headers                                                                           |
+| 4     | Backend unit tests        | At least 95% statement coverage                                                                                                     |
+| 5     | Frontend unit tests       | Pass the `frontend/vitest.config.js` coverage thresholds                                                                            |
+| 6     | Backend integration tests | All pass                                                                                                                            |
+| 7     | Go Playwright tests       | All pass after both test services are healthy, including the every-language screen check                                            |
 
 ## 6. Step 4 — Verify the Reloaded UI in Browsers and Mobile Simulators
 
