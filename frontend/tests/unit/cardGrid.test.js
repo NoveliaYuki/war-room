@@ -47,6 +47,8 @@ const makeJob = (overrides = {}) => ({
   ...overrides,
 });
 
+// Partial DOMRect fakes below are typed any on purpose: the cards only read left, top, width, height and bottom.
+
 function setup(jobs = [makeJob()], options = {}) {
   const container = document.createElement('main');
   const modal = document.createElement('section');
@@ -63,7 +65,7 @@ function setup(jobs = [makeJob()], options = {}) {
     options.sortMode ?? 'manual',
     { groupByStatus: options.groupByStatus ?? false },
   );
-  return { container, card: container.querySelector('.process-card'), modal, backdrop };
+  return { container, card: /** @type {HTMLElement} */ (container.querySelector('.process-card')), modal, backdrop };
 }
 
 describe('status-grouped process cards', () => {
@@ -75,7 +77,7 @@ describe('status-grouped process cards', () => {
       makeJob({ id: 'ongoing', status: 'ongoing' }),
     ], { groupByStatus: true });
 
-    expect([...container.querySelectorAll('.process-status-group-heading')].map((item) => item.dataset.status))
+    expect([.../** @type {NodeListOf<HTMLElement>} */ (container.querySelectorAll('.process-status-group-heading'))].map((item) => item.dataset.status))
       .toEqual(['accepted', 'ongoing', 'waiting', 'rejected']);
     expect([...container.querySelectorAll('.process-card .status-pill')].map((item) => item.textContent))
       .toEqual(['Accepted', 'Ongoing', 'Waiting', 'Rejected']);
@@ -89,6 +91,10 @@ describe('status-grouped process cards', () => {
   });
 });
 
+/**
+ * @param {string} type
+ * @param {{ x?: number, y?: number, button?: number, pointerType?: string, target?: EventTarget }} [options]
+ */
 function pointerEvent(type, { x = 10, y = 10, button = 0, pointerType = 'mouse', target } = {}) {
   const event = new Event(type, { bubbles: true, cancelable: true });
   Object.defineProperties(event, {
@@ -182,7 +188,7 @@ describe('cardGrid', () => {
       recruiter_first_contact_date: '2026-10-12',
     })]);
 
-    const technology = card.querySelector('.card-technology-chip');
+    const technology = /** @type {HTMLElement} */ (card.querySelector('.card-technology-chip'));
     expect(technology.textContent).toBe('MCP');
     expect(technology.title).toBe('Model Context Protocol');
     expect([...card.querySelectorAll('.card-process-dates strong')].map((label) => label.textContent))
@@ -193,14 +199,14 @@ describe('cardGrid', () => {
     const { card } = setup();
 
     expect(card.style.touchAction).toBe('pan-y');
-    expect(card.querySelector('.btn-card-drag').style.touchAction).toBe('none');
+    expect(/** @type {HTMLElement} */ (card.querySelector('.btn-card-drag')).style.touchAction).toBe('none');
   });
 
   it('keeps cards natively scrollable when automatic ordering is active', () => {
     const container = document.createElement('main');
     renderCardGrid(container, [makeJob()], null, null, null, 'added-newest');
 
-    expect(container.querySelector('.process-card').style.touchAction).toBe('pan-y');
+    expect(/** @type {HTMLElement} */ (container.querySelector('.process-card')).style.touchAction).toBe('pan-y');
   });
 
   it('expands landscape logos while keeping square logos in the compact frame', () => {
@@ -223,15 +229,15 @@ describe('cardGrid', () => {
     wideLogo.dispatchEvent(new Event('load'));
     squareLogo.dispatchEvent(new Event('load'));
 
-    expect(cards[0].querySelector('.card-avatar').classList.contains('card-avatar-wide-logo')).toBe(true);
-    expect(cards[0].querySelector('.card-header').classList.contains('has-wide-logo')).toBe(true);
-    expect(cards[1].querySelector('.card-avatar').classList.contains('card-avatar-wide-logo')).toBe(false);
+    expect(/** @type {HTMLElement} */ (cards[0].querySelector('.card-avatar')).classList.contains('card-avatar-wide-logo')).toBe(true);
+    expect(/** @type {HTMLElement} */ (cards[0].querySelector('.card-header')).classList.contains('has-wide-logo')).toBe(true);
+    expect(/** @type {HTMLElement} */ (cards[1].querySelector('.card-avatar')).classList.contains('card-avatar-wide-logo')).toBe(false);
   });
 
   it('supports held touch pointer events and ignores multi-touch gestures', () => {
     vi.useFakeTimers();
     const { card } = setup();
-    const handle = card.querySelector('.btn-card-drag');
+    const handle = /** @type {HTMLElement} */ (card.querySelector('.btn-card-drag'));
 
     handle.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'touch', target: handle }));
     vi.advanceTimersByTime(500);
@@ -390,7 +396,7 @@ describe('cardGrid', () => {
 
   it('uses an icon-only details button with an accessible label', () => {
     const { card } = setup();
-    const openButton = card.querySelector('.btn-card-open-details');
+    const openButton = /** @type {HTMLElement} */ (card.querySelector('.btn-card-open-details'));
 
     expect(openButton.textContent.trim()).toBe('');
     expect(openButton.getAttribute('aria-label')).toBe('Open details for Engineer at Acme');
@@ -423,7 +429,7 @@ describe('cardGrid', () => {
       '.editable-card-company', '.editable-card-position', '.editable-card-salary',
       '.editable-card-keyword', '.editable-card-referral',
     ]) {
-      const query = vi.spyOn(Element.prototype, 'querySelector').mockImplementation(function (selector) {
+      const query = vi.spyOn(Element.prototype, 'querySelector').mockImplementation(/** @this {Element} */ function (selector) {
         if (this.classList?.contains('process-card') && selector === missingSelector) return null;
         return originalQuery.call(this, selector);
       });
@@ -461,7 +467,7 @@ describe('cardGrid', () => {
   it('handles referral toggles, delete confirmation, and their error paths', async () => {
     const refresh = vi.fn();
     const { card } = setup([makeJob()], { refresh });
-    const referral = card.querySelector('.editable-card-referral');
+    const referral = /** @type {HTMLButtonElement} */ (card.querySelector('.editable-card-referral'));
     const event = new Event('click', { bubbles: true, cancelable: true });
     const stop = vi.spyOn(event, 'stopPropagation');
     referral.dispatchEvent(event);
@@ -479,15 +485,15 @@ describe('cardGrid', () => {
     await vi.waitFor(() => expect(mocks.toast).toHaveBeenCalledWith('toggle failed', 'error'));
     expect(showToast).not.toHaveBeenCalled();
 
-    mocks.api.deleteJob.mockResolvedValueOnce();
-    card.querySelector('.btn-card-delete').click();
+    mocks.api.deleteJob.mockResolvedValueOnce(undefined);
+    /** @type {HTMLElement} */ (card.querySelector('.btn-card-delete')).click();
     await vi.waitFor(() => expect(mocks.api.deleteJob).toHaveBeenCalledWith('job-1'));
     await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
     mocks.confirmAction.mockResolvedValueOnce(false);
-    card.querySelector('.btn-card-delete').click();
+    /** @type {HTMLElement} */ (card.querySelector('.btn-card-delete')).click();
     expect(mocks.api.deleteJob).toHaveBeenCalledOnce();
     mocks.api.deleteJob.mockRejectedValueOnce(new Error('delete failed'));
-    card.querySelector('.btn-card-delete').click();
+    /** @type {HTMLElement} */ (card.querySelector('.btn-card-delete')).click();
     await vi.waitFor(() => expect(mocks.toast).toHaveBeenCalledWith('delete failed', 'error'));
   });
 
@@ -499,8 +505,8 @@ describe('cardGrid', () => {
     await Promise.resolve();
     expect(mocks.api.updateJob).toHaveBeenCalledWith('job-1', { is_referral: false });
     expect(showToast).toHaveBeenCalledWith('Marked as Non-referral', 'success', 1200);
-    mocks.api.deleteJob.mockResolvedValueOnce();
-    card.querySelector('.btn-card-delete').click();
+    mocks.api.deleteJob.mockResolvedValueOnce(undefined);
+    /** @type {HTMLElement} */ (card.querySelector('.btn-card-delete')).click();
     await Promise.resolve();
     expect(mocks.api.deleteJob).toHaveBeenCalledWith('job-1');
   });
@@ -530,7 +536,7 @@ describe('cardGrid', () => {
     card.querySelector('.btn-card-delete').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     const buttonCalls = mocks.openDetailModal.mock.calls.length;
     expect(buttonCalls).toBe(count);
-    card.querySelector('.editable-card-company').classList.add('editable-text');
+    /** @type {HTMLElement} */ (card.querySelector('.editable-card-company')).classList.add('editable-text');
     card.querySelector('.editable-card-company').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     card.querySelector('.editable-card-company').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     vi.advanceTimersByTime(219);
@@ -550,7 +556,7 @@ describe('cardGrid', () => {
     vi.advanceTimersByTime(220);
     expect(mocks.openDetailModal).toHaveBeenCalledTimes(callsBeforeDrag);
     card.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-    container.querySelector('.quick-add-card').click();
+    /** @type {HTMLElement} */ (container.querySelector('.quick-add-card')).click();
     expect(created).toHaveBeenCalledOnce();
   });
 
@@ -574,7 +580,7 @@ describe('cardGrid', () => {
     await Promise.resolve();
     expect(mocks.openWithFlip).not.toHaveBeenCalled();
     expect(mocks.openDetailModal).toHaveBeenCalledWith(null, null, 'job-1', null);
-    container.querySelector('.quick-add-card').click();
+    /** @type {HTMLElement} */ (container.querySelector('.quick-add-card')).click();
   });
 
   it('cancels a pending hold when the pointer moves too far and ignores non-left or control presses', () => {
@@ -600,10 +606,10 @@ describe('cardGrid', () => {
   it('reorders cards by dragging before and after targets and onto quick add', async () => {
     vi.useFakeTimers();
     const { container, card } = setup([makeJob({ id: 'a' }), makeJob({ id: 'b' }), makeJob({ id: 'c' })]);
-    const cards = [...container.querySelectorAll('.process-card')];
-    cards.forEach((item, index) => vi.spyOn(item, 'getBoundingClientRect').mockReturnValue({
+    const cards = [.../** @type {NodeListOf<HTMLElement>} */ (container.querySelectorAll('.process-card'))];
+    cards.forEach((item, index) => vi.spyOn(item, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({
       left: index * 110, top: 0, width: 100, height: 100,
-    }));
+    })));
     const second = cards[1];
     const third = cards[2];
     vi.spyOn(document, 'elementFromPoint').mockImplementation((x) => (x < 100 ? card : x < 220 ? second : third));
@@ -630,8 +636,8 @@ describe('cardGrid', () => {
     vi.useFakeTimers();
     const { container, card } = setup([makeJob({ id: 'a' }), makeJob({ id: 'b' })]);
     const second = container.querySelectorAll('.process-card')[1];
-    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 100, height: 100 });
-    vi.spyOn(second, 'getBoundingClientRect').mockReturnValue({ left: 110, top: 0, width: 100, height: 100 });
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({ left: 0, top: 0, width: 100, height: 100 }));
+    vi.spyOn(second, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({ left: 110, top: 0, width: 100, height: 100 }));
     vi.spyOn(document, 'elementFromPoint').mockReturnValue(second);
     const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
     const contextMenuBeforeHold = new Event('contextmenu', { bubbles: true, cancelable: true });
@@ -668,7 +674,7 @@ describe('cardGrid', () => {
   it('starts a touch drag on the first move after the hold delay, even if the timer callback is late', () => {
     vi.useFakeTimers();
     const { card } = setup();
-    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 100, height: 100 });
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({ left: 0, top: 0, width: 100, height: 100 }));
     const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
 
     card.querySelector('.btn-card-drag').dispatchEvent(touchEvent('touchstart', { x: 10, y: 10 }));
@@ -704,8 +710,8 @@ describe('cardGrid', () => {
     const jobs = [makeJob({ id: 'top' }), makeJob({ id: 'bottom' })];
     const { container } = setup(jobs);
     const [top, bottom] = container.querySelectorAll('.process-card');
-    vi.spyOn(top, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 320, height: 230 });
-    vi.spyOn(bottom, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 250, width: 320, height: 230 });
+    vi.spyOn(top, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({ left: 0, top: 0, width: 320, height: 230 }));
+    vi.spyOn(bottom, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({ left: 0, top: 250, width: 320, height: 230 }));
     vi.spyOn(document, 'elementFromPoint').mockReturnValue(top);
 
     bottom.querySelector('.btn-card-drag').dispatchEvent(touchEvent('touchstart', { x: 20, y: 270 }));
@@ -722,8 +728,8 @@ describe('cardGrid', () => {
     const jobs = [makeJob({ id: 'top' }), makeJob({ id: 'bottom' })];
     const { container } = setup(jobs);
     const [top, bottom] = container.querySelectorAll('.process-card');
-    vi.spyOn(top, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 320, height: 230 });
-    vi.spyOn(bottom, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 250, width: 320, height: 230 });
+    vi.spyOn(top, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({ left: 0, top: 0, width: 320, height: 230 }));
+    vi.spyOn(bottom, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({ left: 0, top: 250, width: 320, height: 230 }));
     vi.spyOn(document, 'elementFromPoint').mockReturnValue(bottom);
 
     top.querySelector('.btn-card-drag').dispatchEvent(touchEvent('touchstart', { x: 20, y: 10 }));
@@ -748,8 +754,8 @@ describe('cardGrid', () => {
     const refresh = vi.fn().mockResolvedValue(undefined);
     const { container } = setup([makeJob({ id: 'a' }), makeJob({ id: 'b' })], { refresh });
     const [first, second] = container.querySelectorAll('.process-card');
-    vi.spyOn(first, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 320, height: 230 });
-    vi.spyOn(second, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 250, width: 320, height: 230 });
+    vi.spyOn(first, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({ left: 0, top: 0, width: 320, height: 230 }));
+    vi.spyOn(second, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({ left: 0, top: 250, width: 320, height: 230 }));
     vi.spyOn(document, 'elementFromPoint').mockReturnValue(second);
     vi.spyOn(window, 'scrollY', 'get').mockReturnValue(100);
     Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: window.innerHeight + 140 });
@@ -776,7 +782,7 @@ describe('cardGrid', () => {
     expect(scrollTo).toHaveBeenCalledWith(0, 140);
     expect(mocks.api.reorderJobs).toHaveBeenCalledWith(['b', 'a']);
     expect(refresh).toHaveBeenCalledWith({ restoreScrollY: 140 });
-    delete document.documentElement.scrollHeight;
+    delete (/** @type {any} */ (document.documentElement)).scrollHeight; // removes the own property defined above; scrollHeight is readonly in the DOM types
   });
 
   it('scrolls the window while a mouse-dragged card is held just below the header', () => {
@@ -784,10 +790,10 @@ describe('cardGrid', () => {
     const runFrame = stubAnimationFrames();
     const header = document.createElement('header');
     header.className = 'app-header';
-    vi.spyOn(header, 'getBoundingClientRect').mockReturnValue({ bottom: 60 });
+    vi.spyOn(header, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({ bottom: 60 }));
     document.body.prepend(header);
     const { card } = setup([makeJob({ id: 'a' }), makeJob({ id: 'b' })]);
-    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 200, width: 100, height: 100 });
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({ left: 0, top: 200, width: 100, height: 100 }));
     vi.spyOn(document, 'elementFromPoint').mockReturnValue(null);
     const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
 
@@ -813,12 +819,12 @@ describe('cardGrid', () => {
     announcer.id = 'card-reorder-announcer';
     document.body.append(announcer);
     const { container } = setup([makeJob({ id: 'a' }), makeJob({ id: 'b', company_name: 'Beta' })]);
-    const firstHandle = container.querySelector('[data-id="a"] .btn-card-drag');
+    const firstHandle = /** @type {HTMLElement} */ (container.querySelector('[data-id="a"] .btn-card-drag'));
     firstHandle.focus();
     const blockedMove = new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true });
     firstHandle.dispatchEvent(blockedMove);
     expect(blockedMove.defaultPrevented).toBe(false);
-    expect([...container.querySelectorAll('.process-card')].map((card) => card.dataset.id)).toEqual(['a', 'b']);
+    expect([.../** @type {NodeListOf<HTMLElement>} */ (container.querySelectorAll('.process-card'))].map((card) => card.dataset.id)).toEqual(['a', 'b']);
 
     firstHandle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(mocks.api.reorderJobs).toHaveBeenCalledWith(['b', 'a']));
@@ -869,7 +875,7 @@ describe('cardGrid', () => {
   it('does not persist an unchanged drag and suppresses the click after a drag', async () => {
     vi.useFakeTimers();
     const { container, card } = setup([makeJob()]);
-    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 100, height: 80 });
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({ left: 0, top: 0, width: 100, height: 80 }));
     vi.spyOn(document, 'elementFromPoint').mockReturnValue(card);
     card.dispatchEvent(pointerEvent('pointerdown'));
     vi.advanceTimersByTime(180);
@@ -891,8 +897,8 @@ describe('cardGrid', () => {
     detachedCard.className = 'process-card';
     detachedCard.setAttribute('data-id', 'detached');
     const targets = [null, detachedQuickAdd, detachedCard, card, container.querySelector('.quick-add-card')];
-    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 100, height: 80 });
-    vi.spyOn(other, 'getBoundingClientRect').mockReturnValue({ left: 110, top: 0, width: 100, height: 80 });
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({ left: 0, top: 0, width: 100, height: 80 }));
+    vi.spyOn(other, 'getBoundingClientRect').mockReturnValue(/** @type {any} */ ({ left: 110, top: 0, width: 100, height: 80 }));
     vi.spyOn(document, 'elementFromPoint').mockImplementation(() => targets.shift());
     card.dispatchEvent(pointerEvent('pointerdown'));
     vi.advanceTimersByTime(180);
