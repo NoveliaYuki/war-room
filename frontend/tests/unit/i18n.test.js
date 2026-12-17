@@ -156,9 +156,9 @@ describe('document translation', () => {
     setLanguage('ca', { persist: false });
     applyTranslations(document);
     expect(document.querySelector('#text').textContent).toBe('Filtres');
-    expect(document.querySelector('#input').placeholder).toBe('Cerca ofertes…');
+    expect(/** @type {HTMLInputElement} */ (document.querySelector('#input')).placeholder).toBe('Cerca ofertes…');
     expect(document.querySelector('#input').getAttribute('aria-label')).toBe('Cerca processos de selecció');
-    expect(document.querySelector('#button').title).toBe('Obre els detalls');
+    expect(/** @type {HTMLElement} */ (document.querySelector('#button')).title).toBe('Obre els detalls');
     expect(document.querySelector('#params').textContent).toBe('Estat: X');
     expect(document.querySelector('#broken').textContent).toBe('Estat: {statuses}');
   });
@@ -166,8 +166,8 @@ describe('document translation', () => {
   it('keeps text set from a key current across language changes', async () => {
     const { setLanguage, setTranslatedAttribute, setTranslatedText } = await loadI18n();
     document.body.innerHTML = '<span id="label"></span><button id="trigger"></button>';
-    const label = document.querySelector('#label');
-    const trigger = document.querySelector('#trigger');
+    const label = /** @type {HTMLElement} */ (document.querySelector('#label'));
+    const trigger = /** @type {HTMLElement} */ (document.querySelector('#trigger'));
     setTranslatedText(label, 'searchPeriods.trigger', { period: '2026' });
     setTranslatedAttribute(trigger, 'aria-label', 'filters.triggerActive', { count: 2 });
     expect(label.textContent).toBe('Search period: 2026');
@@ -285,6 +285,7 @@ describe('pre-paint language script', () => {
     ['fr', ['ca'], 'ca', true],
   ])('saved %s with browser %j resolves to %s', async (saved, languages, expected, pending) => {
     const { resolveLanguage } = await loadI18n({ saved, languages });
+    // @ts-expect-error language.js has no exports, so the checker does not treat it as a module.
     await import('../../public/js/language.js');
     expect(document.documentElement.lang).toBe(expected);
     expect(resolveLanguage(saved, languages)).toBe(expected);
@@ -296,6 +297,7 @@ describe('pre-paint language script', () => {
     vi.spyOn(window.Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
     vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(undefined);
     vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('ca-ES');
+    // @ts-expect-error language.js has no exports, so the checker does not treat it as a module.
     await import('../../public/js/language.js');
     expect(document.documentElement.lang).toBe('ca');
   });

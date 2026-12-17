@@ -1,11 +1,16 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguage } from '../../public/js/i18n.js';
 import {
-  amountOf, buildLabelIndex, CELL_READERS, foldText, isBlank, isoDateOf, labelReader, normalizeText, sameAsExported, textOf,
+  amountOf, buildLabelIndex, CELL_READERS as RAW_CELL_READERS, foldText, isBlank, isoDateOf, labelReader, normalizeText, sameAsExported, textOf,
 } from '../../public/js/utils/importCells.js';
 import { dateSerial } from '../../public/js/utils/xlsx.js';
 
 afterEach(() => setLanguage('en', { persist: false }));
+
+/** @typedef {(cell: unknown, context: object) => { value?: unknown, problem?: string, params?: Record<string, string> }} ReadCell */
+
+/** The readers take only the arguments they use, so they are widened to the shared reader call shape. */
+const CELL_READERS = /** @type {Record<keyof typeof RAW_CELL_READERS, ReadCell>} */ (RAW_CELL_READERS);
 
 const context = {
   labels: buildLabelIndex(),
@@ -84,7 +89,7 @@ describe('labels', () => {
     expect(status('Pending', context)).toEqual({ problem: 'invalidValue', params: { value: 'Pending' } });
     expect(labelReader('workArrangement', 'unknown')('', context)).toEqual({ value: 'unknown' });
     expect(labelReader('workArrangement', 'unknown')('Presencial', context)).toEqual({ value: 'on_site' });
-    expect(labelReader('employmentType', 'unknown')('Indefinido / B2B', context).value).toBe('permanent_b2b');
+    expect(/** @type {{ value?: unknown }} */ (labelReader('employmentType', 'unknown')('Indefinido / B2B', context)).value).toBe('permanent_b2b');
   });
 });
 

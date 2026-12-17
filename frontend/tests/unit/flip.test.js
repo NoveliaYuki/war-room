@@ -33,7 +33,7 @@ describe('modal visibility without card transitions', () => {
 
   it('keeps a newly opened modal visible after closing the previous one', () => {
     openWithFlip(source, modal, backdrop);
-    closeWithFlip(modal, backdrop);
+    closeWithFlip(modal, backdrop, undefined);
     cancelPendingFlipClose(true);
     openWithFlip(source, modal, backdrop);
     vi.runAllTimers();

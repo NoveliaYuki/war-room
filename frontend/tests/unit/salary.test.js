@@ -23,7 +23,7 @@ describe("formatSalary", () => {
   });
 
   it("preserves malformed bounds without displaying NaN", () => {
-    expect(formatSalary("limited", "pending", "pending")).toBe("€pending-pending");
+    expect(formatSalary("limited", /** @type {any} */ ("pending"), /** @type {any} */ ("pending"))).toBe("€pending-pending");
   });
 
   it("uses the euro symbol for unsupported currencies", () => {

@@ -14,9 +14,9 @@ beforeEach(() => {
     animations.push({ ...animation, finish });
     return animation;
   }) });
-  window.matchMedia = vi.fn(() => ({ matches: false }));
+  window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false }))); // Partial MediaQueryList.
   document.body.innerHTML = '<div id="host"><div class="detail-loading-skeleton"><button>Close</button></div></div>';
-  document.querySelector('.detail-loading-skeleton').getBoundingClientRect = () => ({ top: 0, left: 0, width: 320, height: 240 });
+  document.querySelector('.detail-loading-skeleton').getBoundingClientRect = /** @type {any} */ (() => ({ top: 0, left: 0, width: 320, height: 240 })); // Partial DOMRect.
 });
 
 afterEach(() => {
@@ -37,7 +37,7 @@ describe('loading content transition', () => {
     const snapshot = captureLoadingView(host);
     host.innerHTML = '<button id="loaded">Loaded content</button>';
     revealLoadedContent(host, snapshot);
-    const overlay = host.querySelector('.loading-crossfade-overlay');
+    const overlay = /** @type {HTMLElement} */ (host.querySelector('.loading-crossfade-overlay'));
     expect(overlay.inert).toBe(true);
     expect(overlay.getAttribute('aria-hidden')).toBe('true');
     expect(document.querySelector('#loaded').closest('[inert]')).toBeNull();
@@ -72,7 +72,7 @@ describe('loading content transition', () => {
   });
 
   it('shows content immediately when reduced motion is selected', () => {
-    window.matchMedia = vi.fn(() => ({ matches: true }));
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: true }))); // Partial MediaQueryList.
     const host = document.querySelector('#host');
     const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
     markLoadingStarted(host);
@@ -135,7 +135,7 @@ describe('loading content transition', () => {
 
   it('shows content without a fade when the loading view has no size', () => {
     const host = document.querySelector('#host');
-    document.querySelector('.detail-loading-skeleton').getBoundingClientRect = () => ({ top: 0, left: 0, width: 0, height: 0 });
+    document.querySelector('.detail-loading-skeleton').getBoundingClientRect = /** @type {any} */ (() => ({ top: 0, left: 0, width: 0, height: 0 })); // Partial DOMRect.
     const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
     markLoadingStarted(host);
     vi.advanceTimersByTime(600);
@@ -185,7 +185,7 @@ describe('loading content transition', () => {
     clock.mockReturnValue(100);
     markLoadingStarted(host);
     host.innerHTML = '<div class="board-loading-state">Board</div>';
-    document.querySelector('.board-loading-state').getBoundingClientRect = () => ({ top: 0, left: 0, width: 320, height: 240 });
+    document.querySelector('.board-loading-state').getBoundingClientRect = /** @type {any} */ (() => ({ top: 0, left: 0, width: 320, height: 240 })); // Partial DOMRect.
     vi.advanceTimersByTime(300);
     expect(host.classList.contains('loading-placeholder-ready')).toBe(true);
     clock.mockReturnValue(700);

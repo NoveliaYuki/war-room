@@ -4,6 +4,7 @@ import { readZip } from './zipReader.js';
 
 const parse = (xml) => new DOMParser().parseFromString(xml, 'application/xml');
 
+/** @type {import('../../public/js/utils/xlsx.js').WorksheetSpec} */
 const sampleSheet = {
   name: "Preguntes d'entrevista",
   columns: [{ width: 20 }, { width: 12 }, { width: 30, hidden: true }],
@@ -109,7 +110,7 @@ describe('worksheetXml', () => {
   });
 
   it('writes a sheet without frozen rows, filters, or merges', () => {
-    const plain = parse(worksheetXml({ name: 'S', columns: [{ width: 5 }], rows: [[{ kind: 'unknown', value: 'x' }]] }));
+    const plain = parse(worksheetXml({ name: 'S', columns: [{ width: 5 }], rows: [[{ kind: /** @type {any} */ ('unknown'), value: 'x' }]] }));
     expect(plain.querySelector('pane')).toBeNull();
     expect(plain.querySelector('autoFilter')).toBeNull();
     expect(plain.querySelector('mergeCells')).toBeNull();
@@ -118,6 +119,7 @@ describe('worksheetXml', () => {
 });
 
 describe('workbook package', () => {
+  /** @type {import('../../public/js/utils/xlsx.js').WorksheetSpec[]} */
   const sheets = [sampleSheet, { name: 'Board & more', columns: [{ width: 5 }], rows: [] }];
 
   it('lists every required part', () => {

@@ -3,6 +3,8 @@ import { isZip, openZip, readError, ZIP_LIMITS } from '../../public/js/utils/unz
 import { createZip } from '../../public/js/utils/zip.js';
 import { buildZip } from './zipBuilder.js';
 
+/** @typedef {{ maxEntries: number, maxEntrySize: number, maxTotalSize: number }} Limits */
+
 const text = 'War Room '.repeat(200);
 
 /** Returns the error code a promise rejects with. */
@@ -59,10 +61,10 @@ describe('openZip', () => {
   });
 
   it('limits entry count, entry size, and total size', async () => {
-    const limits = { ...ZIP_LIMITS, maxEntries: 1, maxEntrySize: 100, maxTotalSize: 150 };
+    const limits = /** @type {typeof ZIP_LIMITS} */ (/** @type {Limits} */ ({ ...ZIP_LIMITS, maxEntries: 1, maxEntrySize: 100, maxTotalSize: 150 }));
     expect(() => openZip(buildZip([{ name: 'a', data: 'a' }, { name: 'b', data: 'b' }]), limits)).toThrow('tooLarge');
     expect(await failure(openZip(buildZip([{ name: 'a', data: 'a'.repeat(101) }]), limits).read('a'))).toBe('tooLarge');
-    const zip = openZip(buildZip([{ name: 'a', data: 'a'.repeat(100) }]), { ...limits, maxEntries: 2 });
+    const zip = openZip(buildZip([{ name: 'a', data: 'a'.repeat(100) }]), /** @type {typeof ZIP_LIMITS} */ (/** @type {Limits} */ ({ ...limits, maxEntries: 2 })));
     expect(await zip.text('a')).toHaveLength(100);
     expect(await failure(zip.read('a'))).toBe('tooLarge');
   });

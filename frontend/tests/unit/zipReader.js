@@ -34,7 +34,8 @@ function readData(bytes, view, entry) {
  * Reads every entry of an archive.
  *
  * @param {Uint8Array} bytes - Archive bytes.
- * @returns {{entries: object[], files: Map<string, string>}} Directory entries and each file decoded as UTF-8.
+ * @returns {{entries: {flags: number, method: number, crc: number, size: number, offset: number, name: string}[], files: Map<string, string>}}
+ *   Directory entries and each file decoded as UTF-8.
  */
 export function readZip(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

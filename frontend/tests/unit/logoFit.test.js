@@ -33,7 +33,7 @@ function diamond(color, background = CLEAR) {
 function stubCanvas(context, toDataURL = () => 'data:image/png;base64,trimmed') {
   const real = document.createElement.bind(document);
   vi.spyOn(document, 'createElement').mockImplementation((name) => (
-    name === 'canvas' ? { getContext: () => context, toDataURL } : real(name)
+    name === 'canvas' ? /** @type {any} */ ({ getContext: () => context, toDataURL }) : real(name) // Partial canvas: only the two methods the code calls.
   ));
 }
 
@@ -59,7 +59,7 @@ describe('logo fit', () => {
     stubPixels(grid([10, 10, 53, 53], BLUE));
     const fit = measureLogoFit(logo());
     expect(fit).toMatchObject({ kind: 'tile', fills: true });
-    expect(fit.crop.width).toBeCloseTo(44 / 64);
+    expect(/** @type {{ width: number }} */ (fit.crop).width).toBeCloseTo(44 / 64);
   });
 
   it('trims a white margin around a tile', () => {

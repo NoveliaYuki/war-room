@@ -32,7 +32,7 @@ describe('shared frontend boot', () => {
     await vi.waitFor(() => expect(document.querySelector('.detail-loading-skeleton')).not.toBeNull());
     expect(document.querySelector('#modal-backdrop').classList.contains('active')).toBe(true);
     expect(document.body.style.position).toBe('fixed');
-    document.querySelector('.modal-close-btn').click();
+    /** @type {HTMLElement} */ (document.querySelector('.modal-close-btn')).click();
     expect(window.localStorage.getItem('war-room.open-job')).toBeNull();
     expect(document.querySelector('#modal-backdrop').classList.contains('active')).toBe(false);
     finishConfig({ ok: false });
@@ -50,7 +50,7 @@ describe('shared frontend boot', () => {
     const boot = import('../../public/js/boot.js');
     await vi.waitFor(() => expect(document.querySelector('.schedule-loading-state')).not.toBeNull());
     expect(document.querySelector('#tab-schedule').getAttribute('aria-pressed')).toBe('true');
-    expect(document.querySelector('#process-toolbar').hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#process-toolbar')).hidden).toBe(true);
     finishConfig({ ok: false });
     await boot;
     vi.unstubAllGlobals();
@@ -96,8 +96,8 @@ describe('shared frontend boot', () => {
       throw new Error(`Unexpected fetch: ${url}`);
     }));
     await import('../../public/js/boot.js');
-    expect(document.querySelector('.app-container').hidden).toBe(true);
-    expect(document.querySelector('#sign-in-screen').hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector('.app-container')).hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#sign-in-screen')).hidden).toBe(false);
     vi.unstubAllGlobals();
   });
 
@@ -109,7 +109,7 @@ describe('shared frontend boot', () => {
       throw new Error(`Unexpected fetch: ${url}`);
     }));
     await import('../../public/js/boot.js');
-    expect(document.querySelector('#sign-in-screen').hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#sign-in-screen')).hidden).toBe(false);
     expect(document.querySelector('#sign-in-message').textContent).toContain("isn't authorized");
     vi.unstubAllGlobals();
   });
@@ -121,8 +121,8 @@ describe('shared frontend boot', () => {
       throw new Error(`Unexpected fetch: ${url}`);
     }));
     await import('../../public/js/boot.js');
-    expect(document.querySelector('.app-container').hidden).toBe(false);
-    expect(document.querySelector('#sign-in-screen').hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector('.app-container')).hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#sign-in-screen')).hidden).toBe(true);
     vi.unstubAllGlobals();
   });
 
@@ -132,8 +132,8 @@ describe('shared frontend boot', () => {
     vi.stubGlobal('fetch', fetchSpy);
     await import('../../public/js/boot.js');
     expect(fetchSpy).not.toHaveBeenCalledWith('/api/auth/me', expect.anything());
-    expect(document.querySelector('.app-container').hidden).toBe(false);
-    expect(document.querySelector('#sign-in-screen').hidden).toBe(true);
+    expect(/** @type {HTMLElement} */ (document.querySelector('.app-container')).hidden).toBe(false);
+    expect(/** @type {HTMLElement} */ (document.querySelector('#sign-in-screen')).hidden).toBe(true);
     vi.unstubAllGlobals();
   });
 });
