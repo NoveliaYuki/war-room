@@ -1,6 +1,8 @@
 # Build the static Go binaries and ship them in a minimal runtime image.
 FROM golang:1.26-alpine AS builder
 
+# The base image tag follows the newest Alpine release, so pinning package versions here would break the next base update.
+# hadolint ignore=DL3018
 RUN apk --no-cache add ca-certificates tzdata
 
 WORKDIR /src
@@ -14,9 +16,8 @@ RUN CGO_ENABLED=0 GOOS=linux \
     go build -a -installsuffix cgo \
     -ldflags="-s -w -extldflags '-static'" \
     -o /bin/war-room-server \
-    ./cmd/server
-
-RUN CGO_ENABLED=0 GOOS=linux \
+    ./cmd/server \
+    && CGO_ENABLED=0 GOOS=linux \
     go build -trimpath -ldflags="-s -w -extldflags '-static'" \
     -o /bin/healthcheck \
     ./cmd/healthcheck
