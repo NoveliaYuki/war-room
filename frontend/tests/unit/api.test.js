@@ -1,10 +1,19 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { api } from '../../public/js/api.js';
+import { api as backend } from '../../public/js/api.js';
+
+/** @typedef {Record<string, (...args: any[]) => Promise<any>>} ApiSurface */
+
+// The exported api is a Proxy over the backend and demo adapters, so the checker sees no members on it.
+const api = /** @type {ApiSurface} */ (backend);
 
 describe('api', () => {
+  /** @type {import('vitest').Mock} */
+  let fetchMock;
+
   beforeEach(() => {
-    global.fetch = vi.fn();
+    fetchMock = vi.fn();
+    global.fetch = fetchMock;
   });
 
   afterEach(() => {
@@ -12,7 +21,7 @@ describe('api', () => {
   });
 
   const mockResponse = (data, status = 200, ok = true) => {
-    global.fetch.mockResolvedValueOnce({
+    fetchMock.mockResolvedValueOnce({
       ok,
       status,
       json: async () => data
@@ -42,7 +51,7 @@ describe('api', () => {
     });
 
     it(`${method} error response`, async () => {
-      global.fetch.mockResolvedValueOnce({
+      fetchMock.mockResolvedValueOnce({
         ok: false,
         status: 400,
         json: async () => ({ error: 'Bad Request' })
@@ -89,38 +98,38 @@ describe('api', () => {
     expect(global.fetch).toHaveBeenLastCalledWith('/api/search-periods');
     mockResponse({ id: 'period-1' });
     expect(await api.createSearchPeriod({ name: 'March 2026' })).toEqual({ id: 'period-1' });
-    expect(global.fetch.mock.lastCall[1].body).toBe(JSON.stringify({ name: 'March 2026' }));
+    expect(fetchMock.mock.lastCall[1].body).toBe(JSON.stringify({ name: 'March 2026' }));
     mockResponse({ success: true });
     expect(await api.updateSearchPeriod('period/1', { name: 'April' })).toEqual({ success: true });
-    expect(global.fetch.mock.lastCall[0]).toBe('/api/search-periods/period%2F1');
+    expect(fetchMock.mock.lastCall[0]).toBe('/api/search-periods/period%2F1');
     mockResponse({ success: true });
     expect(await api.deleteSearchPeriod('period/1')).toEqual({ success: true });
 
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.reject(new Error('bad json')) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.reject(new Error('bad json')) });
     await expect(api.createSearchPeriod({})).rejects.toThrow('Failed to create search period');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({}) });
     await expect(api.updateSearchPeriod('id', {})).rejects.toThrow('Failed to update search period');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 404, json: () => Promise.reject(new Error('bad json')) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 404, json: () => Promise.reject(new Error('bad json')) });
     await expect(api.deleteSearchPeriod('id')).rejects.toThrow('Failed to delete search period');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({}) });
     await expect(api.createSearchPeriod({})).rejects.toThrow('Failed to create search period');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
     await expect(api.deleteSearchPeriod('id')).rejects.toThrow('Failed to delete search period');
   });
 
   it('returns import previews and exposes failure codes', async () => {
-    global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ technologies: [] }) });
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ technologies: [] }) });
     await expect(api.previewJobImport({ url: 'https://a.example' })).resolves.toEqual({ technologies: [] });
-    global.fetch.mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Blocked', code: 'blocked', duplicate: { id: '1' } }) });
+    fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Blocked', code: 'blocked', duplicate: { id: '1' } }) });
     await expect(api.previewJobImport({})).rejects.toMatchObject({ message: 'Blocked', code: 'blocked', duplicate: { id: '1' } });
-    global.fetch.mockResolvedValueOnce({ ok: false, json: () => Promise.reject(new Error('invalid json')) });
+    fetchMock.mockResolvedValueOnce({ ok: false, json: () => Promise.reject(new Error('invalid json')) });
     await expect(api.previewJobImport({})).rejects.toThrow('Could not import that posting');
   });
 
   it('reports the create endpoint fallback for unreadable and empty errors', async () => {
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.reject(new Error('invalid json')) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.reject(new Error('invalid json')) });
     await expect(api.createJob({})).rejects.toThrow('Failed to create');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
     await expect(api.createJob({})).rejects.toThrow('Failed to create job process');
   });
 
@@ -134,31 +143,31 @@ describe('api', () => {
 
   it('downloads an encrypted backup and reports an export error', async () => {
     const archive = new Blob(['encrypted'], { type: 'application/octet-stream' });
-    global.fetch.mockResolvedValueOnce({ ok: true, blob: async () => archive });
+    fetchMock.mockResolvedValueOnce({ ok: true, blob: async () => archive });
     expect(await api.exportBackup()).toBe(archive);
     expect(global.fetch).toHaveBeenLastCalledWith('/api/backup/export');
-    global.fetch.mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'export failed' }) });
+    fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'export failed' }) });
     await expect(api.exportBackup()).rejects.toThrow('export failed');
-    global.fetch.mockResolvedValueOnce({ ok: false, json: async () => { throw new Error('unreadable'); } });
+    fetchMock.mockResolvedValueOnce({ ok: false, json: async () => { throw new Error('unreadable'); } });
     await expect(api.exportBackup()).rejects.toThrow('Failed to create backup');
-    global.fetch.mockResolvedValueOnce({ ok: false, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({}) });
     await expect(api.exportBackup()).rejects.toThrow('Failed to create backup');
   });
 
   it('sends the selected encrypted backup and surfaces empty-backup confirmation', async () => {
     const archive = new File(['encrypted'], 'backup.wrbackup', { type: 'application/octet-stream' });
-    global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) });
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) });
     expect(await api.importBackup(archive)).toEqual({ success: true });
-    const request = global.fetch.mock.lastCall[1];
+    const request = fetchMock.mock.lastCall[1];
     expect(request.method).toBe('POST');
     expect(request.body.get('backup')).toBe(archive);
     expect(request.body.get('allow_empty')).toBe('false');
-    global.fetch.mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'empty backup', requires_confirmation: true }) });
+    fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'empty backup', requires_confirmation: true }) });
     await expect(api.importBackup(archive, true)).rejects.toMatchObject({ message: 'empty backup', requiresEmptyConfirmation: true });
-    expect(global.fetch.mock.lastCall[1].body.get('allow_empty')).toBe('true');
-    global.fetch.mockResolvedValueOnce({ ok: false, json: async () => { throw new Error('unreadable'); } });
+    expect(fetchMock.mock.lastCall[1].body.get('allow_empty')).toBe('true');
+    fetchMock.mockResolvedValueOnce({ ok: false, json: async () => { throw new Error('unreadable'); } });
     await expect(api.importBackup(archive)).rejects.toMatchObject({ message: 'Failed to import backup', requiresEmptyConfirmation: false });
-    global.fetch.mockResolvedValueOnce({ ok: false, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({}) });
     await expect(api.importBackup(archive)).rejects.toMatchObject({ message: 'Failed to import backup', requiresEmptyConfirmation: false });
   });
 
@@ -170,66 +179,68 @@ describe('api', () => {
     const file = new File(['cv'], 'cv.pdf', { type: 'application/pdf' });
     mockResponse({ id: 'v2' });
     expect(await api.uploadCvVersion(file)).toEqual({ id: 'v2' });
-    expect(global.fetch.mock.lastCall[0]).toBe('/api/cv/versions');
-    expect(global.fetch.mock.lastCall[1].body.get('file')).toBe(file);
+    expect(fetchMock.mock.lastCall[0]).toBe('/api/cv/versions');
+    expect(fetchMock.mock.lastCall[1].body.get('file')).toBe(file);
 
     const cvBlob = new Blob(['cv']);
-    global.fetch.mockResolvedValueOnce({ ok: true, blob: async () => cvBlob });
+    fetchMock.mockResolvedValueOnce({ ok: true, blob: async () => cvBlob });
     expect(await api.downloadCvVersion('v/2')).toBe(cvBlob);
     expect(global.fetch).toHaveBeenLastCalledWith('/api/cv/versions/v%2F2/download');
 
     mockResponse({ success: true });
     await api.deleteCvVersion('v/2');
-    expect(global.fetch.mock.lastCall).toEqual(['/api/cv/versions/v%2F2', { method: 'DELETE' }]);
+    expect(fetchMock.mock.lastCall).toEqual(['/api/cv/versions/v%2F2', { method: 'DELETE' }]);
 
-    global.fetch.mockResolvedValueOnce({ ok: true, status: 204, json: () => Promise.reject(new Error('empty body')) });
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 204, json: () => Promise.reject(new Error('empty body')) });
     await expect(api.deleteCvVersion('v/3')).resolves.toEqual({ success: true });
 
     mockResponse({ success: true });
     await api.setJobCvVersion('job/1', null);
-    expect(global.fetch.mock.lastCall[0]).toBe('/api/jobs/job%2F1/cv-version');
-    expect(JSON.parse(global.fetch.mock.lastCall[1].body)).toEqual({ version_id: null });
+    expect(fetchMock.mock.lastCall[0]).toBe('/api/jobs/job%2F1/cv-version');
+    expect(JSON.parse(fetchMock.mock.lastCall[1].body)).toEqual({ version_id: null });
   });
 
   it('shows the server message for job, CV, and question changes in the selected language', async () => {
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: 'position_title is required' }) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: 'position_title is required' }) });
     await expect(api.updateJob('job-1', { position_title: '' })).rejects.toThrow('Enter a position title.');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({ error: 'Question not found' }) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({ error: 'Question not found' }) });
     await expect(api.updateQuestion('q-1', {})).rejects.toThrow('This question no longer exists.');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: 'question text is required' }) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: 'question text is required' }) });
     await expect(api.createQuestion({ stage_id: 's', question: '' })).rejects.toThrow('Enter the question text.');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 502, json: async () => null });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 502, json: async () => null });
     await expect(api.updateJob('job-1', {})).rejects.toThrow('HTTP error: 502');
   });
 
   it('reports CV endpoint failures and fallback messages', async () => {
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 502 });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 502 });
     await expect(api.getCvVersions()).rejects.toThrow('HTTP error: 502');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 413, json: async () => ({ error: 'CV is too large' }) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 413, json: async () => ({ error: 'CV is too large' }) });
     await expect(api.uploadCvVersion(new File(['pdf'], 'cv.pdf'))).rejects.toThrow('CV is too large');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.reject(new Error('invalid JSON')) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.reject(new Error('invalid JSON')) });
     await expect(api.uploadCvVersion(new File(['pdf'], 'cv.pdf'))).rejects.toThrow('Failed to upload CV');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 404 });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 404 });
     await expect(api.downloadCvVersion('missing')).rejects.toThrow('HTTP error: 404');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({}) });
     await expect(api.deleteCvVersion('assigned')).rejects.toThrow('HTTP error: 409');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.reject(new Error('invalid JSON')) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.reject(new Error('invalid JSON')) });
     await expect(api.deleteCvVersion('broken')).rejects.toThrow('HTTP error: 500');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 422 });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 422 });
     await expect(api.setJobCvVersion('job-1', 'missing')).rejects.toThrow('HTTP error: 422');
   });
 
   it('uses fallback errors for empty technology and search-period API errors', async () => {
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 503 });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 503 });
     await expect(api.getSearchPeriods()).rejects.toThrow('HTTP error: 503');
 
-    for (const [invoke, message] of [
+    /** @type {[() => Promise<any>, string][]} */
+    const failures = [
       [() => api.createTechnology({ name: 'Example' }), 'Failed to create technology'],
       [() => api.updateTechnology('tech-1', { name: 'Example' }), 'Failed to update technology'],
       [() => api.deleteTechnology('tech-1'), 'Failed to delete technology'],
       [() => api.uploadCvVersion(new File(['pdf'], 'cv.pdf')), 'Failed to upload CV'],
-    ]) {
-      global.fetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
+    ];
+    for (const [invoke, message] of failures) {
+      fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
       await expect(invoke()).rejects.toThrow(message);
     }
   });
@@ -246,25 +257,25 @@ describe('api', () => {
     mockResponse({ access_token: 'short-lived-token' });
     await expect(api.getGooglePickerToken()).resolves.toEqual({ access_token: 'short-lived-token' });
     expect(global.fetch).toHaveBeenLastCalledWith('/api/google/picker-token', { cache: 'no-store' });
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 502, json: async () => ({ error: 'Drive unavailable' }) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 502, json: async () => ({ error: 'Drive unavailable' }) });
     await expect(api.getGooglePickerToken()).rejects.toThrow('Drive unavailable');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 502, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 502, json: async () => ({}) });
     await expect(api.getGooglePickerToken()).rejects.toThrow('Failed to open Drive folder picker');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 502, json: () => Promise.reject(new Error('bad json')) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 502, json: () => Promise.reject(new Error('bad json')) });
     await expect(api.getGooglePickerToken()).rejects.toThrow('Failed to open Drive folder picker');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 502, json: () => Promise.reject(new Error('bad json')) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 502, json: () => Promise.reject(new Error('bad json')) });
     await expect(api.getGoogleFolders('')).rejects.toThrow('Failed to list Drive folders');
 
     mockResponse([{ id: 'folder-1', name: 'Backups' }]);
     await expect(api.getGoogleFolders('Back')).resolves.toEqual([{ id: 'folder-1', name: 'Backups' }]);
     expect(global.fetch).toHaveBeenLastCalledWith('/api/google/folders?q=Back');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
     await expect(api.getGoogleFolders()).rejects.toThrow('Failed to list Drive folders');
 
     mockResponse({ connected: true, folder_id: 'folder-1' });
     await expect(api.setGoogleFolder('folder-1', 'Backups')).resolves.toEqual({ connected: true, folder_id: 'folder-1' });
-    expect(global.fetch.mock.lastCall[0]).toBe('/api/google/folder');
-    expect(global.fetch.mock.lastCall[1].body).toBe(JSON.stringify({ folder_id: 'folder-1', folder_name: 'Backups' }));
+    expect(fetchMock.mock.lastCall[0]).toBe('/api/google/folder');
+    expect(fetchMock.mock.lastCall[1].body).toBe(JSON.stringify({ folder_id: 'folder-1', folder_name: 'Backups' }));
 
     mockResponse({ success: true });
     await expect(api.revokeGoogleDrive()).resolves.toEqual({ success: true });
@@ -273,15 +284,15 @@ describe('api', () => {
     mockResponse({ connected: true, last_status: 'ok' });
     await expect(api.backupNowGoogle()).resolves.toEqual({ connected: true, last_status: 'ok' });
 
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: 'no google account connected' }) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: 'no google account connected' }) });
     await expect(api.getGoogleFolders()).rejects.toThrow('no google account connected');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
     await expect(api.setGoogleFolder('', '')).rejects.toThrow('Failed to save the Drive folder selection');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 502, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 502, json: async () => ({}) });
     await expect(api.backupNowGoogle()).rejects.toThrow('Drive backup failed');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) });
     await expect(api.getGoogleStatus()).rejects.toThrow('HTTP error: 503');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) });
     await expect(api.revokeGoogleDrive()).rejects.toThrow('HTTP error: 503');
   });
 
@@ -292,13 +303,13 @@ describe('api', () => {
     const schedule = { frequency: 'weekly', weekday: 1, time: '09:00', time_zone: 'Europe/Madrid' };
     mockResponse(schedule);
     await expect(api.saveBackupSchedule(schedule)).resolves.toEqual(schedule);
-    expect(global.fetch.mock.lastCall[1]).toMatchObject({ method: 'PUT', body: JSON.stringify(schedule) });
+    expect(fetchMock.mock.lastCall[1]).toMatchObject({ method: 'PUT', body: JSON.stringify(schedule) });
 
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) });
     await expect(api.getBackupSchedule()).rejects.toThrow('HTTP error: 503');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: 'Choose a day of the week' }) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: 'Choose a day of the week' }) });
     await expect(api.saveBackupSchedule(schedule)).rejects.toThrow('Choose a day of the week.');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => { throw new Error('not json'); } });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => { throw new Error('not json'); } });
     await expect(api.saveBackupSchedule(schedule)).rejects.toThrow('Could not save the backup schedule');
   });
 
@@ -307,33 +318,33 @@ describe('api', () => {
     await expect(api.getAuthMe()).resolves.toEqual({ id: 'u1', email: 'a@example.com', name: 'A', picture_url: 'https://example.com/a.png' });
     expect(global.fetch).toHaveBeenLastCalledWith('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
 
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 401 });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 401 });
     await expect(api.getAuthMe()).resolves.toBeNull();
 
     mockResponse({ success: true });
     await expect(api.signOut()).resolves.toEqual({ success: true });
     expect(global.fetch).toHaveBeenLastCalledWith('/api/auth/signout', { method: 'POST' });
 
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 500 });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500 });
     await expect(api.signOut()).rejects.toThrow('HTTP error: 500');
 
     const avatar = new File(['png'], 'me.png', { type: 'image/png' });
     mockResponse({ id: 'u1', email: 'a@example.com', avatar_url: '/api/account/avatar?v=1' });
     expect(await api.uploadAvatar(avatar)).toEqual({ id: 'u1', email: 'a@example.com', avatar_url: '/api/account/avatar?v=1' });
-    expect(global.fetch.mock.lastCall[0]).toBe('/api/account/avatar');
-    expect(global.fetch.mock.lastCall[1].method).toBe('POST');
-    expect(global.fetch.mock.lastCall[1].body.get('file')).toBe(avatar);
+    expect(fetchMock.mock.lastCall[0]).toBe('/api/account/avatar');
+    expect(fetchMock.mock.lastCall[1].method).toBe('POST');
+    expect(fetchMock.mock.lastCall[1].body.get('file')).toBe(avatar);
 
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: 'Choose a PNG or JPEG image' }) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: 'Choose a PNG or JPEG image' }) });
     await expect(api.uploadAvatar(avatar)).rejects.toThrow('Choose a PNG or JPEG image');
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.reject(new Error('invalid JSON')) });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.reject(new Error('invalid JSON')) });
     await expect(api.uploadAvatar(avatar)).rejects.toThrow('Failed to update profile picture');
 
     mockResponse({ id: 'u1', email: 'a@example.com' });
     expect(await api.removeAvatar()).toEqual({ id: 'u1', email: 'a@example.com' });
     expect(global.fetch).toHaveBeenLastCalledWith('/api/account/avatar', { method: 'DELETE' });
 
-    global.fetch.mockResolvedValueOnce({ ok: false, status: 500 });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500 });
     await expect(api.removeAvatar()).rejects.toThrow('HTTP error: 500');
   });
 
@@ -344,10 +355,10 @@ describe('api', () => {
   });
 
   it('reports a failed connection in the interface language and passes cancellations through', async () => {
-    global.fetch.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await expect(api.getJobs()).rejects.toThrow('Could not reach War Room. Check your connection and try again.');
     const abort = Object.assign(new Error('aborted'), { name: 'AbortError' });
-    global.fetch.mockRejectedValueOnce(abort);
+    fetchMock.mockRejectedValueOnce(abort);
     await expect(api.getJobs()).rejects.toBe(abort);
   });
 
