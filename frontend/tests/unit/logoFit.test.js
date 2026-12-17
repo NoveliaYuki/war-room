@@ -49,8 +49,8 @@ function diamond(color, background = CLEAR) {
 
 function stubCanvas(context, toDataURL = () => "data:image/png;base64,trimmed") {
   const real = document.createElement.bind(document);
-  vi.spyOn(document, "createElement").mockImplementation(
-    (name) => (name === "canvas" ? /** @type {any} */ ({ getContext: () => context, toDataURL }) : real(name)), // Partial canvas: only the two methods the code calls.
+  vi.spyOn(document, "createElement").mockImplementation((name) =>
+    name === "canvas" ? /** @type {any} */ ({ getContext: () => context, toDataURL }) : real(name),
   );
 }
 

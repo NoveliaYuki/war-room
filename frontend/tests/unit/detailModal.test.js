@@ -317,7 +317,7 @@ describe("detail modal", () => {
     handle.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
     expect(handle.getAttribute("aria-valuenow")).toBe("80");
 
-    layout.getBoundingClientRect = () => /** @type {DOMRect} */ (/** @type {unknown} */ ({ left: 0, width: 1000 })); // partial DOMRect: only the fields the resizer reads
+    layout.getBoundingClientRect = () => /** @type {DOMRect} */ (/** @type {unknown} */ ({ left: 0, width: 1000 }));
     const secondaryPointerDown = new Event("pointerdown", { bubbles: true, cancelable: true });
     Object.defineProperty(secondaryPointerDown, "button", { value: 2 });
     handle.dispatchEvent(secondaryPointerDown);

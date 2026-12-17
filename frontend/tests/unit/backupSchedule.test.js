@@ -45,7 +45,7 @@ function choose(element, frequency) {
 /**
  * Builds a saved weekly schedule as the server returns it.
  * @param {Record<string, unknown>} [overrides] - Fields to replace.
- * @returns {Record<string, unknown>} The schedule record.
+ * @returns {{ frequency: string } & Record<string, any>} The schedule record.
  */
 function saved(overrides = {}) {
   return {

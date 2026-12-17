@@ -56,7 +56,7 @@ describe("avatar", () => {
   });
 
   it("shows the geometric fallback when the selected data source has no logo", () => {
-    const backendLogoUrl = /** @type {Record<string, any>} */ (api).getCompanyLogoUrl; // The api proxy is typed as an empty object.
+    const backendLogoUrl = /** @type {Record<string, any>} */ (api).getCompanyLogoUrl;
     useApiAdapter({ getCompanyLogoUrl: () => "" });
     expect(renderCompanyAvatar("Unlisted Company")).toContain("avatar-svg-wrapper");
     useApiAdapter({ getCompanyLogoUrl: backendLogoUrl });

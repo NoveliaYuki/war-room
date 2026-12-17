@@ -80,7 +80,7 @@ describe("themed confirmation dialog", () => {
     const dialog = /** @type {HTMLDialogElement} */ (document.querySelector("dialog.app-confirm-dialog"));
     vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue(
       /** @type {DOMRect} */ (/** @type {unknown} */ ({ left: 10, right: 100, top: 20, bottom: 80 })),
-    ); // Partial rect: only the edges the click check reads.
+    );
     dialog.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 50, clientY: 50 }));
 
     expect(dialog.isConnected).toBe(true);

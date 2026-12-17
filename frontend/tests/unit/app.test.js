@@ -988,7 +988,6 @@ describe("application entry point", () => {
   }
 
   async function importEncryptedBackup() {
-    // One import picker recognizes an encrypted backup and replaces the data only after confirmation.
     dataButton.click();
     expect([...document.querySelectorAll(".data-transfer-section h3")].map((heading) => heading.textContent)).toEqual([
       "Export",
@@ -1013,7 +1012,6 @@ describe("application entry point", () => {
   }
 
   async function exportBackup() {
-    // The export button downloads the selected format and names it.
     dataButton.click();
     exportButton = /** @type {HTMLInputElement} */ (document.querySelector("#btn-export-data"));
     const backupFormat = /** @type {HTMLElement} */ (
@@ -1048,7 +1046,7 @@ describe("application entry point", () => {
   }
 
   async function exportSpreadsheet() {
-    // The spreadsheet export reads every process, not only the filtered board, with each job's stages, and builds the workbook in the browser.
+    // Reads every process, not only the filtered board, and builds the workbook in the browser.
     sheetFormat.click();
     expect(exportButton.textContent).toContain("Download Excel file");
     expect(exportButton.disabled).toBe(false);
@@ -1101,7 +1099,6 @@ describe("application entry point", () => {
   }
 
   async function importEditedSpreadsheet() {
-    // An edited spreadsheet is previewed, then saved; Data & Backups closes and the board reloads.
     mocks.api.getJobs.mockResolvedValueOnce([
       { id: "job-1", company_name: "Acme", position_title: "Engineer", status: "waiting", technologies: [] },
     ]);
@@ -1130,7 +1127,6 @@ describe("application entry point", () => {
   }
 
   async function restoreSavedFilters() {
-    // Reload the module with valid saved filters to cover preference restoration and validation.
     window.localStorage.setItem(
       "war-room.process.filters.v1",
       JSON.stringify({

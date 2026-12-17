@@ -37,7 +37,7 @@ describe("shared frontend boot", () => {
           return new Promise((resolve) => {
             finishConfig = resolve;
           });
-        return Promise.resolve({ ok: false }); // No session; the sign-in gate renders harmlessly without blocking this test.
+        return Promise.resolve({ ok: false });
       }),
     );
     const boot = import("../../public/js/boot.js");
@@ -62,7 +62,7 @@ describe("shared frontend boot", () => {
           return new Promise((resolve) => {
             finishConfig = resolve;
           });
-        return Promise.resolve({ ok: false }); // No session; the sign-in gate renders harmlessly without blocking this test.
+        return Promise.resolve({ ok: false });
       }),
     );
     const boot = import("../../public/js/boot.js");

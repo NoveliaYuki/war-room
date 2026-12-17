@@ -51,8 +51,6 @@ const makeJob = (overrides = {}) => ({
   ...overrides,
 });
 
-// Partial DOMRect fakes below are typed any on purpose: the cards only read left, top, width, height and bottom.
-
 function setup(jobs = [makeJob()], options = {}) {
   const container = document.createElement("main");
   const modal = document.createElement("section");
@@ -903,7 +901,7 @@ describe("cardGrid", () => {
     expect(scrollTo).toHaveBeenCalledWith(0, 140);
     expect(mocks.api.reorderJobs).toHaveBeenCalledWith(["b", "a"]);
     expect(refresh).toHaveBeenCalledWith({ restoreScrollY: 140 });
-    delete (/** @type {any} */ (document.documentElement).scrollHeight); // removes the own property defined above; scrollHeight is readonly in the DOM types
+    delete (/** @type {any} */ (document.documentElement).scrollHeight);
   });
 
   it("scrolls the window while a mouse-dragged card is held just below the header", () => {

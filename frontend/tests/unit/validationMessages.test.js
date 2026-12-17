@@ -18,9 +18,9 @@ async function loadValidation(language) {
 
 /**
  * Gives a field a fixed validity state; happy-dom does not evaluate constraints.
- * @param {HTMLElement} field - Form field to change.
+ * @param {any} field - Form field to change.
  * @param {Partial<ValidityState>} state - Validity flags to report.
- * @returns {HTMLElement} The same field.
+ * @returns {any} The same field.
  */
 function withValidity(field, state) {
   Object.defineProperty(field, "validity", { configurable: true, get: () => ({ valid: false, ...state }) });
@@ -89,7 +89,7 @@ describe("validation messages", () => {
       '<div id="root"><form><input name="title" required><button type="submit">Desa</button></form></div>';
     const input = withValidity(document.querySelector("input"), { valueMissing: true });
     const setCustomValidity = vi.spyOn(input, "setCustomValidity");
-    bindValidationMessages(/** @type {Document} */ (/** @type {unknown} */ (document.querySelector("#root")))); // The binder only needs an event target.
+    bindValidationMessages(/** @type {Document} */ (/** @type {unknown} */ (document.querySelector("#root"))));
 
     input.dispatchEvent(new Event("invalid"));
     expect(setCustomValidity).toHaveBeenLastCalledWith("Omple aquest camp.");
@@ -111,7 +111,7 @@ describe("validation messages", () => {
     document.body.innerHTML = '<div id="root"><input required></div>';
     const input = withValidity(document.querySelector("input"), { valid: true });
     const setCustomValidity = vi.spyOn(input, "setCustomValidity");
-    bindValidationMessages(/** @type {Document} */ (/** @type {unknown} */ (document.querySelector("#root")))); // The binder only needs an event target.
+    bindValidationMessages(/** @type {Document} */ (/** @type {unknown} */ (document.querySelector("#root"))));
     input.dispatchEvent(new Event("invalid"));
     input.dispatchEvent(new Event("change", { bubbles: true }));
     expect(setCustomValidity.mock.calls).toEqual([[""], [""]]);

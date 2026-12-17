@@ -40,7 +40,7 @@ beforeEach(() => {
       return animation;
     }),
   });
-  window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false }))); // Partial MediaQueryList.
+  window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false })));
   document.body.innerHTML = '<div id="host"><div class="detail-loading-skeleton"><button>Close</button></div></div>';
   document.querySelector(".detail-loading-skeleton").getBoundingClientRect = () => partialRect(320, 240);
 });
@@ -99,7 +99,7 @@ describe("loading content transition", () => {
   });
 
   it("shows content immediately when reduced motion is selected", () => {
-    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: true }))); // Partial MediaQueryList.
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: true })));
     const host = document.querySelector("#host");
     const clock = vi.spyOn(performance, "now").mockReturnValue(0);
     markLoadingStarted(host);

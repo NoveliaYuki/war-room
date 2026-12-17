@@ -59,7 +59,7 @@ describe("scroll position restore", () => {
     mocks.api.getSearchPeriods.mockResolvedValue([]);
     mocks.api.getCvVersions.mockResolvedValue([]);
     mocks.renderScheduleView.mockResolvedValue(undefined);
-    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() }))); // Partial MediaQueryList.
+    window.matchMedia = /** @type {any} */ (vi.fn(() => ({ matches: false, addEventListener: vi.fn() })));
     await import("../../public/js/app.js");
     expect(document.body.dataset.appReady).toBe("true");
 

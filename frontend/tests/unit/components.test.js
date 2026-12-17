@@ -111,7 +111,7 @@ describe("question list", () => {
       undefined,
     );
     const [first, second] = root.querySelectorAll(".question-item");
-    first.getBoundingClientRect = () => /** @type {any} */ ({ top: 0, bottom: 20, left: 0, width: 100, height: 20 }); // partial DOMRect fake
+    first.getBoundingClientRect = () => /** @type {any} */ ({ top: 0, bottom: 20, left: 0, width: 100, height: 20 });
     second.getBoundingClientRect = () => /** @type {any} */ ({ top: 30, bottom: 50, left: 0, width: 100, height: 20 });
     const handle = first.querySelector(".question-drag-handle");
     handle.dispatchEvent(new PointerEvent("pointerdown", { button: 2, clientY: 5 }));
@@ -505,7 +505,7 @@ describe("schedule view", () => {
 
     const selection = vi
       .spyOn(window, "getSelection")
-      .mockReturnValue(/** @type {any} */ ({ toString: () => "copied note" })); // partial Selection fake
+      .mockReturnValue(/** @type {any} */ ({ toString: () => "copied note" }));
     /** @type {HTMLElement} */ (row.querySelector(".meeting-row-meta")).click();
     await flush();
     expect(mocks.openDetailModal).not.toHaveBeenCalled();

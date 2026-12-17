@@ -109,7 +109,6 @@ describe("google account menu", () => {
     );
     /** @type {HTMLElement} */ (document.querySelector("#btn-data-management-menu")).click();
     await flush();
-    // The demo exports and imports spreadsheets; only the encrypted backup format is unavailable.
     expect(
       /** @type {HTMLInputElement} */ (document.querySelector("input[name=data-export-format][value=backup]")).disabled,
     ).toBe(true);
