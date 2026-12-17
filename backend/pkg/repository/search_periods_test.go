@@ -3,6 +3,7 @@ package repository
 import (
 	"database/sql"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -164,5 +165,75 @@ func requireSearchPeriodRepoSuccess(t *testing.T, err error) {
 	t.Helper()
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestSearchPeriodCreationRejectsInvalidDates(t *testing.T) {
+	repo := newImportRepositoryFixture(t)
+	for _, test := range []struct{ name, start, end, want string }{
+		{name: "invalid start", start: "2026-13-01", end: "2026-13-31", want: "parse search period start date"},
+		{name: "invalid end", start: "2026-03-01", end: "2026-03-99", want: "parse search period end date"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			err := repo.CreateSearchPeriod(testUserID, &models.SearchPeriod{ID: "bad-dates", Name: "Bad", StartDate: test.start, EndDate: test.end})
+			if err == nil || !strings.Contains(err.Error(), test.want) {
+				t.Fatalf("create error=%v, want %q", err, test.want)
+			}
+			if loaded, getErr := repo.GetSearchPeriod(testUserID, "bad-dates"); getErr != nil || loaded != nil {
+				t.Fatalf("period after rollback=%+v err=%v", loaded, getErr)
+			}
+		})
+	}
+}
+
+func requireErrorContaining(t *testing.T, err error, want string) {
+	t.Helper()
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("error=%v, want text %q", err, want)
+	}
+}
+
+func TestSearchPeriodCreationRollsBackWhenInsertIsRejected(t *testing.T) {
+	repo := newImportRepositoryFixture(t)
+	if _, err := repo.db.Exec(`CREATE TRIGGER reject_period_insert BEFORE INSERT ON search_periods BEGIN SELECT RAISE(ABORT, 'insert blocked'); END`); err != nil {
+		t.Fatal(err)
+	}
+	err := repo.CreateSearchPeriod(testUserID, &models.SearchPeriod{ID: "april", Name: "April", StartDate: "2026-04-01", EndDate: "2026-04-30"})
+	requireErrorContaining(t, err, "insert blocked")
+	if april, getErr := repo.GetSearchPeriod(testUserID, "april"); getErr != nil || april != nil {
+		t.Fatalf("rejected period was stored: %+v err=%v", april, getErr)
+	}
+}
+
+func TestSearchPeriodUpdateKeepsThePeriodWhenTheUpdateIsRejected(t *testing.T) {
+	repo := newImportRepositoryFixture(t)
+	requireSearchPeriodRepoSuccess(t, repo.CreateSearchPeriod(testUserID, &models.SearchPeriod{ID: "march", Name: "March", StartDate: "2026-03-01", EndDate: "2026-03-31"}))
+	if _, err := repo.db.Exec(`CREATE TRIGGER reject_period_update BEFORE UPDATE ON search_periods BEGIN SELECT RAISE(ABORT, 'update blocked'); END`); err != nil {
+		t.Fatal(err)
+	}
+	err := repo.UpdateSearchPeriod(testUserID, "march", models.SearchPeriodInput{Name: "Renamed", StartDate: "2026-03-01", EndDate: "2026-03-31"})
+	requireErrorContaining(t, err, "update blocked")
+	loaded, getErr := repo.GetSearchPeriod(testUserID, "march")
+	if getErr != nil || loaded == nil || loaded.Name != "March" {
+		t.Fatalf("period after the rejected update=%+v err=%v", loaded, getErr)
+	}
+}
+
+func TestSearchPeriodReadsReportDatabaseFailures(t *testing.T) {
+	repo := newImportRepositoryFixture(t)
+	if err := repo.db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if periods, err := repo.ListSearchPeriods(testUserID); err == nil || periods != nil {
+		t.Fatalf("ListSearchPeriods periods=%+v err=%v", periods, err)
+	}
+	if periods, err := repo.ListSearchPeriodsAllUsers(); err == nil || periods != nil {
+		t.Fatalf("ListSearchPeriodsAllUsers periods=%+v err=%v", periods, err)
+	}
+	if err := repo.CreateSearchPeriod(testUserID, &models.SearchPeriod{ID: "closed", Name: "Closed", StartDate: "2026-01-01"}); err == nil {
+		t.Fatal("CreateSearchPeriod should report a closed database")
+	}
+	if err := repo.UpdateSearchPeriod(testUserID, "closed", models.SearchPeriodInput{Name: "Closed", StartDate: "2026-01-01"}); err == nil {
+		t.Fatal("UpdateSearchPeriod should report a closed database")
 	}
 }
