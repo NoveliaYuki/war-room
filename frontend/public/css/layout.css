@@ -477,11 +477,6 @@
 }
 
 /* Keep the header and its controls at one height across responsive layouts. */
-#filter-current-action,
-#filter-menu-trigger {
-  height: 42px;
-  min-height: 42px;
-}
 .menu-toggle,
 #btn-new-process {
   box-sizing: border-box;
