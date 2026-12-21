@@ -1,3 +1,18 @@
+Version 0.1.2 — 2026-12-21
+
+# Highlights
+- Remove code, styles and files that nothing in the app uses. The app looks and behaves the same.
+
+# What changed
+- Remove the `cancelPendingFlipClose` helper, which did nothing, and its calls and test mocks.
+- Remove the unused `--text-inverse` and `--text-on-accent` color variables.
+- Remove the unused styles for the work arrangement select and the recruiter badge.
+- Remove the unused `dollar`, `award` and `helpCircle` icons.
+- Remove the unused Factorial demo logo.
+
+# References
+- [#15](https://github.com/NoveliaYuki/war-room/pull/15) / noissue
+
 Version 0.1.1 — 2026-12-17
 
 # Highlights
