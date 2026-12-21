@@ -17,7 +17,6 @@
   --bg-subtle-hover: rgba(255, 255, 255, 0.055);
   --bg-subtle: rgba(255, 255, 255, 0.08);
   --bg-drag-placeholder: rgba(39, 47, 62, 0.65);
-  --text-on-accent: #ffffff;
   --text-accent-soft: #bfdbfe;
   --text-info: #7dd3fc;
   --text-teal: #5eead4;
@@ -41,7 +40,6 @@
   --text-primary: #f3f4f8;
   --text-secondary: #c0c8d8;
   --text-muted: #a2aec2;
-  --text-inverse: #0c0e14;
 
   /* Accents */
   --accent-blue: #5795ff;
@@ -116,8 +114,6 @@
     --text-primary: #172033;
     --text-secondary: #475569;
     --text-muted: #606c80;
-    --text-inverse: #ffffff;
-    --text-on-accent: #ffffff;
     --text-accent-soft: #1d4ed8;
     --text-info: #0369a1;
     --text-teal: #0f766e;
@@ -169,8 +165,6 @@
   --text-primary: #172033;
   --text-secondary: #475569;
   --text-muted: #606c80;
-  --text-inverse: #ffffff;
-  --text-on-accent: #ffffff;
   --text-accent-soft: #1d4ed8;
   --text-info: #0369a1;
   --text-teal: #0f766e;
