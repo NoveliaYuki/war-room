@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { openWithFlip, closeWithFlip, cancelPendingFlipClose } from "../../public/js/flip.js";
+import { openWithFlip, closeWithFlip } from "../../public/js/flip.js";
 
 describe("modal visibility without card transitions", () => {
   let source, modal, backdrop;
@@ -38,7 +38,6 @@ describe("modal visibility without card transitions", () => {
   it("keeps a newly opened modal visible after closing the previous one", () => {
     openWithFlip(source, modal, backdrop);
     closeWithFlip(modal, backdrop, undefined);
-    cancelPendingFlipClose(true);
     openWithFlip(source, modal, backdrop);
     vi.runAllTimers();
     expect(backdrop.classList.contains("active")).toBe(true);

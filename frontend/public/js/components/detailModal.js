@@ -8,7 +8,7 @@ import { captureLoadingView, markLoadingStarted, revealLoadedContent } from "../
 import { showToast } from "../utils/toast.js";
 import { api } from "../api.js";
 import { renderCompanyAvatar } from "../avatar.js";
-import { closeWithFlip, cancelPendingFlipClose } from "../flip.js";
+import { closeWithFlip } from "../flip.js";
 import { icon } from "../icons.js";
 import { activateModal, focusModalContents, restoreModalFocus } from "../modalA11y.js";
 import { enableQuestionReordering } from "./questionList.js";
@@ -702,7 +702,6 @@ function resolveDetailModalTarget(arg1, arg2, arg3, arg4) {
  */
 export async function openDetailModal(arg1, arg2, arg3, arg4, { stageId } = /** @type {{ stageId?: string }} */ ({})) {
   const requestId = ++detailLoadRequestId;
-  cancelPendingFlipClose();
   const { modalEl, backdropEl, jobId, onGlobalRefresh } = resolveDetailModalTarget(arg1, arg2, arg3, arg4);
   try {
     window.localStorage.setItem(OPEN_JOB_STORAGE_KEY, String(jobId));

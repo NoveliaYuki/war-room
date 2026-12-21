@@ -72,7 +72,6 @@ const mocks = vi.hoisted(() => {
     renderCardGrid: vi.fn(),
     renderScheduleView: vi.fn(),
     closeWithFlip: vi.fn(),
-    cancelPendingFlipClose: vi.fn(),
     showToast: vi.fn(),
     confirmAction: vi.fn(),
     showBackupProgress: vi.fn(() => backupProgressHandle),
@@ -84,7 +83,6 @@ vi.mock("../../public/js/components/cardGrid.js", () => ({ renderCardGrid: mocks
 vi.mock("../../public/js/components/scheduleView.js", () => ({ renderScheduleView: mocks.renderScheduleView }));
 vi.mock("../../public/js/flip.js", () => ({
   closeWithFlip: mocks.closeWithFlip,
-  cancelPendingFlipClose: mocks.cancelPendingFlipClose,
 }));
 vi.mock("../../public/js/utils/toast.js", () => ({ showToast: mocks.showToast }));
 vi.mock("../../public/js/utils/backupProgress.js", () => ({ showBackupProgress: mocks.showBackupProgress }));

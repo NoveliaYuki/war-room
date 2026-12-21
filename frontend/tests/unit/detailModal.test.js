@@ -26,7 +26,6 @@ vi.mock("../../public/js/flip.js", () => ({
     backdrop.classList.remove("active");
     done?.();
   }),
-  cancelPendingFlipClose: vi.fn(),
 }));
 vi.mock("../../public/js/components/questionList.js", () => ({ enableQuestionReordering: vi.fn() }));
 vi.mock("../../public/js/utils/toast.js", () => ({ showToast: toast }));
