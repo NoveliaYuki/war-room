@@ -2139,43 +2139,6 @@
   cursor: pointer;
 }
 
-.work-arrangement-select {
-  width: 118px;
-  max-width: 100%;
-  box-sizing: border-box;
-  min-width: 0;
-  appearance: none;
-  padding: 5px 23px 5px 8px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-full);
-  background-color: transparent;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 7px center;
-  background-size: 9px;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast),
-    border-color var(--duration-fast),
-    color var(--duration-fast);
-}
-
-.work-arrangement-select:hover {
-  border-color: var(--border-subtle);
-  background-color: var(--bg-surface-elevated);
-  color: var(--text-primary);
-}
-
-.work-arrangement-select:focus-visible {
-  border-color: var(--accent-blue);
-  outline: 2px solid var(--accent-blue-subtle);
-  outline-offset: 1px;
-  color: var(--text-primary);
-}
-
 /* Interviewers Roster */
 .interviewers-list {
   display: flex;

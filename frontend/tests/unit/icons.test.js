@@ -34,8 +34,6 @@ describe("icons", () => {
       "arrowUpRight",
       "chat",
       "euro",
-      "dollar",
-      "award",
       "clipboard",
       "fileText",
       "download",
@@ -50,7 +48,6 @@ describe("icons", () => {
       "briefcase",
       "gripLines",
       "compass",
-      "helpCircle",
     ];
     for (const name of registered) {
       const markup = icon(name, 20, "custom-icon");

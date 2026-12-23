@@ -1761,18 +1761,6 @@ body[data-demo="true"] .demo-inactivity-note strong {
   font-weight: 500;
 }
 
-.recruiter-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--text-secondary);
-  background: var(--bg-subtle-hover);
-  padding: 3px 8px;
-  border-radius: var(--radius-xs);
-  margin: 0;
-}
-
 .employment-type-tag {
   --meta-badge-background: rgba(45, 212, 191, 0.08);
   --meta-badge-border: rgba(45, 212, 191, 0.3);

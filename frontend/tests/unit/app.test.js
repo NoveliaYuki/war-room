@@ -34,7 +34,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../public/js/api.js", () => ({ api: mocks.api }));
 vi.mock("../../public/js/components/cardGrid.js", () => ({ renderCardGrid: mocks.renderCardGrid }));
 vi.mock("../../public/js/components/scheduleView.js", () => ({ renderScheduleView: mocks.renderScheduleView }));
-vi.mock("../../public/js/flip.js", () => ({ closeWithFlip: mocks.closeWithFlip, cancelPendingFlipClose: vi.fn() }));
+vi.mock("../../public/js/flip.js", () => ({ closeWithFlip: mocks.closeWithFlip }));
 vi.mock("../../public/js/utils/toast.js", () => ({ showToast: mocks.showToast }));
 vi.mock("../../public/js/utils/confirmDialog.js", () => ({ confirmAction: mocks.confirmAction }));
 

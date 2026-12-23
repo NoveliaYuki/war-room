@@ -21,7 +21,7 @@ import {
 } from "./components/jobImport.js";
 import { bindDataExport, renderDataExport } from "./components/dataExport.js";
 import { bindDataImport, renderDataImport } from "./components/dataImport.js";
-import { closeWithFlip, cancelPendingFlipClose } from "./flip.js";
+import { closeWithFlip } from "./flip.js";
 import { icon } from "./icons.js";
 import { activateModal, restoreModalFocus, setModalBackgroundScrollPosition, trapModalTab } from "./modalA11y.js";
 import { applyLogoFit } from "./utils/logoFit.js";
@@ -1877,7 +1877,6 @@ async function handleSearchPeriodListClick(manager, event) {
  */
 async function openSearchPeriodsModal() {
   closeMobileMenu();
-  cancelPendingFlipClose(true);
   resetModalAnimation();
   const now = new Date();
   const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
@@ -1943,7 +1942,6 @@ function resetModalAnimation() {
 
 function openDataModal() {
   closeMobileMenu();
-  cancelPendingFlipClose(true);
   resetModalAnimation();
   modalEl.classList.add("data-transfer-modal");
   modalEl.innerHTML = `
@@ -1986,7 +1984,6 @@ function launchingJobId(event) {
 function openCvLibraryModal(event) {
   managementReturnJobId = launchingJobId(event);
   closeMobileMenu();
-  cancelPendingFlipClose(true);
   resetModalAnimation();
   modalEl.classList.add("data-transfer-modal");
   backdropEl.classList.add("active");
@@ -2001,7 +1998,6 @@ function openTechnologyLibraryModal(event) {
   managementReturnJobId = launchingJobId(event);
   closeProcessFilterPanel();
   closeMobileMenu();
-  cancelPendingFlipClose(true);
   resetModalAnimation();
   modalEl.classList.add("data-transfer-modal");
   backdropEl.classList.add("active");
@@ -2413,7 +2409,6 @@ function bindSalaryTypeSync(form) {
  * Opens modal with the New Selection Process creation form.
  */
 function openNewProcessModal() {
-  cancelPendingFlipClose(true);
   resetModalAnimation();
   modalEl.classList.remove("data-transfer-modal");
   modalEl.classList.add("new-process-modal");
