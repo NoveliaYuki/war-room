@@ -46,9 +46,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
-            gitleaks git --log-opts="${BASE_SHA}..${HEAD_SHA}" --redact --verbose --no-banner
+            gitleaks git --config security/gitleaks.toml --log-opts="${BASE_SHA}..${HEAD_SHA}" --redact --verbose --no-banner
           else
-            gitleaks git --redact --verbose --no-banner
+            gitleaks git --config security/gitleaks.toml --redact --verbose --no-banner
           fi
 
   trivy:

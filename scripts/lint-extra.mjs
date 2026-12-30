@@ -302,7 +302,7 @@ export const TOOLS = {
     run: checkFiles(
       "shellcheck",
       (files) => files,
-      (files) => withExtension(files, ".sh"),
+      (files) => files.filter((file) => file.endsWith(".sh") || file.startsWith("scripts/githooks/")),
     ),
   },
   yaml: {
@@ -311,7 +311,7 @@ export const TOOLS = {
     version: "1.38.0",
     run: checkFiles(
       "yamllint",
-      (files) => ["--strict", "--config-file", ".yamllint.yml", ...files],
+      (files) => ["--strict", "--config-file", "config/yamllint.yml", ...files],
       (files) => withExtension(files, ".yml", ".yaml"),
     ),
   },

@@ -4,10 +4,10 @@
   "type": "module",
   "scripts": {
     "start": "go run ./backend/cmd/server",
-    "hooks:install": "git config core.hooksPath .githooks",
+    "hooks:install": "git config core.hooksPath scripts/githooks",
     "lint:format": "node scripts/check-gofmt.mjs",
-    "lint:prettier": "node frontend/node_modules/prettier/bin/prettier.cjs --check .",
-    "format": "node frontend/node_modules/prettier/bin/prettier.cjs --write . && node scripts/docker-format.mjs",
+    "lint:prettier": "node frontend/node_modules/prettier/bin/prettier.cjs --config config/prettierrc.json --ignore-path config/prettierignore --check .",
+    "format": "node frontend/node_modules/prettier/bin/prettier.cjs --config config/prettierrc.json --ignore-path config/prettierignore --write . && node scripts/docker-format.mjs",
     "docker:format": "node scripts/docker-format.mjs",
     "lint:backend": "node scripts/lint-backend.mjs",
     "lint:frontend": "npm --prefix frontend run lint",

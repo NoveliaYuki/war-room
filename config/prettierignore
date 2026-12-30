@@ -1,11 +1,12 @@
 # Dependencies and build or coverage output (also listed in .gitignore, which the Docker test image does not copy).
+# Paths with a slash resolve relative to this file's directory (config/), so repository-root paths start with ../.
 node_modules
 coverage
-backend/coverage
-frontend/coverage
-frontend/dist-demo
-/data
-/backend/data
+../backend/coverage
+../frontend/coverage
+../frontend/dist-demo
+../data
+../backend/data
 
 # Lock files and checksums are written by their package managers.
 package-lock.json
@@ -22,5 +23,5 @@ CHANGELOG.md
 
 # These two files are each one bare function expression that the Go Playwright tests embed and pass to page.Evaluate.
 # Prettier would end them with a semicolon, which Playwright's function detection does not accept.
-e2e/tests/testdata/language_check.js
-e2e/tests/testdata/language_data.js
+../e2e/tests/testdata/language_check.js
+../e2e/tests/testdata/language_data.js

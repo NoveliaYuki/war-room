@@ -70,6 +70,7 @@ test("rejects an unknown tool name", (t) => {
 test("passes files of the right kind to each external tool", (t) => {
   const root = createRepo(t, {
     "scripts/a.sh": "",
+    "scripts/githooks/pre-commit": "",
     "b.txt": "",
     "docker-compose.yml": "",
     ".github/workflows/ci.yml": "",
@@ -84,8 +85,15 @@ test("passes files of the right kind to each external tool", (t) => {
   assert.deepEqual(
     calls.map(({ command, args }) => [command, ...args]),
     [
-      ["shellcheck", "scripts/a.sh"],
-      ["yamllint", "--strict", "--config-file", ".yamllint.yml", ".github/workflows/ci.yml", "docker-compose.yml"],
+      ["shellcheck", "scripts/a.sh", "scripts/githooks/pre-commit"],
+      [
+        "yamllint",
+        "--strict",
+        "--config-file",
+        "config/yamllint.yml",
+        ".github/workflows/ci.yml",
+        "docker-compose.yml",
+      ],
       ["actionlint", ".github/workflows/ci.yml"],
       ["hadolint", "--no-color", "backend/Dockerfile", "e2e/Dockerfile.test", "tools.Dockerfile"],
     ],
