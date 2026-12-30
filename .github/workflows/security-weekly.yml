@@ -155,6 +155,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TRIVY_RESULT: ${{ needs.trivy-full.result }}
+          ZAP_RESULT: ${{ needs.zap-baseline.result }}
         run: |
           set -euo pipefail
           args=()
@@ -190,5 +192,9 @@ jobs:
               gh issue create --title "Weekly security scan findings" --label security-weekly --body-file "$summary"
             fi
           elif [ -n "$issue_number" ]; then
-            gh issue close "$issue_number" --comment "Resolved in ${RUN_URL}: no actionable findings remain."
+            if [ "$TRIVY_RESULT" = "success" ] && [ "$ZAP_RESULT" = "success" ]; then
+              gh issue close "$issue_number" --comment "Resolved in ${RUN_URL}: no actionable findings remain."
+            else
+              echo "Skipping auto-close because upstream scan jobs did not all succeed (trivy-full=${TRIVY_RESULT}, zap-baseline=${ZAP_RESULT})." >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi

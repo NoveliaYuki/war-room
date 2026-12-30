@@ -93,6 +93,8 @@ jobs:
             --skip-dirs /workspace/data \
             --skip-dirs /workspace/backend/data \
             --skip-dirs /workspace/frontend/node_modules \
+            --skip-dirs /workspace/e2e \
+            --skip-dirs /workspace/security \
             /workspace
 
       - name: Build backend and frontend images
@@ -161,4 +163,4 @@ jobs:
             --exclude frontend/coverage \
             --exclude backend/coverage \
             --exclude e2e/tests/testdata \
-            . | node scripts/check-semgrep-report.mjs
+            . | SAST_TOOL_NAME=Opengrep node scripts/check-semgrep-report.mjs

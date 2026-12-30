@@ -1,5 +1,5 @@
 /**
- * @fileoverview Reads a Semgrep JSON report on standard input and fails when it lists any finding.
+ * @fileoverview Reads a Semgrep-compatible JSON report on standard input and fails when it lists any finding.
  * Finding labels are cleaned of control characters before they are printed.
  */
 
@@ -12,12 +12,14 @@ function safeLabel(value, fallback) {
   return label.replace(/[\u0000-\u001f\u007f-\u009f]/g, "?").slice(0, 160);
 }
 
+const toolName = safeLabel(process.env.SAST_TOOL_NAME?.trim() || "Semgrep", "Semgrep");
+
 try {
   const report = JSON.parse(input);
   if (!Array.isArray(report.results)) throw new Error("invalid report shape");
 
   if (report.results.length === 0) {
-    console.log("Semgrep found no security issues.");
+    console.log(`${toolName} found no security issues.`);
   } else {
     for (const finding of report.results) {
       const severity = safeLabel(finding.extra?.severity, "UNKNOWN");
@@ -29,6 +31,6 @@ try {
     process.exitCode = 1;
   }
 } catch {
-  console.error("Semgrep returned invalid JSON.");
+  console.error(`${toolName} returned invalid JSON.`);
   process.exitCode = 1;
 }
