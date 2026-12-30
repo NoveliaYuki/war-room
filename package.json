@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "go run ./backend/cmd/server",
+    "hooks:install": "git config core.hooksPath .githooks",
     "lint:format": "node scripts/check-gofmt.mjs",
     "lint:prettier": "node frontend/node_modules/prettier/bin/prettier.cjs --check .",
     "format": "node frontend/node_modules/prettier/bin/prettier.cjs --write . && node scripts/docker-format.mjs",
