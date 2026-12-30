@@ -22,6 +22,7 @@
 **/.env
 **/.env.*
 !**/.env.example
+**/war-room-token
 **/secrets
 **/uploads
 **/attachments

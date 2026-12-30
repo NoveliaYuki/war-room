@@ -76,6 +76,7 @@ backend/tests/unit/.tmp.*
 .env
 .env.*
 !.env.example
+war-room-token
 
 # Local credentials and key material
 secrets/
