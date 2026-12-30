@@ -102,7 +102,11 @@ func serve(env environment) *fatalError {
 	if err := logging.Setup(env.stdout, cfg.LogLevel, cfg.LogFormat); err != nil {
 		slog.Warn("invalid logging settings; using defaults where needed", "error", err.Error())
 	}
-	logStartup(cfg)
+	quietHours, err := service.ParseQuietHours(cfg.QuietHoursEnabled, cfg.QuietHoursStart, cfg.QuietHoursEnd, cfg.QuietHoursTimeZone)
+	if err != nil {
+		return &fatalError{"invalid quiet hours configuration", err}
+	}
+	logStartup(cfg, quietHours)
 
 	service.RemoveStaleBackupTempFiles(cfg.DataDir)
 
@@ -124,8 +128,8 @@ func serve(env environment) *fatalError {
 	driveSvc := service.NewDriveBackupService(db, cfg, func(userID string, w io.Writer) error { return jobSvc.ExportArchive(userID, w) })
 	logGoogleConfigurationIssues(driveSvc)
 	jobSvc.SetDriveTrigger(driveSvc.Trigger)
-	service.StartInactiveWaitingSchedulerWithCallback(schedulerContext, repo, 24*time.Hour, driveSvc.Trigger)
-	defer startBackupScheduler(schedulerContext, cfg, repo, driveSvc.BackupNow, env.clock)()
+	service.StartInactiveWaitingSchedulerWithQuietHours(schedulerContext, repo, inactiveSweepInterval(quietHours), quietHours, driveSvc.Trigger)
+	defer startBackupScheduler(schedulerContext, cfg, repo, driveSvc.BackupNow, quietHours, env.clock)()
 
 	h := handlers.NewHandler(jobSvc, service.NewLogoService(cfg), cfg)
 	h.SetDriveService(driveSvc)
@@ -140,13 +144,20 @@ func serve(env environment) *fatalError {
 	return runServer(srv, listener, env)
 }
 
-func logStartup(cfg *config.Config) {
+func logStartup(cfg *config.Config, quietHours service.QuietHours) {
 	slog.Info("starting war room backend", "host", cfg.Host, "port", cfg.Port,
 		"data_dir", cfg.DataDir, "static_dir", cfg.StaticDir, "log_level", cfg.LogLevel, "log_format", cfg.LogFormat,
 		"test_mode", cfg.TestMode, "https_only_sessions", cfg.SessionCookieSecure,
 		"job_import_enabled", cfg.JobImportEnabled, "logo_lookup_enabled", cfg.LogoLookupEnabled,
-		"backup_scheduler_enabled", cfg.BackupSchedulerEnabled,
+		"backup_scheduler_enabled", cfg.BackupSchedulerEnabled, "quiet_hours", quietHours.String(),
 		"allowed_email_count", len(cfg.AuthAllowedEmails))
+}
+
+func inactiveSweepInterval(quietHours service.QuietHours) time.Duration {
+	if quietHours.Enabled() {
+		return time.Hour
+	}
+	return 24 * time.Hour
 }
 
 // buildHandler registers the routes and wraps them in the production
@@ -165,15 +176,17 @@ func buildHandler(h *handlers.Handler, cfg *config.Config, authSvc *service.Auth
 }
 
 // startBackupScheduler starts the automatic Drive backup scheduler, checking
-// for due backups on every tick, and returns a function that stops it. Stop
-// runs before the database closes and waits briefly for running uploads.
-func startBackupScheduler(ctx context.Context, cfg *config.Config, repo *repository.Repository, backup func(userID string) error, clock schedulerClock) func() {
+// for due backups on every tick outside quietHours, and returns a function
+// that stops it. Stop runs before the database closes and waits briefly for
+// running uploads.
+func startBackupScheduler(ctx context.Context, cfg *config.Config, repo *repository.Repository, backup func(userID string) error, quietHours service.QuietHours, clock schedulerClock) func() {
 	if !cfg.BackupSchedulerEnabled {
 		slog.Info("scheduled google drive backups are disabled")
 		return func() {}
 	}
 	ticks, stopTicks := clock.newTicker()
 	scheduler := service.NewBackupScheduler(repo, backup, clock.now)
+	scheduler.SetQuietHours(quietHours)
 	scheduler.Start(ctx, ticks)
 	return func() {
 		stopTicks()

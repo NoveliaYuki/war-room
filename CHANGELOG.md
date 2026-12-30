@@ -1,3 +1,17 @@
+Version 0.1.3 — 2026-12-30
+
+# Highlights
+- Add optional quiet hours so timed inactive-job sweeps and scheduled Google Drive backups run only inside the allowed daytime window.
+
+# What changed
+- Add `QUIET_HOURS_ENABLED`, `QUIET_HOURS_START`, `QUIET_HOURS_END`, and `QUIET_HOURS_TIME_ZONE` settings (disabled by default) supporting same-day and overnight `HH:MM` windows in any IANA time zone.
+- Gate the inactive-job sweep (and the Drive backup it triggers) and scheduled Drive backups during quiet hours, including on startup after a night-time restart.
+- Run the inactive-job sweep hourly when quiet hours are enabled and at most once per local calendar day so missed work catches up at the first allowed check without drifting on daylight-saving transitions.
+- Leave due backup schedules unclaimed during quiet hours so they execute on the first check inside the allowed window.
+
+# References
+- (pending PR) / noissue
+
 Version 0.1.2 — 2026-12-21
 
 # Highlights

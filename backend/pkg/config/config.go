@@ -26,6 +26,10 @@ type Config struct {
 	LogoLookupEnabled         bool
 	JobImportEnabled          bool
 	BackupSchedulerEnabled    bool
+	QuietHoursEnabled         bool
+	QuietHoursStart           string
+	QuietHoursEnd             string
+	QuietHoursTimeZone        string
 	GoogleClientID            string
 	GoogleClientSecret        string
 	GoogleBackupEncryptionKey string
@@ -60,6 +64,10 @@ func Load() *Config {
 		LogoLookupEnabled:         boolOrDefault("LOGO_LOOKUP_ENABLED", false),
 		JobImportEnabled:          boolOrDefault("JOB_IMPORT_ENABLED", true),
 		BackupSchedulerEnabled:    boolOrDefault("BACKUP_SCHEDULER_ENABLED", true),
+		QuietHoursEnabled:         boolOrDefault("QUIET_HOURS_ENABLED", false),
+		QuietHoursStart:           strings.TrimSpace(os.Getenv("QUIET_HOURS_START")),
+		QuietHoursEnd:             strings.TrimSpace(os.Getenv("QUIET_HOURS_END")),
+		QuietHoursTimeZone:        trimmedValueOrDefault("QUIET_HOURS_TIME_ZONE", "UTC"),
 		GoogleClientID:            os.Getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret:        os.Getenv("GOOGLE_CLIENT_SECRET"),
 		GoogleBackupEncryptionKey: os.Getenv("GOOGLE_BACKUP_ENCRYPTION_KEY"),
@@ -147,6 +155,13 @@ func configuredStaticDirectory() string {
 
 func valueOrDefault(name, fallback string) string {
 	if value := os.Getenv(name); value != "" {
+		return value
+	}
+	return fallback
+}
+
+func trimmedValueOrDefault(name, fallback string) string {
+	if value := strings.TrimSpace(os.Getenv(name)); value != "" {
 		return value
 	}
 	return fallback
