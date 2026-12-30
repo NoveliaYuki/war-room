@@ -154,7 +154,6 @@ jobs:
             --config "$rules_dir/typescript/lang/security" \
             --severity ERROR \
             --error \
-            --metrics off \
             --json \
             --exclude data \
             --exclude backend/data \
