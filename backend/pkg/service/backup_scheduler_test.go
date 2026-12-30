@@ -354,3 +354,45 @@ func TestSchedulerStartupDefersDueBackupDuringQuietHours(t *testing.T) {
 		t.Fatalf("expected 1 backup on first allowed tick, got %d", backups.count("user-1"))
 	}
 }
+
+func TestSchedulerSkipsQueuedDueScheduleWhenQuietHoursStartWhileWaiting(t *testing.T) {
+	users := []string{"user-1", "user-2", "user-3"}
+	repo := newScheduleTestRepo(t, users...)
+	qh := mustQuietHours(t, "21:00", "09:00", "UTC")
+	clock := &fakeClock{now: time.Date(2026, 11, 13, 20, 0, 0, 0, time.UTC)}
+	schedules := NewBackupScheduleService(repo, clock.Now)
+	for _, userID := range users {
+		saveTestSchedule(t, schedules, userID, BackupScheduleInput{Frequency: "daily", Time: "20:55", TimeZone: "UTC"})
+	}
+	dueAt := time.Date(2026, 11, 13, 20, 55, 0, 0, time.UTC)
+
+	clock.Set(time.Date(2026, 11, 13, 20, 59, 0, 0, time.UTC))
+	backups := newFakeBackups()
+	backups.release = make(chan struct{})
+	scheduler := NewBackupScheduler(repo, backups.BackupNow, clock.Now)
+	scheduler.SetQuietHours(qh)
+
+	started := make(chan int, 1)
+	go func() { started <- scheduler.RunDue(context.Background()) }()
+	for backups.active.Load() < maxConcurrentScheduledBackups {
+		time.Sleep(time.Millisecond)
+	}
+	clock.Set(time.Date(2026, 11, 13, 21, 0, 0, 0, time.UTC))
+	close(backups.release)
+
+	if got := <-started; got != maxConcurrentScheduledBackups {
+		t.Fatalf("started %d backups after quiet hours began, want %d", got, maxConcurrentScheduledBackups)
+	}
+	scheduler.Wait()
+	third, err := schedules.Get("user-3")
+	if err != nil || !third.NextRunAt.Equal(dueAt) || backups.count("user-3") != 0 {
+		t.Fatalf("queued schedule must remain unclaimed during quiet hours: next=%v calls=%d err=%v", third.NextRunAt, backups.count("user-3"), err)
+	}
+
+	// Slot was released and the deferred schedule runs at the next allowed check.
+	clock.Set(time.Date(2026, 11, 14, 9, 0, 0, 0, time.UTC))
+	requireStarted(t, scheduler, 1, "deferred schedule must run once quiet hours end")
+	if backups.count("user-3") != 1 {
+		t.Fatalf("user-3 backup calls = %d, want 1", backups.count("user-3"))
+	}
+}

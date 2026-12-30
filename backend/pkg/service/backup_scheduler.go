@@ -93,8 +93,8 @@ func (s *BackupScheduler) Stop(timeout time.Duration) bool {
 }
 
 // RunDue claims and starts every backup due now, waiting for a free upload
-// slot before each one. During quiet hours it returns immediately without
-// claiming due schedules so they run at the first check outside the window.
+// slot before each one. During quiet hours it returns without claiming any
+// further due schedules so they run at the first check outside the window.
 // It returns how many backups it started; Wait blocks until they finish.
 func (s *BackupScheduler) RunDue(ctx context.Context) int {
 	now := s.now()
@@ -112,6 +112,10 @@ func (s *BackupScheduler) RunDue(ctx context.Context) int {
 		case <-ctx.Done():
 			return started
 		case s.slots <- struct{}{}:
+		}
+		if s.quietHours.Contains(s.now()) {
+			<-s.slots
+			return started
 		}
 		if !s.claim(schedule) {
 			<-s.slots

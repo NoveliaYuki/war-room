@@ -282,6 +282,10 @@ func TestInactiveSweepIntervalUsesHourlyWhenQuietHoursEnabled(t *testing.T) {
 
 func TestStartBackupSchedulerSkipsDueBackupsDuringQuietHours(t *testing.T) {
 	harness := newSchedulerHarness(t, 5*time.Second)
+	ticks := make(chan time.Time)
+	harness.clock.newTicker = func() (<-chan time.Time, func()) {
+		return ticks, func() { close(harness.tickStop) }
+	}
 	qh, err := service.ParseQuietHours(true, "08:00", "12:00", "UTC")
 	if err != nil {
 		t.Fatal(err)
@@ -291,11 +295,22 @@ func TestStartBackupSchedulerSkipsDueBackupsDuringQuietHours(t *testing.T) {
 		called <- struct{}{}
 		return nil
 	}, qh, harness.clock)
+	ticks <- harness.clock.now()
+	ticks <- harness.clock.now() // Wait for the startup quiet-hours check and first tick to finish.
 	stop()
+	<-harness.tickStop
 	select {
 	case <-called:
 		t.Fatal("due backup must not run during quiet hours")
 	default:
+	}
+	row, found, err := harness.repo.GetBackupSchedule("user-1")
+	if err != nil || !found {
+		t.Fatalf("schedule found=%t err=%v", found, err)
+	}
+	wantDue := time.Date(2026, 11, 13, 9, 0, 0, 0, time.UTC)
+	if row.NextRunAt == nil || !row.NextRunAt.Equal(wantDue) {
+		t.Fatalf("due schedule next_run_at = %v, want %v (must stay unclaimed)", row.NextRunAt, wantDue)
 	}
 }
 
