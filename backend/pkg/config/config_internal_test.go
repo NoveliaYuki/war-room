@@ -138,3 +138,27 @@ func TestLoadAllowsTestModeWithNonSecureSessionCookie(t *testing.T) {
 		t.Fatalf("cfg = %+v", cfg)
 	}
 }
+
+func TestLoadQuietHoursDefaultsAndOverrides(t *testing.T) {
+	t.Setenv("WARROOM_DATA_DIR", t.TempDir())
+	cfg := Load()
+	if cfg.QuietHoursEnabled || cfg.QuietHoursStart != "" || cfg.QuietHoursEnd != "" || cfg.QuietHoursTimeZone != "UTC" {
+		t.Fatalf("unexpected quiet hours defaults: enabled=%t start=%q end=%q tz=%q",
+			cfg.QuietHoursEnabled, cfg.QuietHoursStart, cfg.QuietHoursEnd, cfg.QuietHoursTimeZone)
+	}
+
+	t.Setenv("QUIET_HOURS_ENABLED", "true")
+	t.Setenv("QUIET_HOURS_START", " 21:00 ")
+	t.Setenv("QUIET_HOURS_END", " 09:00 ")
+	t.Setenv("QUIET_HOURS_TIME_ZONE", " Europe/Madrid ")
+	cfg = Load()
+	if !cfg.QuietHoursEnabled || cfg.QuietHoursStart != "21:00" || cfg.QuietHoursEnd != "09:00" || cfg.QuietHoursTimeZone != "Europe/Madrid" {
+		t.Fatalf("unexpected quiet hours overrides: enabled=%t start=%q end=%q tz=%q",
+			cfg.QuietHoursEnabled, cfg.QuietHoursStart, cfg.QuietHoursEnd, cfg.QuietHoursTimeZone)
+	}
+
+	t.Setenv("QUIET_HOURS_TIME_ZONE", "   ")
+	if got := Load().QuietHoursTimeZone; got != "UTC" {
+		t.Fatalf("blank quiet hours time zone = %q, want UTC", got)
+	}
+}

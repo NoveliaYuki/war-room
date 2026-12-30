@@ -284,3 +284,73 @@ func TestNewBackupSchedulerDefaultsToRealClock(t *testing.T) {
 		t.Fatal("a scheduler without a clock should use the real time")
 	}
 }
+
+func TestSchedulerSkipsQuietHoursAndRunsWhenAllowed(t *testing.T) {
+	repo := newScheduleTestRepo(t, "user-1")
+	qh := mustQuietHours(t, "21:00", "09:00", "Europe/Madrid")
+	// Schedule daily at 08:30 CET on 2026-10-25 (fall-back day: 07:30 UTC).
+	clock := &fakeClock{now: time.Date(2026, 10, 24, 12, 0, 0, 0, time.UTC)}
+	schedules := NewBackupScheduleService(repo, clock.Now)
+	saveTestSchedule(t, schedules, "user-1", BackupScheduleInput{Frequency: "daily", Time: "08:30", TimeZone: "Europe/Madrid"})
+	dueAt := time.Date(2026, 10, 25, 7, 30, 0, 0, time.UTC)
+
+	backups := newFakeBackups()
+	scheduler := NewBackupScheduler(repo, backups.BackupNow, clock.Now)
+	scheduler.SetQuietHours(qh)
+
+	// 08:45 CET (07:45 UTC): schedule is due, but still inside quiet hours.
+	clock.Set(time.Date(2026, 10, 25, 7, 45, 0, 0, time.UTC))
+	requireStarted(t, scheduler, 0, "due schedule must wait during quiet hours")
+	schedule, err := schedules.Get("user-1")
+	if err != nil || !schedule.NextRunAt.Equal(dueAt) || backups.count("user-1") != 0 {
+		t.Fatalf("due schedule must remain unclaimed during quiet hours: next=%v calls=%d err=%v", schedule.NextRunAt, backups.count("user-1"), err)
+	}
+
+	// 09:00 CET (08:00 UTC): first check inside allowed window runs and claims it.
+	clock.Set(time.Date(2026, 10, 25, 8, 0, 0, 0, time.UTC))
+	requireStarted(t, scheduler, 1, "due schedule must run once allowed")
+	if backups.count("user-1") != 1 {
+		t.Fatalf("backup calls = %d, want 1", backups.count("user-1"))
+	}
+	schedule, err = schedules.Get("user-1")
+	wantNext := time.Date(2026, 10, 26, 7, 30, 0, 0, time.UTC)
+	if err != nil || !schedule.NextRunAt.Equal(wantNext) {
+		t.Fatalf("next run after catch-up = %v, want %v (err=%v)", schedule.NextRunAt, wantNext, err)
+	}
+}
+
+func TestSchedulerStartupDefersDueBackupDuringQuietHours(t *testing.T) {
+	repo := newScheduleTestRepo(t, "user-1")
+	qh := mustQuietHours(t, "21:00", "09:00", "Europe/Madrid")
+	clock := &fakeClock{now: time.Date(2026, 3, 28, 12, 0, 0, 0, time.UTC)}
+	schedules := NewBackupScheduleService(repo, clock.Now)
+	saveTestSchedule(t, schedules, "user-1", BackupScheduleInput{Frequency: "daily", Time: "08:00", TimeZone: "Europe/Madrid"})
+	// 2026-03-29 08:00 CEST is 06:00 UTC.
+	dueAt := time.Date(2026, 3, 29, 6, 0, 0, 0, time.UTC)
+
+	// Night restart at 08:30 CEST (06:30 UTC): still quiet.
+	clock.Set(time.Date(2026, 3, 29, 6, 30, 0, 0, time.UTC))
+	backups := newFakeBackups()
+	scheduler := NewBackupScheduler(repo, backups.BackupNow, clock.Now)
+	scheduler.SetQuietHours(qh)
+	ticks := make(chan time.Time)
+	scheduler.Start(context.Background(), ticks)
+
+	ticks <- clock.Now()
+	ticks <- clock.Now() // Wait for the quiet-hours check to finish before advancing the clock.
+	schedule, _ := schedules.Get("user-1")
+	if !schedule.NextRunAt.Equal(dueAt) || backups.count("user-1") != 0 {
+		t.Fatalf("startup during quiet hours must leave backup unclaimed: next=%v calls=%d", schedule.NextRunAt, backups.count("user-1"))
+	}
+
+	// First tick at 09:00 CEST (07:00 UTC): allowed.
+	clock.Set(time.Date(2026, 3, 29, 7, 0, 0, 0, time.UTC))
+	ticks <- clock.Now()
+	ticks <- clock.Now() // The loop has finished the allowed check once this send returns.
+	if !scheduler.Stop(5 * time.Second) {
+		t.Fatal("scheduler did not stop")
+	}
+	if backups.count("user-1") != 1 {
+		t.Fatalf("expected 1 backup on first allowed tick, got %d", backups.count("user-1"))
+	}
+}

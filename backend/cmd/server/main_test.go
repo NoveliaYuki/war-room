@@ -216,7 +216,7 @@ func TestStartBackupSchedulerDoesNothingWhenDisabled(t *testing.T) {
 		t.Fatal("a disabled scheduler must not start a ticker")
 		return nil, func() {}
 	}}
-	stop := startBackupScheduler(context.Background(), &config.Config{}, nil, nil, clock)
+	stop := startBackupScheduler(context.Background(), &config.Config{}, nil, nil, service.QuietHours{}, clock)
 	stop()
 	requireLogged(t, logs, "scheduled google drive backups are disabled")
 }
@@ -230,7 +230,7 @@ func TestStartBackupSchedulerRunsDueBackupsAndStopsCleanly(t *testing.T) {
 		return nil
 	}
 
-	stop := startBackupScheduler(context.Background(), &config.Config{BackupSchedulerEnabled: true}, harness.repo, backup, harness.clock)
+	stop := startBackupScheduler(context.Background(), &config.Config{BackupSchedulerEnabled: true}, harness.repo, backup, service.QuietHours{}, harness.clock)
 	if got := <-backedUp; got != "user-1" {
 		t.Fatalf("backed up user %q, want user-1", got)
 	}
@@ -259,12 +259,44 @@ func TestStartBackupSchedulerReportsBackupsStillRunningAtShutdown(t *testing.T) 
 		return nil
 	}
 
-	stop := startBackupScheduler(context.Background(), &config.Config{BackupSchedulerEnabled: true}, harness.repo, backup, harness.clock)
+	stop := startBackupScheduler(context.Background(), &config.Config{BackupSchedulerEnabled: true}, harness.repo, backup, service.QuietHours{}, harness.clock)
 	<-started
 	stop()
 	close(release)
 
 	requireLogged(t, logs, "scheduled google drive backups were still running at shutdown")
+}
+
+func TestInactiveSweepIntervalUsesHourlyWhenQuietHoursEnabled(t *testing.T) {
+	if got := inactiveSweepInterval(service.QuietHours{}); got != 24*time.Hour {
+		t.Fatalf("disabled interval = %v, want 24h", got)
+	}
+	qh, err := service.ParseQuietHours(true, "21:00", "09:00", "Europe/Madrid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := inactiveSweepInterval(qh); got != time.Hour {
+		t.Fatalf("enabled interval = %v, want 1h", got)
+	}
+}
+
+func TestStartBackupSchedulerSkipsDueBackupsDuringQuietHours(t *testing.T) {
+	harness := newSchedulerHarness(t, 5*time.Second)
+	qh, err := service.ParseQuietHours(true, "08:00", "12:00", "UTC")
+	if err != nil {
+		t.Fatal(err)
+	}
+	called := make(chan struct{}, 1)
+	stop := startBackupScheduler(context.Background(), &config.Config{BackupSchedulerEnabled: true}, harness.repo, func(string) error {
+		called <- struct{}{}
+		return nil
+	}, qh, harness.clock)
+	stop()
+	select {
+	case <-called:
+		t.Fatal("due backup must not run during quiet hours")
+	default:
+	}
 }
 
 // serverHarness is an environment whose listener, shutdown signal and clock
@@ -334,6 +366,15 @@ func TestRunFailsWhenStartupCannotComplete(t *testing.T) {
 		prepare func(t *testing.T, harness *serverHarness)
 		want    string
 	}{
+		{
+			name: "invalid quiet hours configuration",
+			prepare: func(t *testing.T, _ *serverHarness) {
+				t.Setenv("QUIET_HOURS_ENABLED", "true")
+				t.Setenv("QUIET_HOURS_START", "25:00")
+				t.Setenv("QUIET_HOURS_END", "09:00")
+			},
+			want: "invalid quiet hours configuration",
+		},
 		{
 			name: "database cannot be opened",
 			prepare: func(t *testing.T, harness *serverHarness) {

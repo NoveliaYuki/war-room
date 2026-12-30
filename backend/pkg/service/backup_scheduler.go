@@ -25,14 +25,21 @@ const (
 // due. Time comes from an injected clock and checks from an injected tick
 // channel, so tests control both and never wait on real time.
 type BackupScheduler struct {
-	repo   *repository.Repository
-	backup func(userID string) error
-	now    func() time.Time
-	slots  chan struct{}
-	runs   sync.WaitGroup
+	repo       *repository.Repository
+	backup     func(userID string) error
+	now        func() time.Time
+	quietHours QuietHours
+	slots      chan struct{}
+	runs       sync.WaitGroup
 
 	cancel   context.CancelFunc
 	loopDone chan struct{}
+}
+
+// SetQuietHours configures the daily window during which scheduled backups
+// wait unclaimed instead of starting. Call it before Start.
+func (s *BackupScheduler) SetQuietHours(quietHours QuietHours) {
+	s.quietHours = quietHours
 }
 
 // NewBackupScheduler creates a scheduler. backup uploads one account's backup
@@ -86,10 +93,15 @@ func (s *BackupScheduler) Stop(timeout time.Duration) bool {
 }
 
 // RunDue claims and starts every backup due now, waiting for a free upload
-// slot before each one. It returns how many backups it started; Wait blocks
-// until they finish.
+// slot before each one. During quiet hours it returns immediately without
+// claiming due schedules so they run at the first check outside the window.
+// It returns how many backups it started; Wait blocks until they finish.
 func (s *BackupScheduler) RunDue(ctx context.Context) int {
-	due, err := s.repo.ListDueBackupSchedules(s.now(), dueBackupBatchSize)
+	now := s.now()
+	if s.quietHours.Contains(now) {
+		return 0
+	}
+	due, err := s.repo.ListDueBackupSchedules(now, dueBackupBatchSize)
 	if err != nil {
 		slog.Error("scheduled backup check could not list due schedules", "error", err.Error())
 		return 0
