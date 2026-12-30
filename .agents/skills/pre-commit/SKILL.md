@@ -30,7 +30,7 @@ For how to run the full suite and set up the browser, emulator, and simulator ch
 | Containers        | Compose is valid; runtime images are multi-stage and healthy                                                    |
 
 The quick check includes `npm run lint:types` (`tsc` with `checkJs` for the frontend), and the Docker image runs the same lint.
-The quick check also checks formatting for every language in the repository: `npm run lint:format` (`gofmt`), `npm run lint:backend` (the `gofmt` and `goimports` formatters of `golangci-lint`, set in `backend/.golangci.yml`), and `npm run lint:prettier` (Prettier 3 for JavaScript, CSS, HTML, JSON, YAML, and Markdown, set in `.prettierrc.json` and `.prettierignore`), and the Docker image runs the same checks.
+The quick check also checks formatting for every language in the repository: `npm run lint:format` (`gofmt`), `npm run lint:backend` (the `gofmt` and `goimports` formatters of `golangci-lint`, set in `backend/.golangci.yml`), and `npm run lint:prettier` (Prettier 3 for JavaScript, CSS, HTML, JSON, YAML, and Markdown, set in `config/prettierrc.json` and `config/prettierignore`), and the Docker image runs the same checks.
 Run `npm run format` to fix formatting before committing; it rewrites the files with Prettier and formats the Go sources in the Docker test container.
 The quick check also measures coverage: backend statements across every package including `cmd` (95% minimum),
 the frontend including `demo` and `frontend/scripts` (95% statements, lines, and functions; 90% branches, set in

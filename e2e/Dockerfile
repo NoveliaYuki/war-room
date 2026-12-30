@@ -79,7 +79,7 @@ COPY e2e ./e2e
 COPY scripts ./scripts
 COPY security ./security
 COPY go.work ./
-COPY .prettierrc.json .prettierignore .yamllint.yml ./
+COPY config/ ./config/
 COPY .github ./.github
 COPY .agents ./.agents
 COPY docs ./docs
