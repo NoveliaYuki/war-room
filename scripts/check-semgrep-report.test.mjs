@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
-function checkReport(report) {
+function checkReport(report, env = {}) {
   return spawnSync(process.execPath, ["scripts/check-semgrep-report.mjs"], {
     input: report,
     encoding: "utf8",
+    env: { ...process.env, ...env },
   });
 }
 
@@ -89,4 +90,14 @@ test("lists every finding on its own line", () => {
   const result = checkReport(JSON.stringify({ results: findings }));
 
   assert.equal(result.stderr, "[UNKNOWN] one.go:1 a\n[UNKNOWN] two.go:2 b\n");
+});
+
+test("uses a configurable tool name from SAST_TOOL_NAME", () => {
+  const emptyResult = checkReport(JSON.stringify({ results: [] }), { SAST_TOOL_NAME: "Opengrep" });
+  assert.equal(emptyResult.status, 0);
+  assert.equal(emptyResult.stdout, "Opengrep found no security issues.\n");
+
+  const invalidResult = checkReport("{not-json", { SAST_TOOL_NAME: "Opengrep" });
+  assert.equal(invalidResult.status, 1);
+  assert.equal(invalidResult.stderr, "Opengrep returned invalid JSON.\n");
 });

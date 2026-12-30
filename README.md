@@ -164,6 +164,12 @@ Access is gated by mandatory Google Sign-In: only accounts listed in `AUTH_ALLOW
 
 To report a vulnerability, contact the maintainers privately through the hosting platform's security feature when available. Do not include candidate data, credentials, attachments, or unredacted logs in public issues.
 
+### Security scanning
+
+- **Pre-commit secret check (Gitleaks):** Run `npm run hooks:install` once per clone to point Git at `.githooks`. On each commit, `.githooks/pre-commit` scans staged changes with `gitleaks git --staged --redact --verbose --no-banner`, using `.gitleaks.toml` (which only allowlists synthetic AES test keys in `backend/*_test.go`). Install the CLI locally with `brew install gitleaks` or from the Gitleaks releases page.
+- **Pull request checks (`.github/workflows/security.yml`):** Runs the Gitleaks CLI binary on commit history, Trivy blocking on fixable `HIGH` and `CRITICAL` findings (plus `HIGH` and `CRITICAL` Dockerfile/Compose misconfigurations) across dependencies, configuration, and built `backend`/`frontend` images, and Opengrep with pinned `opengrep/opengrep-rules` blocking on `ERROR`-level Go/JS/TS findings.
+- **Weekly scan (`.github/workflows/security-weekly.yml`):** Runs a full Trivy scan (including `MEDIUM` and unfixed findings) and a passive OWASP ZAP baseline scan against a local Compose stack started inside the runner, using `security/zap-baseline.conf` to downgrade noisy local-HTTP and informational rules. Reports are uploaded as workflow artifacts, and at most one open issue labeled `security-weekly` tracks changes.
+
 ## Troubleshooting
 
 - If Docker cannot connect, start Docker Desktop or run `colima start` on macOS.
