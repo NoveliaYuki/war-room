@@ -55,7 +55,7 @@ services:
     ports:
       - "${APP_BIND_ADDRESS:-127.0.0.1}:${FRONTEND_HOST_PORT:-3000}:8080"
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      test: ["CMD", "wget", "-Y", "off", "-qO-", "http://127.0.0.1:8080/"]
       interval: 5s
       timeout: 2s
       retries: 5
@@ -103,7 +103,7 @@ services:
       dockerfile: Dockerfile
     restart: "no"
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      test: ["CMD", "wget", "-Y", "off", "-qO-", "http://127.0.0.1:8080/"]
       interval: 5s
       timeout: 2s
       retries: 5

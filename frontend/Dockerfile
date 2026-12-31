@@ -34,6 +34,6 @@ USER 101
 EXPOSE 8080
 
 HEALTHCHECK --interval=5s --timeout=2s --start-period=3s --retries=5 \
-  CMD wget -qO- http://127.0.0.1:8080/ > /dev/null || exit 1
+  CMD wget -Y off -qO- http://127.0.0.1:8080/ > /dev/null || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]
