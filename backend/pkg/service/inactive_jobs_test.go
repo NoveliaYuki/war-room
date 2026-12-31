@@ -23,7 +23,7 @@ func TestInactiveWaitingSchedulerChecksOnStartup(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	startInactiveWaitingScheduler(ctx, fixture.repo, func() time.Time { return now }, time.Hour)
+	startInactiveWaitingSchedulerWithQuietHours(ctx, fixture.repo, func() time.Time { return now }, time.Hour, QuietHours{}, nil)
 	stored, err := fixture.repo.GetJobByID(testUserID, job.ID)
 	if err != nil || stored.Status != models.StatusRejected {
 		t.Fatalf("startup sweep status=%q err=%v, want rejected", stored.Status, err)
@@ -44,7 +44,7 @@ func TestInactiveWaitingSchedulerTriggersBackupAfterAutomaticRejection(t *testin
 	calls := 0
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	StartInactiveWaitingSchedulerWithCallback(ctx, fixture.repo, time.Hour, func(string) { calls++ })
+	StartInactiveWaitingSchedulerWithQuietHours(ctx, fixture.repo, time.Hour, QuietHours{}, func(string) { calls++ })
 	if calls != 1 {
 		t.Fatalf("automatic status change backup calls=%d, want 1", calls)
 	}
@@ -76,7 +76,6 @@ func TestInactiveWaitingSchedulerPublicEntry(t *testing.T) {
 	fixture := newAttachmentOwnerFixture(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	StartInactiveWaitingScheduler(ctx, fixture.repo, time.Hour)
 	StartInactiveWaitingSchedulerWithQuietHours(ctx, fixture.repo, time.Hour, QuietHours{}, nil)
 }
 
@@ -201,7 +200,7 @@ func TestInactiveWaitingSchedulerRepeatsAfterInterval(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	startInactiveWaitingScheduler(ctx, fixture.repo, nowFn, 10*time.Millisecond)
+	startInactiveWaitingSchedulerWithQuietHours(ctx, fixture.repo, nowFn, 10*time.Millisecond, QuietHours{}, nil)
 	deadline := time.After(time.Second)
 	for {
 		stored, err := fixture.repo.GetJobByID(testUserID, job.ID)

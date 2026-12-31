@@ -9,27 +9,12 @@ import (
 	"war-room/backend/pkg/repository"
 )
 
-// StartInactiveWaitingScheduler checks inactive jobs at startup and on each interval.
-func StartInactiveWaitingScheduler(ctx context.Context, repo *repository.Repository, interval time.Duration) {
-	StartInactiveWaitingSchedulerWithCallback(ctx, repo, interval, nil)
-}
-
-// StartInactiveWaitingSchedulerWithCallback checks every account's inactive
-// jobs and calls onRejected with a user's ID when that user's jobs changed status.
-func StartInactiveWaitingSchedulerWithCallback(ctx context.Context, repo *repository.Repository, interval time.Duration, onRejected func(userID string)) {
-	StartInactiveWaitingSchedulerWithQuietHours(ctx, repo, interval, QuietHours{}, onRejected)
-}
-
 // StartInactiveWaitingSchedulerWithQuietHours checks every account's inactive
 // jobs outside quietHours, at most once per local calendar day when quiet
 // hours are enabled, and calls onRejected with a user's ID when that user's
 // jobs changed status.
 func StartInactiveWaitingSchedulerWithQuietHours(ctx context.Context, repo *repository.Repository, interval time.Duration, quietHours QuietHours, onRejected func(userID string)) {
 	startInactiveWaitingSchedulerWithQuietHours(ctx, repo, time.Now, interval, quietHours, onRejected)
-}
-
-func startInactiveWaitingScheduler(ctx context.Context, repo *repository.Repository, now func() time.Time, interval time.Duration) {
-	startInactiveWaitingSchedulerWithQuietHours(ctx, repo, now, interval, QuietHours{}, nil)
 }
 
 func startInactiveWaitingSchedulerWithQuietHours(ctx context.Context, repo *repository.Repository, now func() time.Time, interval time.Duration, quietHours QuietHours, onRejected func(userID string)) {
