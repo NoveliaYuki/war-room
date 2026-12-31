@@ -2,73 +2,6 @@
  * Dynamic Selection Process Stages & Interview Questions Styles
  */
 
-.stages-container {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.stage-card {
-  background: var(--bg-surface-elevated);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  transition:
-    border-color var(--duration-fast),
-    box-shadow var(--duration-fast);
-}
-
-.stage-card.is-current {
-  border-color: rgba(59, 130, 246, 0.4);
-  box-shadow: 0 0 15px rgba(59, 130, 246, 0.08);
-}
-
-.stage-card.is-completed {
-  border-color: rgba(16, 185, 129, 0.3);
-}
-
-/* Stage Header Bar */
-.stage-header {
-  padding: 14px 18px;
-  background: var(--bg-subtle-hover);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.stage-header-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1;
-  min-width: 0;
-}
-
-.stage-index-badge {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-full);
-  background: var(--bg-subtle);
-  font-size: 11px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-secondary);
-}
-
-.stage-card.is-current .stage-index-badge {
-  background: var(--accent-blue);
-  color: #ffffff;
-}
-
-.stage-card.is-completed .stage-index-badge {
-  background: var(--status-accepted);
-  color: #ffffff;
-}
-
 .stage-type-badge {
   display: inline-flex;
   align-items: center;
@@ -107,30 +40,6 @@
   border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
-.stage-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.stage-header-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.stage-status-select {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-xs);
-  padding: 3px 8px;
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
 .stage-action-btn {
   display: inline-flex;
   align-items: center;
@@ -148,20 +57,6 @@
 .stage-action-btn:hover {
   color: var(--text-primary);
   background: var(--bg-subtle);
-}
-
-/* Stage Body */
-.stage-body {
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.stage-description {
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.4;
 }
 
 /* Questions Section */
@@ -358,33 +253,4 @@
 .btn-add-question:hover {
   background: var(--bg-subtle-hover);
   border-color: var(--border-medium);
-}
-
-/* Add Stage Action */
-.add-stage-box {
-  border: 1px dashed var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--bg-surface-elevated);
-  transition: all var(--duration-fast);
-}
-
-.add-stage-box:hover {
-  border-color: var(--accent-blue);
-  background: rgba(59, 130, 246, 0.03);
-}
-
-.btn-new-stage {
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.btn-new-stage:hover {
-  color: var(--text-primary);
 }
