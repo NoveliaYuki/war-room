@@ -41,7 +41,6 @@ describe("icons", () => {
       "trash",
       "edit",
       "check",
-      "chevronUp",
       "chevronDown",
       "plus",
       "close",
