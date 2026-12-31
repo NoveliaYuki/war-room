@@ -63,15 +63,3 @@ export function readFile(id) {
 export function deleteFile(id) {
   return transact("readwrite", (store) => store.delete(id));
 }
-
-/**
- * Replaces all stored attachments after a validated import.
- * @param {Iterable<[string, Blob]>} files - Record ID and contents of every attachment to keep.
- * @returns {Promise<unknown>} Resolves when the new files are stored.
- */
-export function replaceFiles(files) {
-  return transact("readwrite", (store) => {
-    store.clear();
-    for (const [id, blob] of files) store.put(blob, id);
-  });
-}
