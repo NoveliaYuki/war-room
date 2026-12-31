@@ -1393,14 +1393,6 @@ func restoreFromBackupIfEmpty(db *sql.DB, backupPath, initialBackupPath, attachm
 
 const maxBackupBytes = 64 << 20
 
-func loadBackup(backupPath string) ([]models.Job, error) {
-	snapshot, err := loadRecoverySnapshot(backupPath)
-	if err != nil {
-		return nil, err
-	}
-	return snapshot.Jobs, nil
-}
-
 func loadRecoverySnapshot(backupPath string) (models.RecoverySnapshot, error) {
 	// backupPath comes from application configuration, not request input.
 	file, err := os.Open(backupPath) // #nosec G304
@@ -1429,18 +1421,6 @@ func loadRecoverySnapshot(backupPath string) (models.RecoverySnapshot, error) {
 		return models.RecoverySnapshot{}, errors.New("backup snapshot has no job list")
 	}
 	return snapshot, nil
-}
-
-func restoreJobs(db *sql.DB, jobs []models.Job, attachmentsDir string) error {
-	return restoreJobsWithCV(db, jobs, attachmentsDir, nil, "")
-}
-
-func restoreJobsWithCV(db *sql.DB, jobs []models.Job, attachmentsDir string, versions []models.CVVersion, cvDirectory string) error {
-	snapshots := make([]models.CVVersionSnapshot, 0, len(versions))
-	for _, version := range versions {
-		snapshots = append(snapshots, version.Snapshot())
-	}
-	return restoreRecoverySnapshot(db, models.RecoverySnapshot{Jobs: jobs, CVVersions: snapshots}, attachmentsDir, cvDirectory)
 }
 
 func restoreRecoverySnapshot(db *sql.DB, snapshot models.RecoverySnapshot, attachmentsDir, cvDirectory string) error {
