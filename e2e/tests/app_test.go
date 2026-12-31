@@ -1090,7 +1090,7 @@ func TestMutedTextMeetsAAContrastInBothThemes(t *testing.T) {
 		}
 		state, err := page.Evaluate(`() => {
 		  const styles = getComputedStyle(document.documentElement);
-		  const names = ["--bg-app", "--bg-surface", "--bg-surface-elevated", "--bg-card", "--bg-input"];
+		  const names = ["--bg-app", "--bg-surface", "--bg-surface-elevated", "--bg-card"];
 		  return {
 		    muted: styles.getPropertyValue("--text-muted").trim(),
 		    backgrounds: Object.fromEntries(names.map(name => [name, styles.getPropertyValue(name).trim()])),

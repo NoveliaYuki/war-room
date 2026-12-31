@@ -25,7 +25,7 @@ describe("demo attachment file store", () => {
    */
   const stored = () => /** @type {Map<string, unknown>} */ (fake.databases.get(DB_NAME)?.get("attachments"));
 
-  /** @type {{ saveFile: Function, readFile: Function, deleteFile: Function, replaceFiles: Function }} */
+  /** @type {{ saveFile: Function, readFile: Function, deleteFile: Function }} */
   let store;
 
   beforeEach(async () => {
@@ -83,34 +83,14 @@ describe("demo attachment file store", () => {
     expect([...stored().keys()]).toEqual(["attachment-1"]);
   });
 
-  it("replaces every stored attachment with the imported set", async () => {
-    const imported = new Blob(["imported"]);
-    await store.saveFile("old-1", new Blob(["old"]));
-    await store.saveFile("old-2", new Blob(["old"]));
-
-    await expect(store.replaceFiles(new Map([["new-1", imported]]))).resolves.toBeUndefined();
-
-    expect([...stored().keys()]).toEqual(["new-1"]);
-    expect(stored().get("new-1")).toBe(imported);
-  });
-
-  it("empties the store when the imported set is empty", async () => {
-    await store.saveFile("old-1", new Blob(["old"]));
-
-    await store.replaceFiles(new Map());
-
-    expect(stored().size).toBe(0);
-  });
-
   it("opens the database for reading and writing with the matching transaction modes", async () => {
     const blob = new Blob(["x"]);
 
     await store.saveFile("a", blob);
     await store.readFile("a");
     await store.deleteFile("a");
-    await store.replaceFiles(new Map());
 
-    expect(fake.control.modes).toEqual(["readwrite", "readonly", "readwrite", "readwrite"]);
+    expect(fake.control.modes).toEqual(["readwrite", "readonly", "readwrite"]);
   });
 
   it("creates the attachments store once and closes every connection it opens", async () => {
@@ -139,9 +119,7 @@ describe("demo attachment file store", () => {
       const closedBefore = fake.control.closed;
       fake.control.failTransaction = /** @type {"error" | "abort"} */ (failure);
 
-      await expect(store.replaceFiles(new Map([["b", new Blob(["new"])]]))).rejects.toThrow(
-        "Browser file storage failed.",
-      );
+      await expect(store.saveFile("b", new Blob(["new"]))).rejects.toThrow("Browser file storage failed.");
 
       expect(fake.control.closed).toBe(closedBefore + 1);
       expect([...stored().keys()]).toEqual(["a"]);

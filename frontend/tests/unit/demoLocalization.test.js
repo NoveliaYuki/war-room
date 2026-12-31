@@ -21,7 +21,6 @@ vi.mock("../../demo/fileStore.js", () => ({
   saveFile: vi.fn(async () => {}),
   readFile: vi.fn(async () => null),
   deleteFile: vi.fn(async () => {}),
-  replaceFiles: vi.fn(async () => {}),
 }));
 
 const clone = (value) => JSON.parse(JSON.stringify(value));

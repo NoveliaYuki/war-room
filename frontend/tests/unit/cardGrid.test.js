@@ -11,7 +11,6 @@ const mocks = vi.hoisted(() => ({
     deleteJob: vi.fn(),
     reorderJobs: vi.fn(),
   },
-  openWithFlip: vi.fn(),
   openDetailModal: vi.fn(),
   confirmAction: vi.fn(),
   inlineEditors: [],
@@ -19,7 +18,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../../public/js/api.js", () => ({ api: mocks.api }));
-vi.mock("../../public/js/flip.js", () => ({ openWithFlip: mocks.openWithFlip }));
 vi.mock("../../public/js/components/detailModal.js", () => ({ openDetailModal: mocks.openDetailModal }));
 vi.mock("../../public/js/utils/toast.js", () => ({ showToast: mocks.toast }));
 vi.mock("../../public/js/utils/confirmDialog.js", () => ({ confirmAction: mocks.confirmAction }));
@@ -140,7 +138,6 @@ describe("cardGrid", () => {
     mocks.api.deleteJob.mockReset();
     mocks.api.reorderJobs.mockReset();
     mocks.api.reorderJobs.mockResolvedValue(undefined);
-    mocks.openWithFlip.mockReset();
     mocks.openDetailModal.mockReset();
     mocks.toast.mockReset();
     mocks.confirmAction.mockReset().mockResolvedValue(true);
@@ -618,7 +615,6 @@ describe("cardGrid", () => {
     const { container, card, modal, backdrop } = setup([makeJob()]);
     card.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await Promise.resolve();
-    expect(mocks.openWithFlip).not.toHaveBeenCalled();
     expect(mocks.openDetailModal).toHaveBeenCalledWith(modal, backdrop, "job-1", null);
     const count = mocks.openDetailModal.mock.calls.length;
     card.querySelector(".btn-card-delete").dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -666,7 +662,6 @@ describe("cardGrid", () => {
     document.querySelector("#modal-backdrop").remove();
     card.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await Promise.resolve();
-    expect(mocks.openWithFlip).not.toHaveBeenCalled();
     expect(mocks.openDetailModal).toHaveBeenCalledWith(null, null, "job-1", null);
     /** @type {HTMLElement} */ (container.querySelector(".quick-add-card")).click();
   });

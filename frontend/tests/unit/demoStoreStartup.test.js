@@ -26,10 +26,6 @@ vi.mock("../../demo/fileStore.js", () => ({
   saveFile: vi.fn(async (id, blob) => files.set(String(id), blob)),
   readFile: vi.fn(async (id) => files.get(String(id))),
   deleteFile: vi.fn(async (id) => files.delete(String(id))),
-  replaceFiles: vi.fn(async (replacement) => {
-    files.clear();
-    replacement.forEach((blob, id) => files.set(String(id), blob));
-  }),
 }));
 
 beforeEach(() => {

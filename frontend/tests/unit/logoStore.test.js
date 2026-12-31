@@ -87,25 +87,5 @@ describe("demo company logos", () => {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ "job-1": "data:late" }));
       expect(getDemoLogoUrl("Meta", "job-1")).toBe("/demo/assets/logos/meta.svg");
     });
-
-    it("replaces the cached logos after an import", async () => {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ "job-1": "data:old" }));
-      const { cacheDemoLogos, getDemoLogoUrl } = await loadLogoStore();
-      expect(getDemoLogoUrl("Stripe", "job-1")).toBe("data:old");
-
-      cacheDemoLogos({ "job-2": "data:imported" });
-
-      expect(getDemoLogoUrl("Stripe", "job-1")).toBe("/demo/assets/logos/stripe.svg");
-      expect(getDemoLogoUrl("Stripe", "job-2")).toBe("data:imported");
-    });
-
-    it("uses imported logos instead of whatever browser storage holds", async () => {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ "job-1": "data:stored" }));
-      const { cacheDemoLogos, getDemoLogoUrl } = await loadLogoStore();
-
-      cacheDemoLogos({});
-
-      expect(getDemoLogoUrl("Apple", "job-1")).toBe("/demo/assets/logos/apple.svg");
-    });
   });
 });

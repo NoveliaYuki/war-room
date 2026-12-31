@@ -11,7 +11,6 @@
   --bg-surface-elevated: #272f3e;
   --bg-card: #222a38;
   --bg-card-hover: #2c3647;
-  --bg-input: #1b2230;
   --bg-overlay: rgba(13, 17, 25, 0.72);
   --bg-header: #171b26;
   --bg-subtle-hover: rgba(255, 255, 255, 0.055);
@@ -102,7 +101,6 @@
     --bg-surface-elevated: #f8faff;
     --bg-card: #ffffff;
     --bg-card-hover: #f7faff;
-    --bg-input: #ffffff;
     --bg-overlay: rgba(15, 23, 42, 0.24);
     --bg-header: #ffffff;
     --bg-subtle-hover: rgba(37, 99, 235, 0.045);
@@ -153,7 +151,6 @@
   --bg-surface-elevated: #f8faff;
   --bg-card: #ffffff;
   --bg-card-hover: #f7faff;
-  --bg-input: #ffffff;
   --bg-overlay: rgba(15, 23, 42, 0.24);
   --bg-header: #ffffff;
   --bg-subtle-hover: rgba(37, 99, 235, 0.045);

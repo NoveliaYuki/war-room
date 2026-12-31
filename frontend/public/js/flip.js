@@ -1,17 +1,7 @@
 /**
- * @fileoverview Modal open and close helpers. Modals appear and disappear at once, with no card-to-modal animation;
- * the functions keep the call sites that once drove that transition.
+ * @fileoverview Modal close helper. Modals disappear at once, with no card-to-modal animation; the function keeps the
+ * call sites that once drove that transition.
  */
-
-/**
- * Shows the modal backdrop without a card transition.
- * @param {HTMLElement} cardEl - The card element in the grid.
- * @param {HTMLElement} modalEl - The modal container element.
- * @param {HTMLElement} backdropEl - The background overlay element.
- */
-export function openWithFlip(cardEl, modalEl, backdropEl) {
-  backdropEl.classList.add("active");
-}
 
 /**
  * Hides the modal at once, clears any animation styles, and then runs the callback.

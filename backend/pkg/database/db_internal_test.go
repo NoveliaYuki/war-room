@@ -32,6 +32,26 @@ type journalModeFailureDriver struct{}
 
 type journalModeFailureConn struct{}
 
+func loadBackup(backupPath string) ([]models.Job, error) {
+	snapshot, err := loadRecoverySnapshot(backupPath)
+	if err != nil {
+		return nil, err
+	}
+	return snapshot.Jobs, nil
+}
+
+func restoreJobs(db *sql.DB, jobs []models.Job, attachmentsDir string) error {
+	return restoreJobsWithCV(db, jobs, attachmentsDir, nil, "")
+}
+
+func restoreJobsWithCV(db *sql.DB, jobs []models.Job, attachmentsDir string, versions []models.CVVersion, cvDirectory string) error {
+	snapshots := make([]models.CVVersionSnapshot, 0, len(versions))
+	for _, version := range versions {
+		snapshots = append(snapshots, version.Snapshot())
+	}
+	return restoreRecoverySnapshot(db, models.RecoverySnapshot{Jobs: jobs, CVVersions: snapshots}, attachmentsDir, cvDirectory)
+}
+
 func init() {
 	sql.Register("journal-mode-failure", journalModeFailureDriver{})
 }

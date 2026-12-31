@@ -59,7 +59,6 @@ const mocks = vi.hoisted(() => {
       getSearchPeriods: vi.fn(),
       getCvVersions: vi.fn(),
       getGoogleStatus: vi.fn(),
-      getGoogleFolders: vi.fn(),
       getGooglePickerToken: vi.fn(),
       setGoogleFolder: vi.fn(),
       revokeGoogleDrive: vi.fn(),

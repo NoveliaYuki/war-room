@@ -1,5 +1,5 @@
 /**
- * @fileoverview Unit tests for the question list, stage tracker, schedule view, and process card components.
+ * @fileoverview Unit tests for the question list, schedule view, and process card components.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,7 +30,6 @@ vi.mock("../../public/js/components/detailModal.js", () => ({ openDetailModal: m
 vi.mock("../../public/js/utils/confirmDialog.js", () => ({ confirmAction: mocks.confirmAction }));
 
 import { renderQuestionList, enableQuestionReordering } from "../../public/js/components/questionList.js";
-import { renderStageTracker } from "../../public/js/components/stageTracker.js";
 import { renderScheduleView } from "../../public/js/components/scheduleView.js";
 import { renderCardGrid } from "../../public/js/components/cardGrid.js";
 import { renderCompanyAvatar } from "../../public/js/avatar.js";
@@ -125,157 +124,6 @@ describe("question list", () => {
 
   it("safely handles a missing reorder list", () => {
     expect(enableQuestionReordering(null, "s1", vi.fn())).toBeUndefined();
-  });
-});
-
-describe("stage tracker", () => {
-  it("renders an empty state and adds a stage form", async () => {
-    const refreshed = vi.fn();
-    const root = renderStageTracker("job-1", [], refreshed);
-    expect(root.querySelector(".empty-state")).not.toBeNull();
-    /** @type {HTMLElement} */ (root.querySelector(".btn-new-stage")).click();
-    /** @type {HTMLInputElement} */ (root.querySelector(".stage-title-input")).value = "Design";
-    /** @type {HTMLInputElement} */ (root.querySelector(".stage-desc-input")).value = "Architecture discussion";
-    root.querySelector("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    await flush();
-    expect(mocks.api.createStage).toHaveBeenCalledWith({
-      job_id: "job-1",
-      stage_type: "Technical",
-      custom_title: "Design",
-      description: "Architecture discussion",
-      status: "pending",
-    });
-    expect(refreshed).toHaveBeenCalled();
-  });
-
-  it("updates status, reorders and confirms stage deletion", async () => {
-    const refreshed = vi.fn();
-    const root = renderStageTracker(
-      "j",
-      [
-        { id: "a", stage_type: "HR", custom_title: "First", status: "current", description: "Intro" },
-        { id: "b", stage_type: "Offer & Decision", status: "pending" },
-      ],
-      refreshed,
-    );
-    const cards = root.querySelectorAll(".stage-card");
-    /** @type {HTMLSelectElement} */ (cards[0].querySelector("select")).value = "completed";
-    cards[0].querySelector("select").dispatchEvent(new Event("change"));
-    /** @type {HTMLElement} */ (cards[0].querySelector('[title="Move Stage Down"]')).click();
-    /** @type {HTMLElement} */ (cards[1].querySelector('[title="Move Stage Up"]')).click();
-    /** @type {HTMLElement} */ (cards[0].querySelector('[title="Remove Stage"]')).click();
-    await flush();
-    expect(mocks.api.updateStage).toHaveBeenCalledWith("a", { status: "completed" });
-    expect(mocks.api.reorderStages).toHaveBeenCalledWith("j", ["b", "a"]);
-    expect(mocks.api.deleteStage).toHaveBeenCalledWith("a");
-    expect(refreshed).toHaveBeenCalled();
-  });
-
-  it("handles stage defaults, boundaries, canceled actions, and API failures", async () => {
-    const refreshed = vi.fn();
-    const root = renderStageTracker(
-      "job",
-      [
-        { id: "first", stage_type: "Unknown", status: "invalid", description: "" },
-        { id: "last", stage_type: "HR", status: "pending", description: "Screening" },
-      ],
-      refreshed,
-    );
-    const cards = root.querySelectorAll(".stage-card");
-    expect(cards[0].classList.contains("is-pending")).toBe(true);
-    expect(/** @type {HTMLElement} */ (cards[0].querySelector(".stage-type-badge")).classList.contains("HR")).toBe(
-      true,
-    );
-    expect(cards[0].querySelector(".stage-description")).toBeNull();
-    expect(cards[0].querySelector('[title="Move Stage Up"]')).toBeNull();
-    expect(cards[0].querySelector('[title="Move Stage Down"]')).not.toBeNull();
-    expect(cards[1].querySelector('[title="Move Stage Up"]')).not.toBeNull();
-    expect(cards[1].querySelector('[title="Move Stage Down"]')).toBeNull();
-
-    mocks.api.updateStage.mockRejectedValueOnce(new Error("status failed"));
-    /** @type {HTMLSelectElement} */ (cards[0].querySelector("select")).value = "skipped";
-    cards[0].querySelector("select").dispatchEvent(new Event("change"));
-    mocks.api.reorderStages.mockRejectedValueOnce(new Error("reorder failed"));
-    /** @type {HTMLElement} */ (cards[0].querySelector('[title="Move Stage Down"]')).click();
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => false),
-    );
-    /** @type {HTMLElement} */ (cards[0].querySelector('[title="Remove Stage"]')).click();
-    await flush();
-    expect(mocks.api.deleteStage).not.toHaveBeenCalled();
-
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => true),
-    );
-    mocks.api.deleteStage.mockRejectedValueOnce(new Error("delete failed"));
-    /** @type {HTMLElement} */ (cards[0].querySelector('[title="Remove Stage"]')).click();
-    await flush();
-
-    /** @type {HTMLElement} */ (root.querySelector(".btn-new-stage")).click();
-    const form = root.querySelector(".inline-stage-form");
-    /** @type {HTMLInputElement} */ (form.querySelector(".stage-title-input")).value = "   ";
-    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    expect(mocks.api.createStage).not.toHaveBeenCalled();
-    /** @type {HTMLInputElement} */ (form.querySelector(".stage-title-input")).value = "Follow-up";
-    /** @type {HTMLInputElement} */ (form.querySelector(".stage-desc-input")).value = "   ";
-    mocks.api.createStage.mockRejectedValueOnce(new Error("create failed"));
-    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    await flush();
-    expect(mocks.api.createStage).toHaveBeenCalledWith({
-      job_id: "job",
-      stage_type: "Technical",
-      custom_title: "Follow-up",
-      description: "",
-      status: "pending",
-    });
-  });
-
-  it("supports stage actions when the optional refresh callback is absent", async () => {
-    const root = renderStageTracker(
-      "job",
-      [
-        { id: "one", stage_type: "HR", status: "pending" },
-        { id: "two", stage_type: "Technical", status: "current" },
-      ],
-      undefined,
-    );
-    const cards = root.querySelectorAll(".stage-card");
-    /** @type {HTMLSelectElement} */ (cards[0].querySelector("select")).value = "completed";
-    cards[0].querySelector("select").dispatchEvent(new Event("change"));
-    /** @type {HTMLElement} */ (cards[0].querySelector('[title="Move Stage Down"]')).click();
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => true),
-    );
-    /** @type {HTMLElement} */ (cards[0].querySelector('[title="Remove Stage"]')).click();
-    /** @type {HTMLElement} */ (root.querySelector(".btn-new-stage")).click();
-    const form = root.querySelector(".inline-stage-form");
-    /** @type {HTMLInputElement} */ (form.querySelector(".stage-title-input")).value = "Screen";
-    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    await flush();
-    expect(mocks.api.updateStage).toHaveBeenCalledWith("one", { status: "completed" });
-    expect(mocks.api.reorderStages).toHaveBeenCalledWith("job", ["two", "one"]);
-    expect(mocks.api.deleteStage).toHaveBeenCalledWith("one");
-    expect(mocks.api.createStage).toHaveBeenCalledWith({
-      job_id: "job",
-      stage_type: "Technical",
-      custom_title: "Screen",
-      description: "",
-      status: "pending",
-    });
-    const emptyRoot = renderStageTracker("job", [], undefined);
-    /** @type {HTMLElement} */ (emptyRoot.querySelector(".btn-new-stage")).click();
-    /** @type {HTMLElement} */ (emptyRoot.querySelector(".btn-cancel-stage")).click();
-  });
-
-  it("canceling the stage form invokes refresh", () => {
-    const refreshed = vi.fn();
-    const root = renderStageTracker("j", [], refreshed);
-    /** @type {HTMLElement} */ (root.querySelector(".btn-new-stage")).click();
-    /** @type {HTMLElement} */ (root.querySelector(".btn-cancel-stage")).click();
-    expect(refreshed).toHaveBeenCalledOnce();
   });
 });
 
