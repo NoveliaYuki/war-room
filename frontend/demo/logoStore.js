@@ -45,14 +45,6 @@ export function getDemoLogoAsset(companyName) {
 }
 
 /**
- * Replaces the in-memory logo map after a backup import.
- * @param {Record<string, string>} logos - Logo URLs keyed by job ID.
- */
-export function cacheDemoLogos(logos) {
-  cachedDemoLogos = logos;
-}
-
-/**
  * Returns the browser-backed logo URL for a process.
  * @param {string} companyName - Name of the company.
  * @param {string} jobId - Identifier of the process.
