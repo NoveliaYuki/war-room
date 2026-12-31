@@ -27,7 +27,6 @@ export default {
   "api.httpError": "Error HTTP: {status}",
   "api.importBackupFailed": "No se ha podido importar la copia de seguridad",
   "api.importPostingFailed": "No se ha podido importar esa oferta",
-  "api.listDriveFoldersFailed": "No se han podido listar las carpetas de Drive",
   "api.networkError": "No se ha podido conectar con War Room. Comprueba la conexión e inténtalo de nuevo.",
   "api.openDrivePickerFailed": "No se ha podido abrir el selector de carpetas de Drive",
   "api.saveDriveFolderFailed": "No se ha podido guardar la selección de carpeta de Drive",

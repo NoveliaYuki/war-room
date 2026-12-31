@@ -330,14 +330,6 @@ describe("api", () => {
     await expect(api.getGooglePickerToken()).rejects.toThrow("Failed to open Drive folder picker");
     fetchMock.mockResolvedValueOnce({ ok: false, status: 502, json: () => Promise.reject(new Error("bad json")) });
     await expect(api.getGooglePickerToken()).rejects.toThrow("Failed to open Drive folder picker");
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 502, json: () => Promise.reject(new Error("bad json")) });
-    await expect(api.getGoogleFolders("")).rejects.toThrow("Failed to list Drive folders");
-
-    mockResponse([{ id: "folder-1", name: "Backups" }]);
-    await expect(api.getGoogleFolders("Back")).resolves.toEqual([{ id: "folder-1", name: "Backups" }]);
-    expect(global.fetch).toHaveBeenLastCalledWith("/api/google/folders?q=Back");
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
-    await expect(api.getGoogleFolders()).rejects.toThrow("Failed to list Drive folders");
 
     mockResponse({ connected: true, folder_id: "folder-1" });
     await expect(api.setGoogleFolder("folder-1", "Backups")).resolves.toEqual({
@@ -359,7 +351,7 @@ describe("api", () => {
       status: 409,
       json: async () => ({ error: "no google account connected" }),
     });
-    await expect(api.getGoogleFolders()).rejects.toThrow("no google account connected");
+    await expect(api.getGooglePickerToken()).rejects.toThrow("no google account connected");
     fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
     await expect(api.setGoogleFolder("", "")).rejects.toThrow("Failed to save the Drive folder selection");
     fetchMock.mockResolvedValueOnce({ ok: false, status: 502, json: async () => ({}) });

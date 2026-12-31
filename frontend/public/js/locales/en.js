@@ -28,7 +28,6 @@ export default {
   "api.httpError": "HTTP error: {status}",
   "api.importBackupFailed": "Failed to import backup",
   "api.importPostingFailed": "Could not import that posting",
-  "api.listDriveFoldersFailed": "Failed to list Drive folders",
   "api.networkError": "Could not reach War Room. Check your connection and try again.",
   "api.openDrivePickerFailed": "Failed to open Drive folder picker",
   "api.saveDriveFolderFailed": "Failed to save the Drive folder selection",

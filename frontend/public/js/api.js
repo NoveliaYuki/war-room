@@ -148,20 +148,6 @@ const backendApi = {
   },
 
   /**
-   * Lists Drive folders the user can choose as the backup destination.
-   * @param {string} [query] - Text the folder names must contain.
-   * @returns {Promise<ApiRecord>} The matching folders.
-   */
-  async getGoogleFolders(query = "") {
-    const res = await send(`/api/google/folders?q=${encodeURIComponent(query)}`);
-    if (!res.ok) {
-      const error = await res.json().catch(() => ({ error: t("api.listDriveFoldersFailed") }));
-      throw new Error(serverMessage(error.error, t("api.listDriveFoldersFailed")));
-    }
-    return res.json();
-  },
-
-  /**
    * Returns a short-lived Drive token for the user-invoked Google Picker.
    * @returns {Promise<ApiRecord>} The access token for the Picker.
    */
