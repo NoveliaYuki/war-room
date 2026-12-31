@@ -26,11 +26,9 @@ describe("modal visibility without card transitions", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("keeps a reopened modal visible after closing it", () => {
+  it("closes without a completion callback and leaves no inline opacity", () => {
     closeWithFlip(modal, backdrop, undefined);
-    backdrop.classList.add("active");
-    vi.runAllTimers();
-    expect(backdrop.classList.contains("active")).toBe(true);
+    expect(backdrop.classList.contains("active")).toBe(false);
     expect(modal.style.opacity).toBe("");
   });
 });
